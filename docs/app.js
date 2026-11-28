@@ -144,17 +144,21 @@ function renderGuildCards() {
     ? manageable.slice(0, 30).map((guild) => `<button class="sidebar-guild ${state.selectedGuildId === guild.id ? 'selected' : ''}" data-select-guild="${escapeHtml(guild.id)}">${guildAvatarMarkup(guild, 'sidebar-guild-icon')}<span>${escapeHtml(guild.name)}</span></button>`).join('')
     : '<div class="sidebar-empty">No servers with moderator access and A.S.S. installed.</div>';
 
-  const picker = $('#guild-picker');
   const previous = state.selectedGuildId;
-  picker.innerHTML = '<option value="">Choose a server</option>' + manageable.map((guild) => `<option value="${escapeHtml(guild.id)}">${escapeHtml(guild.name)}</option>`).join('');
-  if (manageable.some((guild) => guild.id === previous)) picker.value = previous;
-  else if (manageable.length === 1) picker.value = manageable[0].id;
+  if (!manageable.some((guild) => guild.id === previous) && manageable.length === 1) state.selectedGuildId = manageable[0].id;
+  const selected = manageable.find((guild) => guild.id === state.selectedGuildId);
+  const currentIcon = selected ? guildAvatarMarkup(selected, 'picker-server-icon') : '<span class="picker-server-icon picker-server-fallback">⬡</span>';
+  $('#guild-picker-button').innerHTML = `${currentIcon}<span class="picker-current-name">${escapeHtml(selected?.name || 'Choose a server')}</span><span class="picker-chevron">⌄</span>`;
+  $('#guild-picker-button').setAttribute('aria-expanded', 'false');
+  $('#guild-picker-menu').classList.add('hidden');
+  $('#guild-picker-menu').innerHTML = manageable.map((guild) => `<button class="guild-picker-option ${selected?.id === guild.id ? 'selected' : ''}" type="button" role="option" aria-selected="${selected?.id === guild.id}" data-select-guild="${escapeHtml(guild.id)}">${guildAvatarMarkup(guild, 'picker-server-icon')}<span>${escapeHtml(guild.name)}</span>${selected?.id === guild.id ? '<span class="picker-check">✓</span>' : ''}</button>`).join('') || '<div class="guild-picker-empty">No servers available</div>';
 }
 
 function renderProfile() {
   const user = state.me.user;
   const displayName = user.global_name || user.username || 'Discord user';
   const balance = formatNumber(state.me.summary.balance);
+  const walletCurrency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(state.me.summary.balance || 0));
   const avatar = avatarUrl(user);
   $('#top-avatar').src = avatar;
   $('#top-avatar').alt = `${displayName} avatar`;
@@ -166,7 +170,7 @@ function renderProfile() {
   $('#profile-id').textContent = user.id;
   $('#profile-balance').textContent = `${balance} ✦`;
   $('#profile-warnings').textContent = formatNumber(state.me.summary.warningCount);
-  $('#metric-balance').textContent = `${balance} ✦`;
+  $('#metric-balance').textContent = walletCurrency;
   $('#metric-servers').textContent = formatNumber(state.me.totalGuilds);
   $('#metric-warnings').textContent = formatNumber(state.me.summary.warningCount);
   $('#welcome-line').textContent = `Welcome back, ${displayName}. Here’s what’s happening across your communities.`;
@@ -207,7 +211,6 @@ function renderGuildWorkspace() {
   bannerIcon.innerHTML = icon ? `<img src="${icon}" alt="">` : escapeHtml(guild.name.slice(0, 1).toUpperCase());
   $('#active-guild-name').textContent = guild.name;
   $('#active-guild-subtitle').textContent = guild.memberCount ? `${formatNumber(guild.memberCount)} members · A.S.S. connected` : 'A.S.S. connected · Moderator tools ready';
-  $('#guild-picker').value = guild.id;
   $('#server-settings-panel').classList.toggle('hidden', !data.permissions.canAdmin);
   $('#moderation-message').classList.add('hidden');
   $('#settings-message').classList.add('hidden');
@@ -273,7 +276,17 @@ function bindEvents() {
     setView('moderation');
     loadGuild(guildId);
   });
-  $('#guild-picker').addEventListener('change', (event) => loadGuild(event.target.value));
+  $('#guild-picker-button').addEventListener('click', () => {
+    const menu = $('#guild-picker-menu');
+    const open = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !open);
+    $('#guild-picker-button').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('#guild-picker')) return;
+    $('#guild-picker-menu').classList.add('hidden');
+    $('#guild-picker-button').setAttribute('aria-expanded', 'false');
+  });
   $('#mod-action').addEventListener('change', (event) => $('#duration-field').classList.toggle('hidden', event.target.value !== 'timeout'));
   $('#load-warnings').addEventListener('click', loadWarnings);
   $('#warning-lookup-id').addEventListener('keydown', (event) => { if (event.key === 'Enter') loadWarnings(); });
@@ -373,7 +386,7 @@ async function initialize() {
     renderGuildCards();
     showDashboard();
     setView('overview');
-    if ($('#guild-picker').value) await loadGuild($('#guild-picker').value);
+    if (state.selectedGuildId) await loadGuild(state.selectedGuildId);
   } catch (error) {
     showLanding();
     if (getApiToken()) setApiToken('');

@@ -1,0 +1,24 @@
+A.S.S. GitHub Pages frontend update
+
+Upload these four website files into the existing /docs folder of:
+https://github.com/accidentallysmart/accidentallysmart.github.io
+
+Replace the existing copies:
+- index.html
+- styles.css
+- app.js
+- app-config.js
+
+Do not upload this instructions file.
+Keep GitHub repository Settings > Pages set to Deploy from a branch > main > /docs.
+
+Public website:
+https://accidentallysmart.github.io/
+
+Backend API (hosted by AccidentallySmart via Tailscale Funnel):
+https://trap-pc.tail4d9e73.ts.net
+
+Discord OAuth redirect to register in Developer Portal:
+https://trap-pc.tail4d9e73.ts.net/auth/callback
+
+app-config.js contains only public origins, not secrets. Never upload .env, Discord client secret, bot token, settings.json, or private data files.

@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b10">
-  <meta name="description" content="A.S.S. dashboard for Discord members and server moderators.">
-  <title>A.S.S.</title>
+  <meta name="description" content="Accidentally Smart Stuff (A.S.S.) — member and moderation dashboard.">
+  <meta name="referrer" content="no-referrer">
+  <title>Accidentally Smart Stuff (A.S.S.)</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/app-config.js"></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -17,12 +19,12 @@
     <nav class="landing-nav wrap">
       <a class="brand" href="/" aria-label="A.S.S. home">
         <span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span>
-        <span class="brand-caption">CONTROL CENTER</span>
+        <span class="brand-caption">ACCIDENTALLY SMART STUFF</span>
       </a>
       <div class="nav-right">
         <a class="nav-link" href="#features">Features</a>
         <a class="nav-link" href="#how-it-works">How it works</a>
-        <a class="button button-discord" href="/auth/login"><span class="discord-glyph">◉</span> Login with Discord</a>
+        <a class="button button-discord" href="https://trap-pc.tail4d9e73.ts.net/auth/login" data-discord-login><span class="discord-glyph">◉</span> Login with Discord</a>
       </div>
     </nav>
 
@@ -32,7 +34,7 @@
         <h1>Accidentally <span>Smart Stuff.</span></h1>
         <p class="hero-subtitle">A clean control room for your Discord life. Check your account, manage your communities, and keep moderation tools close without living in slash commands.</p>
         <div class="hero-actions">
-          <a class="button button-primary button-large" href="/auth/login">Continue with Discord <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary button-large" href="https://trap-pc.tail4d9e73.ts.net/auth/login" data-discord-login>Continue with Discord <span aria-hidden="true">↗</span></a>
           <a class="button button-quiet button-large" href="#features">Explore dashboard <span aria-hidden="true">↓</span></a>
         </div>
         <div class="trust-line"><span class="mini-shield">◆</span> Discord OAuth · No Discord password collected · Permissions checked server-side</div>
@@ -77,7 +79,7 @@
 
   <div id="dashboard" class="dashboard hidden">
     <aside class="sidebar">
-      <a class="brand side-brand" href="/" aria-label="A.S.S. dashboard"><span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span><span class="brand-caption">CONTROL CENTER</span></a>
+      <a class="brand side-brand" href="/" aria-label="A.S.S. dashboard"><span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span><span class="brand-caption">ACCIDENTALLY SMART STUFF</span></a>
       <div class="side-label">WORKSPACE</div>
       <button class="side-link active" data-view="overview"><span class="side-icon">▦</span> Overview</button>
       <button class="side-link" data-view="account"><span class="side-icon">◉</span> My account</button>
@@ -114,7 +116,7 @@
           </div>
         </section>
       </div>
-      <footer class="dash-footer"><span>A.S.S. CONTROL CENTER</span><span>Discord identity · Server-scoped permissions</span></footer>
+      <footer class="dash-footer"><span>ACCIDENTALLY SMART STUFF (A.S.S.)</span><span>Discord identity · Server-scoped permissions</span></footer>
     </main>
   </div>
 </body>

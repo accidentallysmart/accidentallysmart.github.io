@@ -1,6 +1,33 @@
 'use strict';
 
 const state = { me: null, guilds: [], selectedGuildId: '', guildData: null, view: 'overview' };
+const API_BASE = String(window.ASS_CONFIG?.apiBase || 'https://trap-pc.tail4d9e73.ts.net').replace(/\/$/, '');
+const FRONTEND_ORIGIN = String(window.ASS_CONFIG?.frontendOrigin || window.location.origin).replace(/\/$/, '');
+const TOKEN_KEY = 'ass_api_token';
+const BROWSER_STATE_KEY = 'ass_oauth_browser_state';
+const getApiToken = () => sessionStorage.getItem(TOKEN_KEY) || '';
+const setApiToken = (token) => token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY);
+
+function makeBrowserState() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function configureLoginLinks() {
+  const loginUrl = `${API_BASE}/auth/login`;
+  $$('[data-discord-login]').forEach((link) => {
+    link.href = loginUrl;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      const browserState = makeBrowserState();
+      sessionStorage.setItem(BROWSER_STATE_KEY, browserState);
+      window.location.assign(`${loginUrl}?client_state=${encodeURIComponent(browserState)}`);
+    });
+  });
+}
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -35,20 +62,31 @@ function showToast(message, isError = true) {
 }
 
 async function api(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    ...options,
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  const targetUrl = /^https?:\/\//i.test(url) ? url : `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+  const token = getApiToken();
+  if (token && !headers.Authorization && !headers.authorization) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(targetUrl, { credentials: 'omit', ...options, headers, mode: 'cors', cache: 'no-store' });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && url !== '/api/me') showLanding();
+    if (response.status === 401) {
+      const hadSession = Boolean(getApiToken());
+      setApiToken('');
+      showLanding();
+      if (hadSession) showToast(payload.error || 'Your Discord session expired. Please sign in again.');
+    }
     throw new Error(payload.error || `Request failed (${response.status}).`);
   }
   return payload;
+}
+
+async function exchangeOAuthCode(code, clientState) {
+  const expectedState = sessionStorage.getItem(BROWSER_STATE_KEY) || '';
+  if (!expectedState || !clientState || expectedState !== clientState) throw new Error('This Discord sign-in was started in a different browser session. Please try again.');
+  const result = await api('/auth/exchange', { method: 'POST', body: JSON.stringify({ code, clientState }), headers: {} });
+  sessionStorage.removeItem(BROWSER_STATE_KEY);
+  if (!result.accessToken) throw new Error('The backend did not return a sign-in token. Please try again.');
+  setApiToken(result.accessToken);
 }
 
 function showLanding() {
@@ -291,17 +329,42 @@ function bindEvents() {
 
   $('#logout-button').addEventListener('click', async () => {
     try { await api('/auth/logout', { method: 'POST', body: JSON.stringify({}) }); }
-    catch { /* local cookie is still cleared by the endpoint where possible */ }
-    window.location.assign('/');
+    catch { /* clear the browser token locally even if the backend is offline */ }
+    setApiToken('');
+    window.location.assign(FRONTEND_ORIGIN + '/');
   });
 }
 
 async function initialize() {
   bindEvents();
+  configureLoginLinks();
+
   const params = new URLSearchParams(window.location.search);
+  const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   if (params.get('login') === 'failed') showToast('Discord sign-in did not complete. Please try again.');
-  if (params.get('setup') === 'discord') showToast('Discord login is not configured yet. Copy website/.env.example to website/.env and add your OAuth application ID and secret.');
-  if (params.has('login') || params.has('setup')) window.history.replaceState({}, document.title, '/');
+  if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the A.S.S. host yet. Open AccidentallySmart → MODE 04 and save your Discord OAuth credentials.');
+  if (params.get('setup') === 'discord') showToast('Discord login is not configured on the A.S.S. host yet.');
+
+  const handoffCode = fragment.get('oauth_code');
+  const handoffState = fragment.get('oauth_state');
+  if (handoffCode) {
+    // The one-time handoff is kept in the URL fragment (never sent in HTTP requests),
+    // exchanged immediately, then erased from browser history.
+    window.history.replaceState({}, document.title, FRONTEND_ORIGIN + '/');
+    try {
+      await exchangeOAuthCode(handoffCode, handoffState);
+      showToast('Discord account connected.', false);
+    } catch (error) {
+      setApiToken('');
+      sessionStorage.removeItem(BROWSER_STATE_KEY);
+      showLanding();
+      showToast(error.message || 'Could not finish Discord sign-in. Please try again.');
+      return;
+    }
+  } else if (params.has('login') || params.has('setup')) {
+    window.history.replaceState({}, document.title, FRONTEND_ORIGIN + '/');
+  }
+
   try {
     const data = await api('/api/me');
     state.me = data;
@@ -313,9 +376,13 @@ async function initialize() {
     if ($('#guild-picker').value) await loadGuild($('#guild-picker').value);
   } catch (error) {
     showLanding();
-    if (error.message && error.message !== 'Please sign in with Discord to continue.') {
-      // The landing page stays usable when OAuth is not configured yet.
-      if (error.message.includes('not configured')) showToast(error.message);
+    if (getApiToken()) setApiToken('');
+    if (error.message && !error.message.includes('sign in with Discord')) {
+      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+        showToast('The A.S.S. backend on your PC is offline. Start hosting in AccidentallySmart → MODE 04.');
+      } else if (error.message.includes('not configured')) {
+        showToast(error.message);
+      }
     }
   }
 }

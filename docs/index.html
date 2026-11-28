@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b10">
+  <meta name="description" content="A.S.S. dashboard for Discord members and server moderators.">
+  <title>A.S.S.</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <main id="landing" class="landing">
+    <nav class="landing-nav wrap">
+      <a class="brand" href="/" aria-label="A.S.S. home">
+        <span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span>
+        <span class="brand-caption">CONTROL CENTER</span>
+      </a>
+      <div class="nav-right">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how-it-works">How it works</a>
+        <a class="button button-discord" href="/auth/login"><span class="discord-glyph">◉</span> Login with Discord</a>
+      </div>
+    </nav>
+
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-dot"></span> YOUR SERVERS, ONE PLACE</div>
+        <h1>Accidentally <span>Smart Stuff.</span></h1>
+        <p class="hero-subtitle">A clean control room for your Discord life. Check your account, manage your communities, and keep moderation tools close without living in slash commands.</p>
+        <div class="hero-actions">
+          <a class="button button-primary button-large" href="/auth/login">Continue with Discord <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet button-large" href="#features">Explore dashboard <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="trust-line"><span class="mini-shield">◆</span> Discord OAuth · No Discord password collected · Permissions checked server-side</div>
+      </div>
+      <div class="hero-preview" aria-label="Preview of the dashboard">
+        <div class="preview-window">
+          <div class="preview-top"><div class="window-dots"><i></i><i></i><i></i></div><span>ASS / OVERVIEW</span><span class="preview-live"><b></b> ONLINE</span></div>
+          <div class="preview-body">
+            <div class="preview-sidebar"><div class="preview-logo">A<span>.</span>S<span>.</span>S<span>.</span></div><div class="preview-nav active"></div><div class="preview-nav"></div><div class="preview-nav"></div><div class="preview-server">N</div><div class="preview-server">✦</div></div>
+            <div class="preview-main">
+              <div class="preview-greeting">WELCOME BACK</div><div class="preview-title">Your dashboard<span>.</span></div>
+              <div class="preview-stats"><div><small>GLOBAL WALLET</small><strong>2,450 <em>✦</em></strong><span>Across your servers</span></div><div><small>YOUR SERVERS</small><strong>04</strong><span>Communities connected</span></div></div>
+              <div class="preview-section-title">YOUR COMMUNITIES <span>VIEW ALL ↗</span></div>
+              <div class="preview-community"><span class="community-icon red">A</span><div><b>After Hours</b><small>Ready for moderation</small></div><span class="community-status">●</span></div>
+              <div class="preview-community"><span class="community-icon violet">✦</span><div><b>Creative Hub</b><small>Member dashboard</small></div><span class="community-status muted">●</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="float-card float-top"><span class="float-icon">✦</span><div><b>One global wallet</b><small>Same balance everywhere</small></div></div>
+        <div class="float-card float-bottom"><span class="float-icon red-icon">✓</span><div><b>Role-aware access</b><small>Only what you’re allowed to see</small></div></div>
+      </div>
+    </section>
+
+    <section id="features" class="features wrap">
+      <div class="section-kicker">BUILT FOR YOUR COMMUNITIES</div>
+      <div class="section-heading"><h2>Less command hunting.<br><span>More control.</span></h2><p>Sign in once. The dashboard adapts to the servers you belong to and the permissions you have in each one.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon red-tint">⌘</div><div class="feature-tag">01 / MODERATION</div><h3>Moderation desk</h3><p>Warnings, timeouts, kicks and bans in one focused workspace, with role and hierarchy checks before actions run.</p><span class="feature-foot">SERVER-SCOPED ACCESS <b>↗</b></span></article>
+        <article class="feature-card"><div class="feature-icon purple-tint">◉</div><div class="feature-tag">02 / YOUR ACCOUNT</div><h3>Your member hub</h3><p>See your Discord profile, connected communities, shared wallet balance and your account’s A.S.S. activity.</p><span class="feature-foot">PERSONAL OVERVIEW <b>↗</b></span></article>
+        <article class="feature-card"><div class="feature-icon gold-tint">⚙</div><div class="feature-tag">03 / SERVER SETTINGS</div><h3>Server controls</h3><p>Administrators can configure A.S.S. moderator and admin roles, moderation logs and the server’s economy toggle.</p><span class="feature-foot">ADMIN-ONLY SETTINGS <b>↗</b></span></article>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="how wrap">
+      <div class="how-panel"><div class="section-kicker">PRIVATE BY DESIGN</div><h2>Discord handles<br>the identity part.</h2><p>Sign in through Discord’s authorization page. A.S.S. receives only the approved account and server information it needs. Your Discord password is never entered here.</p><a class="text-link" href="https://discord.com/developers/docs/topics/oauth2" target="_blank" rel="noreferrer">About Discord OAuth2 ↗</a></div>
+      <div class="how-steps"><div class="how-step"><span>01</span><div><h3>Connect your account</h3><p>Authorize your Discord identity and server list.</p></div></div><div class="how-step"><span>02</span><div><h3>Choose a community</h3><p>Only servers where you have access are shown for moderation.</p></div></div><div class="how-step"><span>03</span><div><h3>Use your dashboard</h3><p>Member tools stay personal; moderation tools stay scoped to each server.</p></div></div></div>
+    </section>
+
+    <footer class="landing-footer wrap"><a class="brand small-brand" href="/"><span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span></a><span>Built for better organized chaos.</span><span>© <span id="year"></span> A.S.S.</span></footer>
+    <div id="landing-alert" class="toast toast-error hidden" role="alert"></div>
+  </main>
+
+  <div id="dashboard" class="dashboard hidden">
+    <aside class="sidebar">
+      <a class="brand side-brand" href="/" aria-label="A.S.S. dashboard"><span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span><span class="brand-caption">CONTROL CENTER</span></a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="side-link active" data-view="overview"><span class="side-icon">▦</span> Overview</button>
+      <button class="side-link" data-view="account"><span class="side-icon">◉</span> My account</button>
+      <button class="side-link" data-view="moderation"><span class="side-icon">⬡</span> Moderation</button>
+      <div class="side-divider"></div>
+      <div class="side-label side-label-row">YOUR SERVERS <span id="server-count">0</span></div>
+      <div id="sidebar-servers" class="sidebar-servers"><div class="sidebar-empty">Sign in to load your servers.</div></div>
+      <div class="sidebar-bottom"><div class="secure-note"><span>◆</span><div><b>Access protected</b><small>Checked per server</small></div></div><button id="logout-button" class="logout-button">↪ Sign out</button></div>
+    </aside>
+
+    <main class="dash-main">
+      <header class="dash-topbar"><div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="current-breadcrumb">Overview</strong></div><div class="topbar-right"><span class="connection"><i></i> CONNECTED</span><div class="user-chip"><img id="top-avatar" alt="" src=""><span id="top-username">Discord user</span></div></div></header>
+      <div class="dash-content">
+        <section id="view-overview" class="dash-view">
+          <div class="page-heading"><div><div class="section-kicker">YOUR CONTROL ROOM</div><h1>Overview<span>.</span></h1><p id="welcome-line">A quick look at your A.S.S. account and communities.</p></div><div class="heading-date" id="today-label"></div></div>
+          <div class="metric-grid"><article class="metric-card"><div class="metric-top"><span>GLOBAL WALLET</span><i class="metric-icon gold-tint">✦</i></div><strong id="metric-balance">—</strong><small>Shared across enabled servers</small></article><article class="metric-card"><div class="metric-top"><span>YOUR SERVERS</span><i class="metric-icon purple-tint">◈</i></div><strong id="metric-servers">—</strong><small>Communities you belong to</small></article><article class="metric-card"><div class="metric-top"><span>YOUR WARNINGS</span><i class="metric-icon red-tint">⚑</i></div><strong id="metric-warnings">—</strong><small>Saved across connected servers</small></article></div>
+          <div class="content-grid overview-grid"><section class="panel"><div class="panel-heading"><div><div class="section-kicker">COMMUNITIES</div><h2>Your servers</h2></div><span class="panel-count" id="guild-total-label">0 found</span></div><div id="guild-grid" class="guild-grid"><div class="loading-block">Loading your communities…</div></div></section><section class="panel quick-panel"><div class="section-kicker">QUICK ACCESS</div><h2>Pick up where you left off.</h2><p>Choose a server to open its moderation workspace. Your permissions are checked again before every action.</p><button class="button button-primary full-button" data-open-view="account">Open my account <span>→</span></button><div class="quick-foot"><span class="mini-shield">◆</span> Sensitive actions are validated by the dashboard server.</div></section></div>
+        </section>
+
+        <section id="view-account" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">MEMBER SPACE</div><h1>My account<span>.</span></h1><p>Your personal A.S.S. profile and shared economy overview.</p></div></div>
+          <div class="account-grid"><section class="panel profile-panel"><div class="profile-cover"></div><div class="profile-details"><img id="profile-avatar" class="profile-avatar" alt="Discord avatar"><div class="profile-name"><h2 id="profile-name">Discord user</h2><p id="profile-handle">@username</p></div><span class="profile-badge"><i></i> DISCORD CONNECTED</span></div><div class="profile-meta"><div><small>USER ID</small><b id="profile-id">—</b></div><div><small>GLOBAL WALLET</small><b id="profile-balance">—</b></div><div><small>WARNINGS</small><b id="profile-warnings">—</b></div></div></section><section class="panel account-note"><div class="section-kicker">YOUR DATA</div><h2>One account.<br><span>Every server.</span></h2><p>Your wallet is keyed to your Discord user ID, so its balance follows you between servers where the economy is enabled.</p><div class="account-note-line"><span>✦</span><div><b>Shared economy</b><small>Server opt-outs do not erase your balance.</small></div></div></section></div>
+          <section class="panel account-servers"><div class="panel-heading"><div><div class="section-kicker">CONNECTED COMMUNITIES</div><h2>Server access</h2></div></div><div id="account-guild-list" class="account-guild-list"></div></section>
+        </section>
+
+        <section id="view-moderation" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">SERVER OPERATIONS</div><h1>Moderation<span>.</span></h1><p>Choose a server, then use only the tools your role allows.</p></div><div class="guild-picker-wrap"><label for="guild-picker">ACTIVE SERVER</label><select id="guild-picker"><option value="">Choose a server</option></select></div></div>
+          <div id="moderation-empty" class="panel empty-state"><div class="empty-icon">⬡</div><h2>No server selected</h2><p>Select one of your servers with A.S.S. installed and moderator access to open its moderation desk.</p><button class="button button-primary" data-open-view="overview">Browse my servers</button></div>
+          <div id="moderation-workspace" class="hidden">
+            <div class="server-banner panel"><div class="server-banner-icon" id="active-guild-icon">A</div><div class="server-banner-copy"><div class="section-kicker">ACTIVE COMMUNITY</div><h2 id="active-guild-name">Server</h2><p id="active-guild-subtitle">Moderation tools ready</p></div><span class="server-ready"><i></i> BOT CONNECTED</span></div>
+            <div class="moderation-layout"><section class="panel action-panel"><div class="panel-heading"><div><div class="section-kicker">MEMBER ACTIONS</div><h2>Take action</h2></div><span class="permission-pill">MODERATOR</span></div><form id="moderation-form" class="moderation-form"><label for="mod-action">ACTION</label><select id="mod-action" required><option value="warn">Issue warning</option><option value="timeout">Timeout member</option><option value="kick">Kick member</option><option value="ban">Ban member</option></select><label for="target-id">TARGET USER ID</label><input id="target-id" inputmode="numeric" autocomplete="off" placeholder="Paste Discord user ID" required pattern="[0-9]{17,20}"><div id="duration-field" class="hidden"><label for="duration-minutes">TIMEOUT DURATION · MINUTES</label><input id="duration-minutes" type="number" min="1" max="40320" value="10"></div><label for="mod-reason">REASON</label><textarea id="mod-reason" rows="3" maxlength="450" placeholder="Add a clear reason for the moderation log…"></textarea><button class="button button-primary full-button" id="moderation-submit" type="submit">Submit action <span>→</span></button><p class="form-footnote">Actions are performed by the Discord bot. Discord role hierarchy and the bot’s own permissions still apply.</p><div id="moderation-message" class="form-message hidden" role="status"></div></form></section>
+              <section class="panel tools-panel"><div class="section-kicker">SERVER TOOLS</div><h2>Recent warnings</h2><p>Enter a member ID above, then check the warning history for this server.</p><div class="warning-lookup"><input id="warning-lookup-id" placeholder="Discord user ID" inputmode="numeric"><button id="load-warnings" class="button button-secondary" type="button">Look up</button></div><div id="warning-results" class="warning-results"><div class="muted-empty">No member selected.</div></div><div class="tool-divider"></div><div class="section-kicker">MODERATION CHECKS</div><div class="check-list"><div><span>✓</span> Server membership verified</div><div><span>✓</span> Role access checked per action</div><div><span>✓</span> Bot permission and hierarchy checked</div><div><span>✓</span> Actions can be written to the mod log</div></div></section></div>
+            <section id="server-settings-panel" class="panel server-settings-panel hidden"><div class="panel-heading"><div><div class="section-kicker">ADMINISTRATION</div><h2>Server configuration</h2><p>Only server admins and configured A.S.S. admins can edit these settings.</p></div><span class="permission-pill admin-pill">ADMIN</span></div><div class="settings-grid"><div class="setting-group"><label>MODERATOR ROLES</label><div id="mod-role-options" class="role-options"></div></div><div class="setting-group"><label>ADMIN ROLES</label><div id="admin-role-options" class="role-options"></div></div><div class="setting-group"><label for="mod-log-channel">MODERATION LOG CHANNEL</label><select id="mod-log-channel"><option value="">No log channel</option></select></div><div class="setting-group economy-setting"><div><label for="economy-enabled">SERVER ECONOMY</label><small>Turn this server’s economy features on or off without changing global balances.</small></div><label class="switch"><input id="economy-enabled" type="checkbox"><span></span></label></div></div><button id="save-settings" class="button button-primary" type="button">Save server settings <span>→</span></button><div id="settings-message" class="form-message hidden" role="status"></div></section>
+          </div>
+        </section>
+      </div>
+      <footer class="dash-footer"><span>A.S.S. CONTROL CENTER</span><span>Discord identity · Server-scoped permissions</span></footer>
+    </main>
+  </div>
+</body>
+</html>

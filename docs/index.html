@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b10">
-  <meta name="description" content="Accidentally Smart Stuff (A.S.S.) — member and moderation dashboard.">
+  <meta name="description" content="Accidentally Smart Stuff (A.S.S.) — one connected workspace for AI, communities, creative tools and projects.">
   <meta name="referrer" content="no-referrer">
   <title>Accidentally Smart Stuff (A.S.S.)</title>
   <link rel="stylesheet" href="/styles.css">
@@ -30,9 +30,9 @@
 
     <section class="hero wrap">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot"></span> YOUR SERVERS, ONE PLACE</div>
+        <div class="eyebrow"><span class="pulse-dot"></span> YOUR WHOLE WORKSPACE, ONE PLACE</div>
         <h1>Accidentally <span>Smart Stuff.</span></h1>
-        <p class="hero-subtitle">A clean control room for your Discord life. Check your account, manage your communities, and keep moderation tools close without living in slash commands.</p>
+        <p class="hero-subtitle">One home for the entire A.S.S. ecosystem. Use AI tools, manage creative jobs, organize projects, control your desktop and run your Discord communities from one connected workspace.</p>
         <div class="hero-actions">
           <a class="button button-primary button-large" href="https://trap-pc.tail4d9e73.ts.net/auth/login" data-discord-login>Continue with Discord <span aria-hidden="true">↗</span></a>
           <a class="button button-quiet button-large" href="#features">Explore dashboard <span aria-hidden="true">↓</span></a>
@@ -59,17 +59,17 @@
     </section>
 
     <section id="features" class="features wrap">
-      <div class="section-kicker">BUILT FOR YOUR COMMUNITIES</div>
-      <div class="section-heading"><h2>Less command hunting.<br><span>More control.</span></h2><p>Sign in once. The dashboard adapts to the servers you belong to and the permissions you have in each one.</p></div>
+      <div class="section-kicker">BUILT TO CONNECT YOUR WORK</div>
+      <div class="section-heading"><h2>One platform.<br><span>Everything connected.</span></h2><p>Sign in with Discord once. Your projects and tools live together, with server permissions and desktop-owner controls enforced by the backend.</p></div>
       <div class="feature-grid">
-        <article class="feature-card"><div class="feature-icon red-tint">⌘</div><div class="feature-tag">01 / MODERATION</div><h3>Moderation desk</h3><p>Warnings, timeouts, kicks and bans in one focused workspace, with role and hierarchy checks before actions run.</p><span class="feature-foot">SERVER-SCOPED ACCESS <b>↗</b></span></article>
-        <article class="feature-card"><div class="feature-icon purple-tint">◉</div><div class="feature-tag">02 / YOUR ACCOUNT</div><h3>Your member hub</h3><p>See your Discord profile, connected communities, shared wallet balance and your account’s A.S.S. activity.</p><span class="feature-foot">PERSONAL OVERVIEW <b>↗</b></span></article>
-        <article class="feature-card"><div class="feature-icon gold-tint">⚙</div><div class="feature-tag">03 / SERVER SETTINGS</div><h3>Server controls</h3><p>Administrators can configure A.S.S. moderator and admin roles, moderation logs and the server’s economy toggle.</p><span class="feature-foot">ADMIN-ONLY SETTINGS <b>↗</b></span></article>
+        <article class="feature-card"><div class="feature-icon purple-tint">✧</div><div class="feature-tag">01 / AI WORKSPACE</div><h3>Talk, build and plan</h3><p>Use the desktop AI assistant and Agent Council from the web, with conversations saved to your account.</p><span class="feature-foot">CONNECTED DESKTOP AI <b>↗</b></span></article>
+        <article class="feature-card"><div class="feature-icon gold-tint">▣</div><div class="feature-tag">02 / CREATIVE STUDIO</div><h3>Media jobs in one place</h3><p>Review generation jobs, check their status and manage results produced by your A.S.S. desktop app.</p><span class="feature-foot">REMOTE JOB CONTROL <b>↗</b></span></article>
+        <article class="feature-card"><div class="feature-icon red-tint">⌘</div><div class="feature-tag">03 / CONNECTED COMMUNITIES</div><h3>Discord operations</h3><p>Keep moderation, member tools, shared economy and server configuration in the same account-based platform.</p><span class="feature-foot">SERVER-SCOPED ACCESS <b>↗</b></span></article>
       </div>
     </section>
 
     <section id="how-it-works" class="how wrap">
-      <div class="how-panel"><div class="section-kicker">PRIVATE BY DESIGN</div><h2>Discord handles<br>the identity part.</h2><p>Sign in through Discord’s authorization page. A.S.S. receives only the approved account and server information it needs. Your Discord password is never entered here.</p><a class="text-link" href="https://discord.com/developers/docs/topics/oauth2" target="_blank" rel="noreferrer">About Discord OAuth2 ↗</a></div>
+      <div class="how-panel"><div class="section-kicker">PRIVATE BY DESIGN</div><h2>One account.<br>Every workspace.</h2><p>Discord provides your identity. A.S.S. keeps your projects and preferences on the platform, while your desktop connects through an owner-protected local bridge. Your Discord password is never entered here.</p><a class="text-link" href="https://discord.com/developers/docs/topics/oauth2" target="_blank" rel="noreferrer">About Discord OAuth2 ↗</a></div>
       <div class="how-steps"><div class="how-step"><span>01</span><div><h3>Connect your account</h3><p>Authorize your Discord identity and server list.</p></div></div><div class="how-step"><span>02</span><div><h3>Choose a community</h3><p>Only servers where you have access are shown for moderation.</p></div></div><div class="how-step"><span>03</span><div><h3>Use your dashboard</h3><p>Member tools stay personal; moderation tools stay scoped to each server.</p></div></div></div>
     </section>
 
@@ -81,9 +81,16 @@
     <aside class="sidebar">
       <a class="brand side-brand" href="/" aria-label="A.S.S. dashboard"><span class="brand-mark">A<span>.</span>S<span>.</span>S<span>.</span></span><span class="brand-caption">ACCIDENTALLY SMART STUFF</span></a>
       <div class="side-label">WORKSPACE</div>
-      <button class="side-link active" data-view="overview"><span class="side-icon">▦</span> Overview</button>
+      <button class="side-link active" data-view="overview"><span class="side-icon">▦</span> Command Center</button>
+      <button class="side-link" data-view="ai"><span class="side-icon">✧</span> AI Workspace</button>
+      <button class="side-link" data-view="studio"><span class="side-icon">▣</span> Creative Studio</button>
+      <button class="side-link" data-view="automation"><span class="side-icon">⌘</span> Automation</button>
+      <button class="side-link" data-view="games"><span class="side-icon">◇</span> Game Servers</button>
+      <button class="side-link" data-view="moderation"><span class="side-icon">⬡</span> Discord Hub</button>
+      <button class="side-link" data-view="projects"><span class="side-icon">▤</span> Projects & Files</button>
+      <button class="side-link" data-view="desktop"><span class="side-icon">▣</span> Desktop Link</button>
       <button class="side-link" data-view="account"><span class="side-icon">◉</span> My account</button>
-      <button class="side-link" data-view="moderation"><span class="side-icon">⬡</span> Moderation</button>
+      <button class="side-link" data-view="settings"><span class="side-icon">⚙</span> Settings</button>
       <div class="side-divider"></div>
       <div class="side-label side-label-row">YOUR SERVERS <span id="server-count">0</span></div>
       <div id="sidebar-servers" class="sidebar-servers"><div class="sidebar-empty">Sign in to load your servers.</div></div>
@@ -91,12 +98,65 @@
     </aside>
 
     <main class="dash-main">
-      <header class="dash-topbar"><div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="current-breadcrumb">Overview</strong></div><div class="topbar-right"><span class="connection"><i></i> CONNECTED</span><div class="user-chip"><img id="top-avatar" alt="" src=""><span id="top-username">Discord user</span></div></div></header>
+      <header class="dash-topbar"><div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="current-breadcrumb">Overview</strong></div><div class="topbar-right"><span id="connection-state" class="connection"><i></i> CONNECTED</span><span id="sync-state" class="sync-state">SYNCED</span><div class="user-chip"><img id="top-avatar" alt="" src=""><span id="top-username">Discord user</span></div></div></header>
       <div class="dash-content">
         <section id="view-overview" class="dash-view">
           <div class="page-heading"><div><div class="section-kicker">YOUR CONTROL ROOM</div><h1>Overview<span>.</span></h1><p id="welcome-line">A quick look at your A.S.S. account and communities.</p></div><div class="heading-date" id="today-label"></div></div>
           <div class="metric-grid"><article class="metric-card"><div class="metric-top"><span>GLOBAL WALLET</span><i class="metric-icon green-tint" aria-label="Money">💵</i></div><strong id="metric-balance">—</strong><small>Shared across enabled servers</small></article><article class="metric-card"><div class="metric-top"><span>YOUR SERVERS</span><i class="metric-icon purple-tint">◈</i></div><strong id="metric-servers">—</strong><small>Communities you belong to</small></article><article class="metric-card"><div class="metric-top"><span>YOUR WARNINGS</span><i class="metric-icon red-tint">⚑</i></div><strong id="metric-warnings">—</strong><small>Saved across connected servers</small></article></div>
           <div class="content-grid overview-grid"><section class="panel"><div class="panel-heading"><div><div class="section-kicker">COMMUNITIES</div><h2>Your servers</h2></div><span class="panel-count" id="guild-total-label">0 found</span></div><div id="guild-grid" class="guild-grid"><div class="loading-block">Loading your communities…</div></div></section><section class="panel quick-panel"><div class="section-kicker">QUICK ACCESS</div><h2>Pick up where you left off.</h2><p>Choose a server to open its moderation workspace. Your permissions are checked again before every action.</p><button class="button button-primary full-button" data-open-view="account">Open my account <span>→</span></button><div class="quick-foot"><span class="mini-shield">◆</span> Sensitive actions are validated by the dashboard server.</div></section></div>
+        </section>
+
+        <section id="view-ai" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">TALK & CODE</div><h1>AI Workspace<span>.</span></h1><p>Continue working with the AI running on your connected A.S.S. desktop.</p></div><span id="ai-connection-label" class="status-chip">Checking desktop…</span></div>
+          <div class="workspace-grid ai-grid">
+            <section class="panel ai-chat-panel">
+              <div class="panel-heading"><div><div class="section-kicker">PERSONAL ASSISTANT</div><h2>Conversation</h2></div><button id="new-chat" class="button button-secondary" type="button">＋ New chat</button></div>
+              <div id="ai-chat-messages" class="ai-chat-messages"><div class="muted-empty">Start a conversation with your desktop AI.</div></div>
+              <form id="ai-form" class="workspace-form"><label for="ai-prompt">MESSAGE</label><textarea id="ai-prompt" rows="3" maxlength="3000" placeholder="Ask a question, plan a project, or get help with your work…" required></textarea><div class="form-actions"><small>Uses your local A.S.S. model. Your chat is saved to your account.</small><button id="ai-submit" class="button button-primary" type="submit">Send message →</button></div></form>
+            </section>
+            <aside class="panel ai-side-panel"><div class="section-kicker">SAVED CONVERSATIONS</div><h2>Your chats</h2><div id="ai-conversation-list" class="stack-list"></div><div class="tool-divider"></div><div class="panel-heading"><div><div class="section-kicker">DESKTOP TALK & CODE</div><h2>Desktop chat history</h2></div><button id="refresh-talk-sessions" class="button button-secondary button-small" type="button">Refresh</button></div><p>Import a saved desktop conversation into your web workspace to continue it here. Imports are copies; the original desktop chat is preserved.</p><div id="talk-session-list" class="stack-list"><div class="muted-empty">Connect your desktop to load saved Talk & Code chats.</div></div><div class="tool-divider"></div><div class="section-kicker">AGENT COUNCIL</div><h2>Run a roundtable</h2><p>Send a task to the enabled agents configured in the desktop application.</p><form id="agent-form" class="workspace-form"><textarea id="agent-prompt" rows="3" maxlength="3000" placeholder="What should the agents work on?" required></textarea><button id="agent-submit" class="button button-secondary full-button" type="submit">Start Agent Council →</button></form><div id="agent-message" class="form-message hidden" role="status"></div></aside>
+          </div>
+        </section>
+
+        <section id="view-studio" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">AI SOCIAL STUDIO</div><h1>Creative Studio<span>.</span></h1><p>Monitor generation jobs created by the A.S.S. desktop pipeline.</p></div><button id="refresh-jobs" class="button button-secondary" type="button">↻ Refresh jobs</button></div>
+          <div class="metric-grid studio-metrics"><article class="metric-card"><div class="metric-top"><span>RECENT JOBS</span><i class="metric-icon purple-tint">▣</i></div><strong id="studio-job-count">—</strong><small>Jobs visible to the desktop host</small></article><article class="metric-card"><div class="metric-top"><span>COMPLETED</span><i class="metric-icon green-tint">✓</i></div><strong id="studio-completed-count">—</strong><small>Jobs with a finished video</small></article><article class="metric-card"><div class="metric-top"><span>DESKTOP STATUS</span><i class="metric-icon red-tint">◉</i></div><strong id="studio-desktop-status">—</strong><small>Connection to your host PC</small></article></div>
+          <section class="panel"><div class="panel-heading"><div><div class="section-kicker">GENERATION QUEUE</div><h2>Recent media jobs</h2></div><span class="panel-count" id="studio-jobs-updated">Not loaded</span></div><div id="studio-jobs-list" class="job-list"><div class="muted-empty">Connect your desktop to load jobs.</div></div></section>
+        </section>
+
+        <section id="view-automation" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">WORKFLOW BUILDER</div><h1>Automation<span>.</span></h1><p>Design and save workflow ideas in your synchronized workspace.</p></div><span class="status-chip draft-chip">DRAFT MODE</span></div>
+          <div class="workspace-grid">
+            <section class="panel"><div class="section-kicker">NEW WORKFLOW</div><h2>Create an automation draft</h2><p>Save a trigger and action plan. These drafts are not executed yet; an automation runner and connected triggers still need to be configured.</p><form id="automation-form" class="workspace-form"><label for="automation-name">NAME</label><input id="automation-name" maxlength="120" placeholder="e.g. Failed generation alert" required><label for="automation-trigger">WHEN</label><select id="automation-trigger"><option value="manual">Run manually</option><option value="job-failed">A media job fails</option><option value="server-alert">A Discord server alert fires</option><option value="task-due">A task is due</option></select><label for="automation-action">THEN</label><select id="automation-action"><option value="review">Create a review item</option><option value="notify">Send a notification</option><option value="summarize">Ask AI for a summary</option></select><label for="automation-description">DETAILS</label><textarea id="automation-description" rows="3" maxlength="1500" placeholder="What should happen, and what should the workflow consider?"></textarea><button class="button button-primary" type="submit">Save draft →</button></form></section>
+            <section class="panel"><div class="section-kicker">YOUR WORKFLOWS</div><h2>Saved automation drafts</h2><div id="automation-list" class="stack-list"><div class="muted-empty">No automation drafts yet.</div></div></section>
+          </div>
+        </section>
+
+        <section id="view-games" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">CONNECTED SERVICES</div><h1>Game Servers<span>.</span></h1><p>Create and manage the Minecraft servers hosted by your A.S.S. desktop.</p></div><button id="refresh-minecraft" class="button button-secondary" type="button">↻ Refresh servers</button></div>
+          <div class="workspace-grid minecraft-grid"><section class="panel"><div class="section-kicker">NEW SERVER</div><h2>Create a Minecraft server</h2><form id="minecraft-create-form" class="workspace-form"><label for="mc-name">SERVER NAME</label><input id="mc-name" maxlength="70" placeholder="My Minecraft server" required><label for="mc-version">MINECRAFT VERSION</label><select id="mc-version" required><option value="">Load versions…</option></select><label for="mc-loader">SERVER LOADER</label><select id="mc-loader" required><option value="Vanilla|">Vanilla</option></select><label for="mc-ram">MAXIMUM MEMORY</label><select id="mc-ram"><option value="2048">2 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option><option value="12288">12 GB</option><option value="16384">16 GB</option></select><button id="mc-create-button" class="button button-primary" type="submit">Create server →</button><div id="minecraft-message" class="form-message hidden" role="status"></div></form></section><section class="panel"><div class="section-kicker">HOSTED ON YOUR PC</div><h2>Your servers</h2><p>Start, stop, back up and send commands to your running Minecraft servers.</p><div id="minecraft-server-list" class="minecraft-server-list"><div class="muted-empty">Connect the desktop app to load servers.</div></div></section></div>
+        </section>
+
+        <section id="view-projects" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">PERSONAL ORGANIZATION</div><h1>Projects & Files<span>.</span></h1><p>Projects, tasks and notes are saved on your A.S.S. host and sync to browsers using this account.</p></div><span id="workspace-sync-label" class="status-chip">SYNCING…</span></div>
+          <div class="workspace-grid projects-grid">
+            <section class="panel"><div class="section-kicker">TASK MANAGER</div><h2>Tasks</h2><form id="task-form" class="compact-form"><input id="task-title" maxlength="120" placeholder="Add a task…" required><input id="task-description" maxlength="500" placeholder="Optional details"><button class="button button-primary" type="submit">Add task</button></form><div id="task-list" class="task-list"><div class="muted-empty">No tasks yet.</div></div></section>
+            <section class="panel"><div class="section-kicker">PROJECTS</div><h2>Your projects</h2><form id="project-form" class="workspace-form"><input id="project-title" maxlength="120" placeholder="Project name" required><textarea id="project-description" rows="2" maxlength="1000" placeholder="What is this project about?"></textarea><button class="button button-secondary" type="submit">Create project</button></form><div id="project-list" class="stack-list"></div></section>
+          </div>
+          <section class="panel notes-panel"><div class="panel-heading"><div><div class="section-kicker">QUICK NOTES</div><h2>Notes</h2></div><span class="panel-count">Private to your account</span></div><form id="note-form" class="note-form"><input id="note-title" maxlength="120" placeholder="Note title" required><textarea id="note-body" rows="2" maxlength="12000" placeholder="Write something worth keeping…"></textarea><button class="button button-secondary" type="submit">Save note</button></form><div id="note-list" class="note-grid"></div></section>
+          <section class="panel files-panel"><div class="panel-heading"><div><div class="section-kicker">PRIVATE FILE SPACE</div><h2>Files</h2></div><span class="panel-count">Up to 100 MB · 8 MB per file</span></div><p>Store documents and project assets with your A.S.S. account. Files are private to your signed-in Discord account.</p><form id="workspace-file-form" class="file-upload-form"><label class="file-picker" for="workspace-file-input"><span class="file-picker-icon">＋</span><span><b>Choose a file</b><small>TXT, MD, CSV, JSON, PDF, PNG, JPG, WEBP, DOCX, XLSX or PPTX</small></span></label><input id="workspace-file-input" type="file" accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx" required><button id="workspace-file-submit" class="button button-secondary" type="submit">Upload file</button></form><div id="workspace-file-list" class="file-list"><div class="muted-empty">No files uploaded yet.</div></div><div id="workspace-file-message" class="form-message hidden" role="status"></div></section>
+        </section>
+
+        <section id="view-desktop" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">PAIRED WINDOWS DEVICE</div><h1>Desktop Link<span>.</span></h1><p>Use your browser as a remote workspace for the A.S.S. application running on your host PC.</p></div><button id="refresh-desktop" class="button button-secondary" type="button">↻ Check connection</button></div>
+          <div id="desktop-owner-warning" class="notice-card hidden"></div>
+          <div class="metric-grid desktop-metrics"><article class="metric-card"><div class="metric-top"><span>CONNECTION</span><i class="metric-icon green-tint">◉</i></div><strong id="desktop-status-value">—</strong><small id="desktop-status-detail">Checking local agent</small></article><article class="metric-card"><div class="metric-top"><span>MEDIA JOBS</span><i class="metric-icon purple-tint">▣</i></div><strong id="desktop-job-count">—</strong><small>Known to the local pipeline</small></article><article class="metric-card"><div class="metric-top"><span>GPU MODEL</span><i class="metric-icon gold-tint">⚙</i></div><strong id="desktop-model">—</strong><small>Configured local AI model</small></article></div>
+          <div class="workspace-grid"><section class="panel"><div class="section-kicker">LOCAL CONTROLS</div><h2>Desktop actions</h2><p>These actions are available only to the Discord account configured as the desktop owner.</p><div class="desktop-actions"><button class="button button-primary" data-factory-action="start" type="button">Start generation</button><button class="button button-secondary" data-factory-action="dry-run" type="button">Run 5-second test</button><button class="button button-secondary" data-factory-action="stop" type="button">Stop pipeline</button></div><div class="desktop-setting-row"><span><b>Game Mode</b><small>Pause/resume background work for gaming.</small></span><button id="game-mode-toggle" class="button button-secondary" type="button" disabled>Unavailable</button></div><div id="desktop-action-message" class="form-message hidden" role="status"></div></section><section class="panel"><div class="section-kicker">DEVICE DETAILS</div><h2>Host status</h2><div id="desktop-detail-list" class="detail-list"><div class="muted-empty">Waiting for desktop connection.</div></div></section></div>
+        </section>
+
+        <section id="view-settings" class="dash-view hidden">
+          <div class="page-heading"><div><div class="section-kicker">ACCOUNT & SECURITY</div><h1>Settings<span>.</span></h1><p>Manage your signed-in session and review how A.S.S. protects connected services.</p></div></div>
+          <div class="workspace-grid"><section class="panel"><div class="section-kicker">DISCORD SESSION</div><h2>Signed-in account</h2><div id="settings-account" class="detail-list"></div><button id="settings-logout" class="button button-secondary" type="button">Sign out of A.S.S.</button></section><section class="panel"><div class="section-kicker">CONNECTED SERVICES</div><h2>Platform status</h2><div id="settings-services" class="detail-list"><div class="muted-empty">Checking services…</div></div><p class="settings-security-note">Your Discord OAuth token stays in this browser's persistent site storage. The server stores its session encrypted, refreshes Discord access when needed and revokes it when you sign out. Do not use a shared or untrusted browser.</p></section></div>
         </section>
 
         <section id="view-account" class="dash-view hidden">
@@ -106,7 +166,7 @@
         </section>
 
         <section id="view-moderation" class="dash-view hidden">
-          <div class="page-heading"><div><div class="section-kicker">SERVER OPERATIONS</div><h1>Moderation<span>.</span></h1><p>Choose a server, then use only the tools your role allows.</p></div><div class="guild-picker-wrap"><label id="guild-picker-label">ACTIVE SERVER</label><div id="guild-picker" class="guild-picker"><button id="guild-picker-button" class="guild-picker-button" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="picker-current-icon">⬡</span><span class="picker-current-name">Choose a server</span><span class="picker-chevron">⌄</span></button><div id="guild-picker-menu" class="guild-picker-menu hidden" role="listbox" aria-labelledby="guild-picker-label"></div></div></div></div>
+          <div class="page-heading"><div><div class="section-kicker">DISCORD OPERATIONS</div><h1>Discord Hub<span>.</span></h1><p>Communities, member access, moderation and server configuration.</p></div><div class="guild-picker-wrap"><label id="guild-picker-label">ACTIVE SERVER</label><div id="guild-picker" class="guild-picker"><button id="guild-picker-button" class="guild-picker-button" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="picker-current-icon">⬡</span><span class="picker-current-name">Choose a server</span><span class="picker-chevron">⌄</span></button><div id="guild-picker-menu" class="guild-picker-menu hidden" role="listbox" aria-labelledby="guild-picker-label"></div></div></div></div>
           <div id="moderation-empty" class="panel empty-state"><div class="empty-icon">⬡</div><h2>No server selected</h2><p>Select one of your servers with A.S.S. installed and moderator access to open its moderation desk.</p><button class="button button-primary" data-open-view="overview">Browse my servers</button></div>
           <div id="moderation-workspace" class="hidden">
             <div class="server-banner panel"><div class="server-banner-icon" id="active-guild-icon">A</div><div class="server-banner-copy"><div class="section-kicker">ACTIVE COMMUNITY</div><h2 id="active-guild-name">Server</h2><p id="active-guild-subtitle">Moderation tools ready</p></div><span class="server-ready"><i></i> BOT CONNECTED</span></div>
@@ -119,5 +179,6 @@
       <footer class="dash-footer"><span>ACCIDENTALLY SMART STUFF (A.S.S.)</span><span>Discord identity · Server-scoped permissions</span></footer>
     </main>
   </div>
+  <div id="app-toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

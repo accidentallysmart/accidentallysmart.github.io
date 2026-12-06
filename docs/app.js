@@ -9,7 +9,8 @@ const ME_CACHE_KEY = 'ass_me_cache_v1';
 const PRODUCT_PAGES = new Set(['product', 'dashboard', 'download', 'whats-new', 'social']);
 const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
 const RELEASE_REPO = 'accidentallysmart/accidentallysmart.github.io';
-const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.exe';
+const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.msi';
+const PORTABLE_NAME = 'AccidentallySmartConsumer-win-x64.zip';
 let workspaceSyncTimer = null;
 let backgroundRefreshTimer = null;
 let workspaceSyncBusy = false;
@@ -67,9 +68,6 @@ function readDesktopLoginIntent(params) {
 }
 
 async function handoffExistingWebsiteSession(intent) {
-  // /api/me validates that the localStorage token still represents an active
-  // Discord login before the site asks the backend for a desktop handoff code.
-  await api('/api/me');
   const result = await api('/auth/desktop-handoff', {
     method: 'POST',
     body: JSON.stringify({
@@ -228,13 +226,13 @@ async function loadDesktopReleaseInfo() {
     }
   } catch { releaseStatus.textContent = 'GitHub Releases could not be reached.'; }
   const published = await localBuilds;
-  const localSetup = Array.isArray(published) && published.find(build => build?.file === INSTALLER_NAME);
-  if (localSetup?.version && !releases.some(release => release.tag_name.replace(/^v/, '') === localSetup.version)) {
+  const localBuild = Array.isArray(published) && published.find(build => [INSTALLER_NAME, PORTABLE_NAME].includes(build?.file));
+  if (localBuild?.version && !releases.some(release => release.tag_name.replace(/^v/, '') === localBuild.version)) {
     const article = document.createElement('article');
     const heading = document.createElement('h2');
-    heading.textContent = `Windows app ${localSetup.version}`;
+    heading.textContent = `Windows app ${localBuild.version}`;
     const notes = document.createElement('ul');
-    for (const line of localSetup.notes || []) {
+    for (const line of localBuild.notes || []) {
       const item = document.createElement('li');
       item.textContent = line;
       notes.append(item);
@@ -248,17 +246,17 @@ async function loadDesktopReleaseInfo() {
     asset.browser_download_url.endsWith('/' + INSTALLER_NAME));
   if (installer) {
     list.insertAdjacentHTML('beforeend', downloadLink(installer.browser_download_url, 'Windows x64', 'Installer'));
-    note.textContent = 'Run setup. It checks for the Windows runtimes and opens the official download pages if needed.';
+    note.textContent = 'Run the MSI on Windows. Setup checks for .NET 8 Desktop Runtime and Microsoft Edge WebView2.';
     return;
   }
   try {
     for (const build of published) {
-      if (build === 'x64') list.insertAdjacentHTML('beforeend', downloadLink('./downloads/AccidentallySmartConsumer-win-x64.zip', 'Windows x64', 'Portable ZIP'));
+      if (build === 'x64' || build?.file === PORTABLE_NAME) list.insertAdjacentHTML('beforeend', downloadLink(`./downloads/${PORTABLE_NAME}`, 'Windows x64', 'Portable ZIP'));
       if (build === 'arm64') list.insertAdjacentHTML('beforeend', downloadLink('./downloads/AccidentallySmartConsumer-win-arm64.zip', 'Windows ARM64', 'Portable ZIP'));
       if (build?.file === INSTALLER_NAME) list.insertAdjacentHTML('afterbegin', downloadLink(`./downloads/${INSTALLER_NAME}`, 'Windows x64', 'Installer'));
     }
     if (!list.children.length) throw new Error('No downloads are listed.');
-    note.textContent = 'Setup checks for the required Windows runtimes. To use a portable ZIP, extract it and open AccidentallySmartConsumer.exe. Minecraft servers also require Java.';
+    note.textContent = 'For the portable ZIP, extract it and open AccidentallySmartConsumer.exe. Install .NET 8 Desktop Runtime (x64) and Microsoft Edge WebView2 if they are missing. Minecraft servers also require Java.';
   } catch {
     note.textContent = 'The Windows download is currently unavailable. The web dashboard is available from the Dashboard tab.';
   }
@@ -3891,6 +3889,7 @@ async function initialize() {
 
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   if (params.get('login') === 'failed') showToast('Discord sign-in did not complete. Please try again.');
+  if (params.get('login') === 'rate-limited') showToast('Discord is temporarily rate limiting sign-in. Wait a moment before trying again.');
   if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the A.S.S. host yet. Try again when the host is available.');
   if (params.get('setup') === 'discord') showToast('Discord login is not configured on the A.S.S. host yet.');
 

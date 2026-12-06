@@ -79,3 +79,26 @@
   .product-footer { margin-top: 38px; }
   .product-demo-app { min-height: 230px; }
 }
+#dashboard [hidden] { display: none !important; }
+.area-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.area-links [aria-current="page"] { border-color: var(--red); color: var(--text); }
+.owner-navigation { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line2); }
+.owner-navigation summary { padding: 8px 10px; color: #aaa8b4; cursor: pointer; }
+.profile-menu { position: relative; }
+.profile-menu .user-chip { color: inherit; cursor: pointer; }
+.profile-options { position: absolute; top: calc(100% + 8px); right: 0; display: grid; width: max-content; max-width: 80vw; border: 1px solid var(--line2); border-radius: 10px; padding: 6px; background: #181820; box-shadow: var(--shadow); }
+.profile-options :is(a,button) { text-align: left; padding: 9px 12px; color: inherit; border-radius: 6px; }
+.profile-options :is(a,button):hover { background: #2a2734; }
+.home-activity { margin-top: 18px; }
+#home-status { color: #bdb8ca; }
+.activity-row { display: grid; gap: 4px; text-align: left; color: inherit; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; }
+.activity-row:hover { background: #211f2a; }
+.activity-row small, .project-chat small { color: #b9b4c4; overflow-wrap: anywhere; }
+.project-linked-chats, .project-chat { display: grid; gap: 5px; justify-items: start; margin-block: 8px; }
+.release-news article, .community-event { border-bottom: 1px solid var(--line2); padding: 14px 0; }
+.release-news article p { max-width: 75ch; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .owner-navigation { margin: 0; padding: 0; border: 0; flex-shrink: 0; }
+  .owner-navigation[open] { display: flex; }
+  .owner-navigation summary { white-space: nowrap; }
+}

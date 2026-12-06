@@ -6,8 +6,10 @@ const FRONTEND_ORIGIN = String(window.ASS_CONFIG?.frontendOrigin || window.locat
 const TOKEN_KEY = 'ass_api_token';
 const BROWSER_STATE_KEY = 'ass_oauth_browser_state';
 const ME_CACHE_KEY = 'ass_me_cache_v1';
-const PRODUCT_PAGES = new Set(['product', 'dashboard', 'download', 'social']);
+const PRODUCT_PAGES = new Set(['product', 'dashboard', 'download', 'whats-new', 'social']);
 const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
+const RELEASE_REPO = 'accidentallysmart/accidentallysmart.github.io';
+const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.exe';
 let workspaceSyncTimer = null;
 let backgroundRefreshTimer = null;
 let workspaceSyncBusy = false;
@@ -206,20 +208,64 @@ function renderProductPage() {
 async function loadDesktopReleaseInfo() {
   const list = $('#product-downloads');
   const note = $('#product-download-note');
+  const releaseStatus = $('#release-news-status');
+  let releases = [];
+  const localBuilds = fetch('./downloads/builds.json', { signal: AbortSignal.timeout(8000) })
+    .then(response => response.ok ? response.json() : []).catch(() => []);
   try {
-    const response = await fetch('./downloads/builds.json', { signal: AbortSignal.timeout(8000) });
-    if (!response.ok) throw new Error('Download listing is unavailable.');
-    const published = await response.json();
-    for (const [arch, label] of [['x64', 'Windows x64'], ['arm64', 'Windows ARM64']]) {
-      if (!Array.isArray(published) || !published.includes(arch)) continue;
-      const file = `AccidentallySmartConsumer-win-${arch}.zip`;
-      list.insertAdjacentHTML('beforeend', `<a href="./downloads/${file}" download><span class="product-feature-icon ai-icon" aria-hidden="true">↓</span><span><b>${label}</b><small>ZIP download</small></span><span aria-hidden="true">↓</span></a>`);
+    const result = await fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=30`, { signal: AbortSignal.timeout(8000) });
+    if (!result.ok) throw new Error('GitHub Releases is unavailable.');
+    releases = (await result.json()).filter(release => !release.draft && !release.prerelease && /^v?\d+\.\d+\.\d+$/.test(release.tag_name));
+    releaseStatus.textContent = releases.length ? '' : 'No release notes have been published yet.';
+    for (const release of releases.slice(0, 5)) {
+      const article = document.createElement('article');
+      const heading = document.createElement('h2');
+      const body = document.createElement('p');
+      heading.textContent = release.name || release.tag_name;
+      body.textContent = release.body?.trim().slice(0, 2400) || 'See GitHub Releases for package details.';
+      article.append(heading, body);
+      $('#release-news').append(article);
+    }
+  } catch { releaseStatus.textContent = 'GitHub Releases could not be reached.'; }
+  const published = await localBuilds;
+  const localSetup = Array.isArray(published) && published.find(build => build?.file === INSTALLER_NAME);
+  if (localSetup?.version && !releases.some(release => release.tag_name.replace(/^v/, '') === localSetup.version)) {
+    const article = document.createElement('article');
+    const heading = document.createElement('h2');
+    heading.textContent = `Windows app ${localSetup.version}`;
+    const notes = document.createElement('ul');
+    for (const line of localSetup.notes || []) {
+      const item = document.createElement('li');
+      item.textContent = line;
+      notes.append(item);
+    }
+    article.append(heading, notes);
+    $('#release-news').prepend(article);
+    releaseStatus.textContent = '';
+  }
+  const installer = releases.flatMap(release => release.assets || []).find(asset =>
+    asset.name === INSTALLER_NAME && asset.browser_download_url?.startsWith(`https://github.com/${RELEASE_REPO}/releases/download/`) &&
+    asset.browser_download_url.endsWith('/' + INSTALLER_NAME));
+  if (installer) {
+    list.insertAdjacentHTML('beforeend', downloadLink(installer.browser_download_url, 'Windows x64', 'Installer'));
+    note.textContent = 'Run setup. It checks for the Windows runtimes and opens the official download pages if needed.';
+    return;
+  }
+  try {
+    for (const build of published) {
+      if (build === 'x64') list.insertAdjacentHTML('beforeend', downloadLink('./downloads/AccidentallySmartConsumer-win-x64.zip', 'Windows x64', 'Portable ZIP'));
+      if (build === 'arm64') list.insertAdjacentHTML('beforeend', downloadLink('./downloads/AccidentallySmartConsumer-win-arm64.zip', 'Windows ARM64', 'Portable ZIP'));
+      if (build?.file === INSTALLER_NAME) list.insertAdjacentHTML('afterbegin', downloadLink(`./downloads/${INSTALLER_NAME}`, 'Windows x64', 'Installer'));
     }
     if (!list.children.length) throw new Error('No downloads are listed.');
-    note.textContent = 'Extract the ZIP and open AccidentallySmartConsumer.exe. This build requires the x64 .NET 8 Desktop Runtime and Microsoft Edge WebView2. Minecraft servers also require Java.';
+    note.textContent = 'Setup checks for the required Windows runtimes. To use a portable ZIP, extract it and open AccidentallySmartConsumer.exe. Minecraft servers also require Java.';
   } catch {
     note.textContent = 'The Windows download is currently unavailable. The web dashboard is available from the Dashboard tab.';
   }
+}
+
+function downloadLink(url, label, format) {
+  return `<a href="${escapeHtml(url)}" download><span class="product-feature-icon ai-icon" aria-hidden="true">↓</span><span><b>${label}</b><small>${format}</small></span><span aria-hidden="true">↓</span></a>`;
 }
 
 function clearDeveloperBuffers() {
@@ -260,26 +306,39 @@ function guildAvatarMarkup(guild, className = 'guild-avatar') {
   return `<span class="${className}">${icon ? `<img src="${icon}" alt="" loading="lazy">` : fallback}</span>`;
 }
 
-function setView(view) {
+function setView(view, { skipGuildLoad = false } = {}) {
   if (OWNER_VIEWS.has(view) && !state.platform?.isDesktopOwner) { showToast('This view requires the owner account.'); return; }
+  if (view === 'moderation' && !state.guilds.some(guild => guild.moderationReady)) return;
+  if (!document.getElementById(`view-${view}`)) return;
   if (state.view === 'developer' && view !== 'developer' && hasDirtyDeveloperTabs() && !window.confirm('You have unsaved files open in Developer Studio. Leave and keep their unsaved buffers in memory until this page is closed?')) return;
   state.view = view;
   try { localStorage.setItem('ass_last_view', view); } catch { /* Storage can be disabled. */ }
   $$('.dash-view').forEach((element) => element.classList.add('hidden'));
   $(`#view-${view}`)?.classList.remove('hidden');
-  $$('.side-link').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
-  const names = { overview: 'Command Center', analytics: 'Analytics & Insights', ai: 'AI Chat', community: 'Community Chat', studio: 'Creative Studio', automation: 'Automation', notifications: 'Notifications', favorites: 'Favorites', games: 'Game Servers', account: 'My account', moderation: 'Discord Hub', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Settings' };
-  $('#current-breadcrumb').textContent = names[view] || 'Command Center';
+  const area = { analytics: 'account', settings: 'account', favorites: 'ai', 'ai-tasks': 'ai', servers: 'community', moderation: 'community', events: 'community', notifications: 'overview', games: 'minecraft' };
+  $$('.side-link').forEach(button => {
+    const active = button.dataset.view === view || button.dataset.view === area[view];
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  });
+  $$('.area-links [data-open-view]').forEach(button => {
+    if (button.dataset.openView === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  });
+  const names = { overview: 'Home', analytics: 'Usage', ai: 'AI', 'ai-tasks': 'AI / Background tasks', community: 'Discord / Messages', servers: 'Discord / Servers', events: 'Discord / Events', studio: 'Creative Studio', automation: 'Automation', notifications: 'Home / Notifications', favorites: 'AI / Saved items', minecraft: 'Minecraft', games: 'Host servers', account: 'Account', moderation: 'Discord / Moderation', projects: 'Files & Projects', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Devices & preferences' };
+  $('#current-breadcrumb').textContent = names[view] || 'Home';
   if (view === 'desktop' || view === 'system') refreshDesktopData();
   if (view === 'studio') refreshDesktopJobs();
   if (view === 'games') refreshMinecraft();
-  if (view === 'ai') { renderAiWorkspace(); loadChats().catch((error) => showToast(error.message)); }
-  if (view === 'community') loadCommunityChat().catch(() => {});
-  if (view === 'projects') renderWorkspace();
+  if (view === 'ai') { renderAiWorkspace(); if (!state.chatsLoaded) loadChats().catch((error) => showToast(error.message)); }
+  if (view === 'overview') { renderHome(); refreshHome(); }
+  if (view === 'community' || view === 'events') loadCommunityChat().catch(() => {});
+  if (view === 'moderation' && !skipGuildLoad && state.selectedGuildId && !state.guildData) loadGuild(state.selectedGuildId);
+  if (view === 'projects') { renderWorkspace(); loadChatSummaries().catch(error => showToast(error.message)); }
   if (view === 'developer') { renderDeveloperStudio(); loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)); refreshProjectAudit().catch(error => showToast(error.message)); refreshProjectSyncIssues().catch(error => showToast(error.message)); refreshProjectBackups().catch(error => showToast(error.message)); }
-  if (view === 'automation') { renderWorkspace(); loadAgentTasks().catch((error) => showToast(error.message)); }
+  if (view === 'automation') renderWorkspace();
+  if (view === 'ai-tasks') { renderAgentTasks(); loadAgentTasks().catch(error => showToast(error.message)); }
   if (view === 'notifications') loadNotifications().catch((error) => showToast(error.message));
-  if (view === 'favorites') renderFavorites();
+  if (view === 'favorites') { renderFavorites(); loadChatSummaries().catch(error => showToast(error.message)); }
   if (view === 'analytics') refreshAnalytics();
   if (view === 'settings') { refreshDevices(); refreshModelProfiles().catch(error => showFormMessage('#model-profile-message', error.message, true)); }
 }
@@ -287,15 +346,13 @@ function setView(view) {
 function renderGuildCards() {
   const grid = $('#guild-grid');
   const accountList = $('#account-guild-list');
-  const sidebar = $('#sidebar-servers');
   const available = state.guilds;
-  $('#server-count').textContent = String(available.length);
+  $$('[data-moderation-tab]').forEach(tab => { tab.hidden = !available.some(guild => guild.moderationReady); });
   $('#guild-total-label').textContent = `${state.me.totalGuilds} found`;
 
   if (!available.length) {
     grid.innerHTML = '<div class="loading-block">No Discord servers were returned for this account.</div>';
     accountList.innerHTML = '<div class="muted-empty">No connected communities yet.</div>';
-    sidebar.innerHTML = '<div class="sidebar-empty">No servers found.</div>';
     return;
   }
 
@@ -310,12 +367,9 @@ function renderGuildCards() {
   accountList.innerHTML = available.slice(0, 24).map((guild) => `<div class="account-guild-row">${guildAvatarMarkup(guild)}<span><b>${escapeHtml(guild.name)}</b><small>${guild.canAdmin ? 'Administrator access' : guild.canModerate ? 'Moderator access' : 'Member'}</small></span></div>`).join('');
 
   const manageable = available.filter((guild) => guild.moderationReady);
-  sidebar.innerHTML = manageable.length
-    ? manageable.slice(0, 30).map((guild) => `<button class="sidebar-guild ${state.selectedGuildId === guild.id ? 'selected' : ''}" data-select-guild="${escapeHtml(guild.id)}">${guildAvatarMarkup(guild, 'sidebar-guild-icon')}<span>${escapeHtml(guild.name)}</span></button>`).join('')
-    : '<div class="sidebar-empty">No servers with moderator access and A.S.S. installed.</div>';
 
   const previous = state.selectedGuildId;
-  if (!manageable.some((guild) => guild.id === previous) && manageable.length === 1) state.selectedGuildId = manageable[0].id;
+  if (!manageable.some((guild) => guild.id === previous)) state.selectedGuildId = manageable.length === 1 ? manageable[0].id : '';
   const selected = manageable.find((guild) => guild.id === state.selectedGuildId);
   const currentIcon = selected ? guildAvatarMarkup(selected, 'picker-server-icon') : '<span class="picker-server-icon picker-server-fallback">⬡</span>';
   $('#guild-picker-button').innerHTML = `${currentIcon}<span class="picker-current-name">${escapeHtml(selected?.name || 'Choose a server')}</span><span class="picker-chevron">⌄</span>`;
@@ -477,7 +531,7 @@ function renderWorkspace() {
   const projects = $('#project-list');
   if (projects) {
     projects.innerHTML = workspace.projects.length ? workspace.projects.slice().sort((a, b) => b.createdAt - a.createdAt).map((project) => `
-      <article class="stack-item project-stack-item"><div class="project-stack-main"><b>${escapeHtml(project.title)}</b><small>${escapeHtml(project.description || 'No description')} · ${escapeHtml(project.status || 'active')} · ${String(project.memory || '').trim() ? 'Memory saved' : 'No project memory yet'}</small><details class="project-memory-editor"><summary>Project memory · ${String(project.memory || '').length.toLocaleString()} characters</summary><textarea data-project-memory="${escapeHtml(project.id)}" rows="4" maxlength="12000" placeholder="Durable project context: goals, architecture, decisions, constraints, terminology…">${escapeHtml(project.memory || '')}</textarea><div class="project-memory-actions"><button class="button button-secondary button-small" type="button" data-save-project-memory="${escapeHtml(project.id)}">Save project memory</button><button class="button button-secondary button-small" type="button" data-project-memory-history="${escapeHtml(project.id)}">Version history</button></div><div class="project-memory-history-list" data-project-memory-history-list="${escapeHtml(project.id)}" aria-live="polite"></div></details></div><button class="favorite-toggle ${project.favorite ? 'is-favorite' : ''}" type="button" data-favorite-kind="projects" data-favorite-id="${escapeHtml(project.id)}" aria-label="${project.favorite ? 'Remove from favorites' : 'Add to favorites'}">★</button><button class="icon-action" type="button" data-delete-project="${escapeHtml(project.id)}" aria-label="Delete project">×</button></article>`).join('') : '<div class="muted-empty">No projects yet.</div>';
+      <article class="stack-item project-stack-item"><div class="project-stack-main"><b>${escapeHtml(project.title)}</b><small>${escapeHtml(project.description || 'No description')} · ${escapeHtml(project.status || 'active')} · ${String(project.memory || '').trim() ? 'Memory saved' : 'No project memory yet'}</small><div class="project-linked-chats" data-project-chats="${escapeHtml(project.id)}"></div><details class="project-memory-editor"><summary>Project memory · ${String(project.memory || '').length.toLocaleString()} characters</summary><textarea data-project-memory="${escapeHtml(project.id)}" rows="4" maxlength="12000" placeholder="Durable project context: goals, architecture, decisions, constraints, terminology…">${escapeHtml(project.memory || '')}</textarea><div class="project-memory-actions"><button class="button button-secondary button-small" type="button" data-save-project-memory="${escapeHtml(project.id)}">Save project memory</button><button class="button button-secondary button-small" type="button" data-project-memory-history="${escapeHtml(project.id)}">Version history</button></div><div class="project-memory-history-list" data-project-memory-history-list="${escapeHtml(project.id)}" aria-live="polite"></div></details></div><button class="favorite-toggle ${project.favorite ? 'is-favorite' : ''}" type="button" data-favorite-kind="projects" data-favorite-id="${escapeHtml(project.id)}" aria-label="${project.favorite ? 'Remove from favorites' : 'Add to favorites'}">★</button><button class="icon-action" type="button" data-delete-project="${escapeHtml(project.id)}" aria-label="Delete project">×</button></article>`).join('') : '<div class="muted-empty">No projects yet.</div>';
   }
   const notes = $('#note-list');
   if (notes) {
@@ -498,6 +552,7 @@ function renderWorkspace() {
   renderNotifications();
   renderNotificationPreferences();
   renderFavorites();
+  renderProjectChats();
 }
 
 function renderNotificationPreferences() {
@@ -609,11 +664,13 @@ function renderFavorites() {
     ['notes', 'Note', 'projects'], ['automations', 'Workflow', 'automation'],
   ];
   const items = groups.flatMap(([key, type, targetView]) => (state.workspace?.[key] || []).filter((item) => item.favorite).map((item) => ({ ...item, key, type, targetView })));
+  items.push(...state.chats.filter(chat => chat.favorite).map(chat => ({ ...chat, key: 'chats', type: 'Chat' })));
   items.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
-  host.innerHTML = items.length ? items.map((item) => `<article class="stack-item"><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.type)} · ${escapeHtml(item.description || item.body || item.status || 'Saved item')}</small></div><span class="workflow-actions"><button class="button button-secondary button-small" type="button" data-open-favorite="${escapeHtml(item.targetView)}">Open</button><button class="favorite-toggle is-favorite" type="button" data-favorite-kind="${escapeHtml(item.key)}" data-favorite-id="${escapeHtml(item.id)}" aria-label="Remove from favorites">★</button></span></article>`).join('') : '<div class="muted-empty">Star a task, project, note or workflow to save it here.</div>';
+  host.innerHTML = items.length ? items.map((item) => `<article class="stack-item"><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.type)} · ${escapeHtml(item.description || item.body || item.status || 'Saved item')}</small></div><span class="workflow-actions"><button class="button button-secondary button-small" type="button" ${item.key === 'chats' ? 'data-open-chat="' + escapeHtml(item.id) + '"' : 'data-open-favorite="' + escapeHtml(item.targetView) + '"'}>Open</button><button class="favorite-toggle is-favorite" type="button" data-favorite-kind="${escapeHtml(item.key)}" data-favorite-id="${escapeHtml(item.id)}" aria-label="Remove from favorites">★</button></span></article>`).join('') : '<div class="muted-empty">Star a chat, task, project, note or workflow to save it here.</div>';
 }
 
 function renderNotifications() {
+  renderHome();
   const list = $('#notification-list');
   const notifications = state.notifications || state.workspace?.notifications || [];
   const unread = notifications.filter((item) => !item.readAt).length;
@@ -655,18 +712,81 @@ async function clearReadNotifications() {
 }
 
 function renderAgentTasks() {
+  const chatTasksButton = $('#chat-tasks');
+  const chatTasks = state.agentTasks.filter(task => task.chatId && task.chatId === state.activeChat?.id);
+  chatTasksButton.disabled = !state.activeChat;
+  chatTasksButton.textContent = chatTasks.length ? `Background tasks (${chatTasks.length})` : 'Background tasks';
   const host = $('#agent-task-list');
   if (!host) return;
-  const tasks = state.agentTasks || [];
+  const tasks = state.agentTasks.filter(task => !$('#agent-chat-only').checked ||
+    (task.chatId && task.chatId === state.activeChat?.id));
+  if (state.highlightTask) {
+    const index = tasks.findIndex(task => task.id === state.highlightTask);
+    if (index > 0) tasks.unshift(...tasks.splice(index, 1));
+  }
+  const expanded = new Set($$('.agent-task-result[open]', host).map(item => item.dataset.taskResult));
   const labels = { queued: 'QUEUED', running: 'RUNNING', completed: 'COMPLETED', failed: 'FAILED', cancelled: 'CANCELLED', interrupted: 'INTERRUPTED' };
   host.innerHTML = tasks.length ? tasks.slice(0, 30).map((task) => `
-    <article class="agent-task-item task-${escapeHtml(task.status)}"><div class="agent-task-status"><span>${escapeHtml(labels[task.status] || task.status.toUpperCase())}</span><small>${escapeHtml(task.stage || '')}</small></div><div class="agent-task-copy"><b>${escapeHtml(task.title)}</b><small>${escapeHtml(task.routedMode || task.requestedMode || 'auto')} · ${escapeHtml(task.model || 'Waiting for model')} · ${new Date(task.createdAt).toLocaleString()}</small>${task.taskCategory ? `<small>Task type: ${escapeHtml(task.taskCategory)}</small>` : ''}${task.routeReason ? `<small>${escapeHtml(task.routeReason)}</small>` : ''}${task.error ? `<p class="task-error-text">${escapeHtml(task.error)}</p>` : ''}${task.result ? `<details class="agent-task-result"><summary>View result</summary><pre>${escapeHtml(task.result)}</pre></details>` : ''}</div><div class="agent-task-actions">${['queued', 'running'].includes(task.status) ? `<button class="button button-secondary button-small" type="button" data-cancel-agent-task="${escapeHtml(task.id)}">Cancel</button>` : ['failed', 'cancelled', 'interrupted'].includes(task.status) ? `<button class="button button-secondary button-small" type="button" data-retry-agent-task="${escapeHtml(task.id)}">Retry</button>` : ''}</div></article>`).join('') : '<div class="muted-empty">No background tasks yet. Queue a task above; completed results remain here.</div>';
+    <article class="agent-task-item task-${escapeHtml(task.status)}"><div class="agent-task-status"><span>${escapeHtml(labels[task.status] || task.status.toUpperCase())}</span><small>${escapeHtml(task.stage || '')}</small></div><div class="agent-task-copy"><b>${escapeHtml(task.title)}</b><small>${escapeHtml(task.routedMode || task.requestedMode || 'auto')} · ${escapeHtml(task.model || 'Waiting for model')} · ${new Date(task.createdAt).toLocaleString()}</small>${task.chatId && state.chats.some(chat => chat.id === task.chatId) ? "<button class=\"button button-secondary button-small\" type=\"button\" data-open-chat=\"" + escapeHtml(task.chatId) + "\">Open linked chat</button>" : ""}${task.taskCategory ? `<small>Task type: ${escapeHtml(task.taskCategory)}</small>` : ''}${task.routeReason ? `<small>${escapeHtml(task.routeReason)}</small>` : ''}${task.error ? `<p class="task-error-text">${escapeHtml(task.error)}</p>` : ''}${task.result ? `<details class="agent-task-result" data-task-result="${escapeHtml(task.id)}"${expanded.has(task.id) || task.id === state.highlightTask ? " open" : ""}><summary>View result</summary><pre>${escapeHtml(task.result)}</pre></details>` : ''}</div><div class="agent-task-actions">${['queued', 'running'].includes(task.status) ? `<button class="button button-secondary button-small" type="button" data-cancel-agent-task="${escapeHtml(task.id)}">Cancel</button>` : ['failed', 'cancelled', 'interrupted'].includes(task.status) ? `<button class="button button-secondary button-small" type="button" data-retry-agent-task="${escapeHtml(task.id)}">Retry</button>` : ''}</div></article>`).join('') : '<div class="muted-empty">No matching background tasks.</div>';
 }
 
 async function loadAgentTasks() {
   const result = await api('/api/agent/tasks');
   state.agentTasks = result.tasks || [];
   renderAgentTasks();
+  renderHome();
+}
+
+function renderProjectChats() {
+  for (const host of $$('[data-project-chats]')) {
+    const chats = state.chats.filter(chat => chat.projectId === host.dataset.projectChats);
+    host.innerHTML = chats.length ? chats.map(chat => `<div class="project-chat"><button class="button button-secondary button-small" type="button" data-open-chat="${escapeHtml(chat.id)}">${escapeHtml(chat.title)}</button><small>${chat.fileNames?.length ? escapeHtml(chat.fileNames.join(', ')) : 'No attachments'}</small></div>`).join('') : '<small>No linked chats.</small>';
+  }
+}
+
+function renderHome() {
+  const chats = $('#home-chats');
+  const messages = $('#home-unread');
+  const activity = $('#home-activity');
+  if (!chats || state.view !== 'overview') return;
+  const empty = text => `<p class="muted-empty">${escapeHtml(text)}</p>`;
+  const row = (title, attrs, detail) => `<button class="activity-row" type="button" ${attrs}><b>${escapeHtml(title)}</b><small>${escapeHtml(detail)}</small></button>`;
+  const date = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const recent = state.chats.filter(chat => chat.messageCount || chat.fileCount).slice(0, 5);
+  chats.innerHTML = recent.map(chat => row(chat.title, `data-open-chat="${escapeHtml(chat.id)}"`, date(chat.updatedAt))).join('') ||
+    empty(!state.backendOnline ? 'Recent chats are unavailable.' : state.chatSummariesLoaded ? 'No recent chats.' : 'Loading chats…');
+  const unread = state.communityConversations.filter(conversation => conversation.unreadCount > 0);
+  messages.innerHTML = (state.roomUnreadCount ? row('Community room', 'data-open-inbox="room"', `${state.roomUnreadCount} unread`) : '') +
+    unread.slice(0, 5).map(conversation => row(conversation.user.displayName, `data-open-inbox="${escapeHtml(conversation.user.id)}"`, `${conversation.unreadCount} unread`)).join('');
+  if (!messages.innerHTML) messages.innerHTML = empty(!state.backendOnline ? 'Community messages are unavailable.' : state.communityLoaded ? 'You’re caught up.' : 'Loading community messages…');
+  const userId = state.me?.user?.id;
+  const entries = [
+    ...state.communityConversations.filter(item => item.lastMessage?.author?.id !== userId).map(item => ({
+      title: `Message from ${item.user.displayName}`, attrs: `data-open-inbox="${escapeHtml(item.user.id)}"`, at: item.updatedAt
+    })),
+    ...state.communityRoomMessages.filter(item => item.author?.id !== userId).slice(-5).map(item => ({
+      title: `Community message from ${item.author.displayName}`, attrs: 'data-open-inbox="room"', at: item.createdAt
+    })),
+    ...state.agentTasks.filter(item => item.status === 'completed').map(item => ({
+      title: item.title, attrs: `data-open-task="${escapeHtml(item.id)}"`, at: item.completedAt
+    })),
+    ...state.notifications.filter(item => item.type === 'minecraft').map(item => ({
+      title: `${item.title} · ${item.message}`, attrs: `data-open-minecraft="${escapeHtml(item.relatedId)}"`, at: item.createdAt
+    }))
+  ];
+  activity.innerHTML = entries.sort((a, b) => b.at - a.at).slice(0, 12).map(item => row(item.title, item.attrs, date(item.at))).join('') ||
+    empty(state.backendOnline ? 'No activity yet.' : 'Activity is unavailable.');
+}
+
+let homeRefresh;
+function refreshHome() {
+  if (homeRefresh || !getApiToken()) return;
+  homeRefresh = Promise.allSettled([loadChatSummaries(), loadCommunityChat(true), loadChatModels()])
+    .finally(() => { homeRefresh = null; });
+}
+
+function renderEvents() {
+  $('#event-list').innerHTML = (state.communityEvents || []).map(event => `<article class="community-event"><h3>${escapeHtml(event.name)}</h3><p>${escapeHtml(new Date(event.startsAt).toLocaleString())} · ${escapeHtml(event.host.displayName)}</p><p>${escapeHtml(event.description)}</p><label>Draft type <select><option>announcement</option><option>rules</option><option>build challenge</option></select></label> <button class="button button-secondary button-small" type="button" data-draft-event="${escapeHtml(event.id)}">Draft with AI</button></article>`).join('') || '<p class="muted-empty">No upcoming events.</p>';
 }
 
 async function loadNotifications() {
@@ -781,6 +901,7 @@ function communityAvatarMarkup(user, className = '') {
 }
 
 function renderCommunityChat() {
+  renderHome();
   const memberList = $('#community-member-list');
   const dmList = $('#community-dm-list');
   const feed = $('#community-thread-messages');
@@ -793,7 +914,7 @@ function renderCommunityChat() {
   $('#community-member-count').textContent = `${state.communityMembers.length} member${state.communityMembers.length === 1 ? '' : 's'}`;
   $('#community-active-count').textContent = String(state.communityMembers.length);
   $('#community-dm-count').textContent = String(state.communityConversations.length);
-  const unreadTotal = state.communityConversations.reduce((total, conversation) => total + Math.max(0, Number(conversation.unreadCount) || 0), 0);
+  const unreadTotal = state.communityConversations.reduce((total, conversation) => total + Math.max(0, Number(conversation.unreadCount) || 0), Number(state.roomUnreadCount || 0));
   const navUnread = $('#community-nav-count');
   if (navUnread) { navUnread.textContent = unreadTotal > 99 ? '99+' : String(unreadTotal); navUnread.classList.toggle('hidden', unreadTotal === 0); }
   dmList.innerHTML = state.communityConversations.length ? state.communityConversations.map((conversation) => {
@@ -845,13 +966,24 @@ async function loadCommunityChat(quiet = false) {
     state.communityMembers = Array.isArray(data.members) ? data.members : [];
     state.communityConversations = Array.isArray(data.conversations) ? data.conversations : [];
     state.communityRoomMessages = Array.isArray(data.roomMessages) ? data.roomMessages : [];
-    if (state.communityActiveType === 'dm' && state.communityActiveUserId) {
+    state.roomUnreadCount = Number(data.roomUnreadCount || 0);
+    const previousEvents = JSON.stringify(state.communityEvents);
+    state.communityEvents = Array.isArray(data.events) ? data.events : [];
+    if (previousEvents !== JSON.stringify(state.communityEvents)) renderEvents();
+    if (state.view === 'community' && state.communityActiveType === 'dm' && state.communityActiveUserId) {
       const activeId = state.communityActiveUserId;
       const thread = await api(`/api/community/dms/${encodeURIComponent(activeId)}`);
       if (state.communityActiveType === 'dm' && state.communityActiveUserId === activeId) {
         state.communityActiveUser = thread.user;
         state.communityMessages = Array.isArray(thread.messages) ? thread.messages : [];
         state.communityConversations = state.communityConversations.map((conversation) => conversation.user?.id === activeId ? { ...conversation, unreadCount: 0 } : conversation);
+      }
+    }
+    if (state.view === 'community' && state.communityActiveType === 'room' && state.roomUnreadCount && !document.hidden) {
+      const last = state.communityRoomMessages.at(-1);
+      if (last) {
+        const read = await api('/api/community/room/read', { method: 'POST', body: JSON.stringify({ messageId: last.id }) });
+        state.roomUnreadCount = read.roomUnreadCount;
       }
     }
     state.communityLoaded = true;
@@ -902,6 +1034,11 @@ async function sendCommunityMessage(event) {
 
 function renderChatApp() {
   const chat = state.activeChat;
+  const favorite = $('#save-chat');
+  favorite.disabled = !chat;
+  favorite.textContent = chat?.favorite ? '★ Saved' : '☆ Save chat';
+  favorite.setAttribute('aria-pressed', String(Boolean(chat?.favorite)));
+  if (state.view === 'ai') renderAgentTasks();
   const list = $('#chat-list');
   const feed = $('#chat-message-feed');
   if (!list || !feed) return;
@@ -966,14 +1103,24 @@ async function loadChatModels() {
   try { state.chatModels = await api('/api/chat/models'); }
   catch { state.chatModels = null; }
   renderChatApp();
+  renderHomeStatus();
+  if (state.view === 'ai-tasks') renderAgentTasks();
+}
+
+async function loadChatSummaries() {
+  const { chats } = await api('/api/chats');
+  state.chats = chats || [];
+  state.chatSummariesLoaded = true;
+  renderHome();
+  renderProjectChats();
+  if (state.view === 'favorites') renderFavorites();
 }
 
 async function loadChats() {
   if (!getApiToken()) return;
   if (state.chatsLoading) return state.chatsLoading;
   state.chatsLoading = (async () => {
-    const result = await api('/api/chats');
-    state.chats = result.chats || [];
+    await loadChatSummaries();
     if (!state.chats.length) {
       const created = await api('/api/chats', { method: 'POST', body: JSON.stringify({ title: 'New chat' }) });
       state.chats = [{ id: created.chat.id, title: created.chat.title, createdAt: created.chat.createdAt, updatedAt: created.chat.updatedAt, messageCount: 0, fileCount: 0, revision: 0 }];
@@ -981,7 +1128,7 @@ async function loadChats() {
     } else {
       const keepId = state.activeChat?.id || state.activeChatId;
       const selected = state.chats.find((item) => item.id === keepId) || state.chats[0];
-      await openChat(selected.id, true);
+      if (state.activeChat?.id !== selected.id) await openChat(selected.id, true);
     }
     state.chatsLoaded = true;
     renderChatApp();
@@ -1013,14 +1160,24 @@ async function createChat() {
     state.chatPendingSend = null;
     renderChatApp();
     $('#chat-prompt')?.focus();
+    return chat;
   } catch (error) { showToast(error.message); }
 }
 
 function updateChatSummary(chat) {
   const index = state.chats.findIndex((item) => item.id === chat.id);
-  const summary = { id: chat.id, title: chat.title, projectId: chat.projectId || '', createdAt: chat.createdAt, updatedAt: chat.updatedAt, messageCount: chat.messages?.length || 0, fileCount: chat.files?.length || 0, revision: chat.revision || 0 };
+  const summary = { id: chat.id, title: chat.title, projectId: chat.projectId || '', favorite: Boolean(chat.favorite), createdAt: chat.createdAt, updatedAt: chat.updatedAt, messageCount: chat.messages?.length || 0, fileCount: chat.files?.length || 0, fileNames: chat.files?.map(file => file.name) || [], revision: chat.revision || 0 };
   if (index >= 0) state.chats[index] = summary; else state.chats.unshift(summary);
   state.chats.sort((a, b) => b.updatedAt - a.updatedAt);
+  renderProjectChats();
+}
+
+async function setChatFavorite(id, favorite) {
+  const { chat } = await api(`/api/chats/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ favorite }) });
+  if (state.activeChat?.id === id) state.activeChat = chat;
+  updateChatSummary(chat);
+  renderFavorites();
+  renderChatApp();
 }
 
 async function uploadChatFiles(fileList) {
@@ -2767,6 +2924,87 @@ function bindEvents() {
   $('#notifications-clear-read')?.addEventListener('click', clearReadNotifications);
   $('#notifications-filter')?.addEventListener('change', event => { state.notificationFilter = event.target.value; renderNotifications(); });
   $$('.side-link').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+  const profileToggle = $('#profile-toggle');
+  const profileOptions = $('#profile-options');
+  const showProfile = open => {
+    profileOptions.hidden = !open;
+    profileToggle.setAttribute('aria-expanded', String(open));
+  };
+  profileToggle.addEventListener('click', () => showProfile(profileOptions.hidden));
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.profile-menu') || event.target.closest('#profile-options')) showProfile(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !profileOptions.hidden) { showProfile(false); profileToggle.focus(); }
+  });
+  $('#agent-chat-only').addEventListener('change', () => { state.highlightTask = ''; renderAgentTasks(); });
+  $('#chat-tasks').addEventListener('click', () => {
+    state.highlightTask = '';
+    $('#agent-chat-only').checked = true;
+    $('#agent-task-link').checked = true;
+    setView('ai-tasks');
+  });
+  $('#event-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = $('button[type="submit"]', form);
+    button.disabled = true;
+    try {
+      const startsAt = new Date($('#event-time').value).getTime();
+      await api('/api/community/events', { method: 'POST', body: JSON.stringify({
+        name: $('#event-name').value, description: $('#event-description').value, startsAt
+      }) });
+      form.reset();
+      if (state.communityLoading) await state.communityLoading.catch(() => {});
+      await loadCommunityChat();
+      showToast('Community event created.', false);
+    } catch (error) { showToast(error.message); }
+    finally { button.disabled = false; }
+  });
+  document.addEventListener('click', async event => {
+    const inbox = event.target.closest('[data-open-inbox]');
+    const task = event.target.closest('[data-open-task]');
+    const draft = event.target.closest('[data-draft-event]');
+    const minecraft = event.target.closest('[data-open-minecraft]');
+    if (task) {
+      state.highlightTask = task.dataset.openTask;
+      $('#agent-chat-only').checked = false;
+      setView('ai-tasks');
+    }
+    if (inbox) {
+      state.communityActiveType = 'room';
+      state.communityActiveUserId = '';
+      if (inbox.dataset.openInbox === 'room') setView('community');
+      else {
+        const opening = openCommunityDm(inbox.dataset.openInbox);
+        setView('community');
+        await opening;
+      }
+    }
+    if (minecraft) {
+      setView('minecraft');
+      const server = minecraft.dataset.openMinecraft;
+      if (server) window.location.href = 'accidentallysmart://minecraft/' + encodeURIComponent(server);
+    }
+    if (draft) {
+      const item = state.communityEvents.find(entry => entry.id === draft.dataset.draftEvent);
+      if (!item) return;
+      const format = draft.closest('article').querySelector('select').value;
+      draft.disabled = true;
+      try {
+        if (state.chatsLoading) await state.chatsLoading;
+        const chat = await createChat();
+        if (!chat) return;
+        state.chatsLoaded = true;
+        setView('ai');
+        const prompt = $('#chat-prompt');
+        prompt.value = `Draft a ${format} for our game night, “${item.name}”, on ${new Date(item.startsAt).toLocaleString()}. ${item.description}`.trim();
+        prompt.dispatchEvent(new Event('input'));
+        prompt.focus();
+      } catch (error) { showToast(error.message); }
+      finally { draft.disabled = false; }
+    }
+  });
   $('#developer-refresh')?.addEventListener('click', () => loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)));
   $('#developer-new-file')?.addEventListener('click', () => createDeveloperEntry('create-file').catch(error => showToast(error.message)));
   $('#developer-new-folder')?.addEventListener('click', () => createDeveloperEntry('create-folder').catch(error => showToast(error.message)));
@@ -2877,8 +3115,10 @@ function bindEvents() {
     const card = event.target.closest('[data-select-guild]');
     if (!card) return;
     const guildId = card.dataset.selectGuild;
-    setView('moderation');
-    loadGuild(guildId);
+    if (!state.guilds.some(guild => guild.id === guildId && guild.moderationReady)) return;
+    const loading = loadGuild(guildId);
+    setView('moderation', { skipGuildLoad: true });
+    void loading;
   });
   $('#guild-picker-button').addEventListener('click', () => {
     const menu = $('#guild-picker-menu');
@@ -3025,7 +3265,8 @@ function bindEvents() {
     const button = $('#agent-task-submit');
     button.disabled = true; button.textContent = 'Queueing…';
     try {
-      const result = await api('/api/agent/tasks', { method: 'POST', body: JSON.stringify({ title: $('#agent-task-title').value.trim(), prompt, mode: $('#agent-task-mode').value }) });
+      const chatId = $('#agent-task-link').checked ? state.activeChat?.id : '';
+      await api('/api/agent/tasks', { method: 'POST', body: JSON.stringify({ title: $('#agent-task-title').value.trim(), prompt, mode: $('#agent-task-mode').value, chatId }) });
       $('#agent-task-form').reset();
       await Promise.allSettled([loadAgentTasks(), loadNotifications()]);
       showToast('Background task queued. It will continue on the host while you use other pages.', false);
@@ -3065,12 +3306,22 @@ function bindEvents() {
   $('[data-community-room]')?.addEventListener('click', () => {
     state.communityActiveType = 'room'; state.communityActiveUserId = ''; state.communityActiveUser = null; state.communityMessages = [];
     renderCommunityChat();
+    loadCommunityChat().catch(() => {});
   });
   document.addEventListener('click', (event) => {
     const contact = event.target.closest('[data-community-dm]');
     if (contact) openCommunityDm(contact.dataset.communityDm);
   });
   $('#new-chat').addEventListener('click', createChat);
+  $('#save-chat').addEventListener('click', async event => {
+    const chat = state.activeChat;
+    if (!chat) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    try { await setChatFavorite(chat.id, !chat.favorite); }
+    catch (error) { showToast(error.message); }
+    finally { button.disabled = !state.activeChat; }
+  });
   $('#chat-plus-button').addEventListener('click', () => $('#chat-file-input').click());
   $('#chat-file-input').addEventListener('change', (event) => uploadChatFiles(event.target.files));
   $('#chat-filter').addEventListener('input', renderChatApp);
@@ -3153,7 +3404,15 @@ function bindEvents() {
     }
     if (event.target.closest('[data-owner-close-detail]')) { state.ownerWorkspaceDetail = null; $('#owner-workspace-detail').classList.add('hidden'); return; }
     const openChatButton = event.target.closest('[data-open-chat]');
-    if (openChatButton) { await openChat(openChatButton.dataset.openChat); return; }
+    if (openChatButton) {
+      try {
+        if (state.chatsLoading) await state.chatsLoading;
+        await openChat(openChatButton.dataset.openChat, true);
+        state.chatsLoaded = true;
+        setView('ai');
+      } catch (error) { showToast(error.message); }
+      return;
+    }
     const deleteChatButton = event.target.closest('[data-delete-chat]');
     if (deleteChatButton) {
       if (!window.confirm('Delete this chat and all files in its private workspace? This cannot be undone.')) return;
@@ -3300,6 +3559,11 @@ function bindEvents() {
     if (favoriteButton) {
       const key = favoriteButton.dataset.favoriteKind;
       const id = favoriteButton.dataset.favoriteId;
+      if (key === 'chats') {
+        try { await setChatFavorite(id, false); }
+        catch (error) { showToast(error.message); }
+        return;
+      }
       if (!['tasks', 'projects', 'notes', 'automations'].includes(key)) return;
       mutateWorkspace((workspace) => { const item = workspace[key].find((entry) => entry.id === id); if (item) item.favorite = !item.favorite; });
       return;
@@ -3390,6 +3654,7 @@ function restoreCachedMe() {
 function setConnectionState(online, label) {
   const element = $('#connection-state');
   if (!element) return;
+  state.backendOnline = online;
   element.classList.toggle('offline', !online);
   element.innerHTML = `<i></i> ${escapeHtml(label || (online ? 'CONNECTED' : 'OFFLINE'))}`;
   const sync = $('#sync-state');
@@ -3397,6 +3662,15 @@ function setConnectionState(online, label) {
     sync.textContent = online ? 'SYNCED' : 'OFFLINE CACHE';
     sync.classList.toggle('offline', !online);
   }
+  renderHomeStatus();
+  renderHome();
+}
+
+function renderHomeStatus() {
+  const status = $('#home-status');
+  const backend = state.backendOnline === undefined ? 'checking' : state.backendOnline ? 'online' : 'offline';
+  const ai = !state.backendOnline ? 'unreachable' : state.chatModels ? state.chatModels.runtimeOnline ? 'online' : 'offline' : 'checking';
+  status.textContent = `Backend ${backend} · AI host ${ai}`;
 }
 
 function loadMeIntoDashboard(data, offline = false) {
@@ -3406,8 +3680,8 @@ function loadMeIntoDashboard(data, offline = false) {
   renderProfile();
   renderGuildCards();
   renderProductPage();
-  setView('ai');
-  setConnectionState(!offline, offline ? 'RECONNECTING' : 'CONNECTED');
+  setConnectionState(!offline, offline ? 'BACKEND OFFLINE' : 'API CONNECTED');
+  setView('overview');
   $('#settings-account').innerHTML = `
     <div class="detail-row"><span>Discord account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
     <div class="detail-row"><span>Discord user ID</span><b>${escapeHtml(data.user.id)}</b></div>
@@ -3420,7 +3694,6 @@ async function loadWorkspace() {
   state.workspace = result.workspace || state.workspace;
   state.notifications = state.workspace.notifications || [];
   renderWorkspace();
-  await loadChats();
   await Promise.allSettled([loadAgentTasks(), loadNotifications()]);
 }
 
@@ -3433,20 +3706,33 @@ async function refreshWorkspaceFromServer() {
     if (incoming && Number(incoming.revision || 0) > Number(state.workspace?.revision || 0)) {
       const activeId = state.activeChatId;
       state.workspace = incoming;
-      state.activeChatId = incoming.conversations?.some((chat) => chat.id === activeId) ? activeId : (incoming.conversations?.[0]?.id || '');
+      state.activeChatId = activeId;
       renderWorkspace();
       showToast('Your workspace was updated from another device.', false);
     }
-    setConnectionState(true, 'CONNECTED');
+    const wasOffline = state.backendOnline === false;
+    setConnectionState(true, 'API CONNECTED');
+    if (wasOffline) { refreshPlatformStatus(); refreshHome(); }
   } catch (error) {
-    if (error.networkError) setConnectionState(false, 'RECONNECTING');
+    if (error.networkError || error.status >= 500) setConnectionState(false, 'BACKEND OFFLINE');
   } finally { workspaceSyncBusy = false; }
 }
 
 function startWorkspaceSync() {
   if (workspaceSyncTimer) return;
   workspaceSyncTimer = window.setInterval(refreshWorkspaceFromServer, 20000);
-  if (!backgroundRefreshTimer) backgroundRefreshTimer = window.setInterval(() => { if (!document.hidden && getApiToken()) { loadAgentTasks().catch(() => {}); loadNotifications().catch(() => {}); if (state.view === 'community' && Date.now() - state.communityPollAt >= 4000) loadCommunityChat(true).catch(() => {}); } }, 5000);
+  if (!backgroundRefreshTimer) backgroundRefreshTimer = window.setInterval(() => {
+    if (document.hidden || !getApiToken()) return;
+    loadAgentTasks().catch(() => {});
+    loadNotifications().catch(() => {});
+    if (Date.now() - state.communityPollAt >= (state.view === 'community' ? 4000 : 12000))
+      loadCommunityChat(true).catch(() => {});
+  }, 5000);
+  window.setInterval(() => {
+    if (document.hidden || !getApiToken()) return;
+    if (state.view === 'overview') refreshHome();
+    else if (state.view === 'ai' || state.view === 'ai-tasks') loadChatModels();
+  }, 20000);
   window.addEventListener('focus', refreshWorkspaceFromServer);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorkspaceFromServer(); if (state.view === 'community') loadCommunityChat(true).catch(() => {}); } });
 }
@@ -3470,7 +3756,7 @@ async function refreshPlatformStatus() {
     renderSettingsServices();
     if (state.platform.isDesktopOwner) await loadOwnerWorkspaces();
   } catch (error) {
-    setConnectionState(false, 'RECONNECTING');
+    if (error.networkError || error.status >= 500) setConnectionState(false, 'BACKEND OFFLINE');
     if ($('#ai-connection-label')) $('#ai-connection-label').textContent = 'CONNECTION UNAVAILABLE';
     renderSettingsServices(error.message);
   }
@@ -3550,6 +3836,7 @@ async function initialize() {
       showToast('Your saved Discord session is still here. The A.S.S. host is unreachable, so this view is read-only until it reconnects.');
       state.workspace = { revision: 0, projects: [], tasks: [], notes: [], automations: [], conversations: [], files: [], notifications: [] };
       renderWorkspace();
+      startWorkspaceSync();
       return;
     }
     showLanding();

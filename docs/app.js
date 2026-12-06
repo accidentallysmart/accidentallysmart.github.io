@@ -757,7 +757,9 @@ function renderHome() {
   const unread = state.communityConversations.filter(conversation => conversation.unreadCount > 0);
   messages.innerHTML = (state.roomUnreadCount ? row('Community room', 'data-open-inbox="room"', `${state.roomUnreadCount} unread`) : '') +
     unread.slice(0, 5).map(conversation => row(conversation.user.displayName, `data-open-inbox="${escapeHtml(conversation.user.id)}"`, `${conversation.unreadCount} unread`)).join('');
-  if (!messages.innerHTML) messages.innerHTML = empty(!state.backendOnline ? 'Community messages are unavailable.' : state.communityLoaded ? 'You’re caught up.' : 'Loading community messages…');
+  if (!messages.innerHTML) messages.innerHTML = empty(!state.backendOnline || state.communityError
+    ? 'Community messages are unavailable.'
+    : state.communityLoaded ? 'You’re caught up.' : 'Loading community messages…');
   const userId = state.me?.user?.id;
   const entries = [
     ...state.communityConversations.filter(item => item.lastMessage?.author?.id !== userId).map(item => ({
@@ -1033,7 +1035,7 @@ async function loadCommunityChat(quiet = false) {
   if (!getApiToken()) return;
   if (state.communityLoading) return state.communityLoading;
   state.communityLoading = (async () => {
-    const data = await api('/api/community/chat');
+    const data = await api('/api/community/chat', { signal: AbortSignal.timeout(10000) });
     state.communityMembers = Array.isArray(data.members) ? data.members : [];
     state.communityConversations = Array.isArray(data.conversations) ? data.conversations : [];
     state.communityRoomMessages = Array.isArray(data.roomMessages) ? data.roomMessages : [];
@@ -1058,12 +1060,20 @@ async function loadCommunityChat(quiet = false) {
       }
     }
     state.communityLoaded = true;
-    state.communityPollAt = Date.now();
+    state.communityError = false;
     renderCommunityChat();
   })();
   try { await state.communityLoading; }
-  catch (error) { if (!quiet) showFormMessage('#community-message', error.message, true); throw error; }
-  finally { state.communityLoading = null; }
+  catch (error) {
+    state.communityError = true;
+    renderHome();
+    if (!quiet) showFormMessage('#community-message', error.message, true);
+    throw error;
+  }
+  finally {
+    state.communityPollAt = Date.now();
+    state.communityLoading = null;
+  }
 }
 
 async function openCommunityDm(userId) {

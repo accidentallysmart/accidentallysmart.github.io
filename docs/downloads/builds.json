@@ -1,8 +1,10 @@
 [
   {
     "file": "AccidentallySmartConsumer-win-x64.zip",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "notes": [
+      "Watch the live Minecraft console and send game commands from the dashboard.",
+      "Browse server files, upload and download files, and edit text configuration from the dashboard.",
       "Connect your Discord account without loading the Discord server list in Consumer.",
       "The AccidentallySmart icon now appears in the Windows title bar.",
       "Control your own Windows-hosted Minecraft servers from the web dashboard.",

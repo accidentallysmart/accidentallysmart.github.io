@@ -13,10 +13,11 @@
   <title>AccidentallySmart for Windows</title>
   <link rel="icon" href="./brand.png">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./product.css?v=d65d2c61">
+  <link rel="stylesheet" href="./product.css?v=e1c6c7c8">
   <script src="./app-config.js"></script>
   <script src="./developer-diff.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=dc7e604f" defer></script>
+  <script src="./minecraft-tools.js?v=db947dd0" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -260,6 +261,45 @@
           <div class="page-heading"><div><h1>Minecraft<span>.</span></h1><p>Manage the Minecraft servers running on your Windows PCs. Keep AccidentallySmart open and signed in on each host.</p></div><button id="minecraft-dashboard-refresh" class="button button-secondary" type="button">Refresh</button></div>
           <p id="minecraft-dashboard-status" role="status">Checking connected hosts…</p>
           <div id="minecraft-hosts" class="stack-list"></div>
+          <section id="minecraft-tools" class="panel minecraft-tools" aria-labelledby="minecraft-tools-title" hidden>
+            <div class="panel-heading"><div><h2 id="minecraft-tools-title">Server tools</h2><p id="minecraft-tools-status" role="status"></p></div><button id="minecraft-tools-close" type="button" class="button button-secondary button-small">Close tools</button></div>
+            <div class="area-links" role="group" aria-label="Server tools">
+              <button class="button button-secondary button-small" type="button" data-minecraft-tab="console" aria-pressed="true">Console</button>
+              <button class="button button-secondary button-small" type="button" data-minecraft-tab="files" aria-pressed="false">Files</button>
+            </div>
+            <div id="minecraft-console-panel">
+              <pre id="minecraft-console-lines" class="minecraft-console-lines" tabindex="0" aria-label="Minecraft server console"></pre>
+              <form id="minecraft-console-form" class="minecraft-tool-actions">
+                <label for="minecraft-console-input">Minecraft command</label>
+                <input id="minecraft-console-input" maxlength="300" autocomplete="off" placeholder="say Hello everyone" required>
+                <button class="button button-primary button-small" type="submit">Send command</button>
+              </form>
+              <p id="minecraft-console-status" role="status"></p>
+            </div>
+            <div id="minecraft-files-panel" hidden>
+              <div class="minecraft-tool-actions">
+                <button id="minecraft-files-up" class="button button-secondary button-small" type="button">Up</button>
+                <code id="minecraft-file-path">/</code>
+                <button id="minecraft-files-refresh" class="button button-secondary button-small" type="button">Refresh</button>
+                <button id="minecraft-new-folder" class="button button-secondary button-small" type="button" data-minecraft-write>New folder</button>
+                <button id="minecraft-file-upload" class="button button-secondary button-small" type="button" data-minecraft-write>Upload file</button>
+                <input id="minecraft-file-input" type="file" multiple hidden>
+              </div>
+              <p id="minecraft-files-status" role="status"></p>
+              <div id="minecraft-file-list" class="stack-list"></div>
+            </div>
+          </section>
+          <dialog id="minecraft-file-editor" class="minecraft-file-editor">
+            <form id="minecraft-editor-form">
+              <h2 id="minecraft-editor-title">Edit file</h2>
+              <textarea id="minecraft-editor-content" aria-labelledby="minecraft-editor-title" spellcheck="false" wrap="off"></textarea>
+              <p id="minecraft-editor-status" role="status"></p>
+              <div class="minecraft-tool-actions">
+                <button id="minecraft-editor-close" class="button button-secondary" type="button">Close</button>
+                <button class="button button-primary" type="submit">Save file</button>
+              </div>
+            </form>
+          </dialog>
           <p class="minecraft-network-help">Friends on your network can use a LAN address shown here. Internet players need a publicly reachable address and may need firewall or router setup. <a href="https://www.minecraft.net/en-us/download/server" rel="noopener">Minecraft server setup ↗</a></p>
           <button class="button button-secondary hidden" type="button" data-owner-nav data-open-view="games">Manage owner host</button>
         </section>

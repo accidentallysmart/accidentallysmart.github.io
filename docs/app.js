@@ -130,19 +130,21 @@ function showToast(message, isError = true) {
 }
 
 async function api(url, options = {}) {
+  const { asBlob = false, ...requestOptions } = options;
   const targetUrl = /^https?:\/\//i.test(url) ? url : `${API_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
   const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
   const token = getApiToken();
   if (token && !headers.Authorization && !headers.authorization) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
-    response = await fetch(targetUrl, { credentials: 'omit', ...options, headers, mode: 'cors', cache: 'no-store' });
+    response = await fetch(targetUrl, { credentials: 'omit', ...requestOptions, headers, mode: 'cors', cache: 'no-store' });
   } catch (cause) {
     const error = new Error('The A.S.S. API could not be reached. Your saved login has been kept.');
     error.networkError = true;
     error.cause = cause;
     throw error;
   }
+  if (response.ok && asBlob) return response.blob();
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && url !== '/auth/exchange') {
@@ -799,7 +801,7 @@ function renderConsumerMinecraft() {
         const stateLabel = host.online ? (server.running ? 'Running' : 'Stopped') : (server.running ? 'Last seen running' : 'Last seen stopped');
         const command = host.command?.server === server.id ? host.command : null;
         const operation = { start: 'Start', stop: 'Stop', backup: 'Back up', restore: 'Restore' };
-        const status = command ? command.status === 'failed' ? command.message :
+        const status = command && operation[command.action] ? command.status === 'failed' ? command.message :
           command.status === 'queued' ? `${operation[command.action]} queued` :
           command.status === 'running' ? `${operation[command.action]} in progress…` :
           command.action === 'start' || command.action === 'stop' ? `${operation[command.action]} requested` : `${operation[command.action]} completed` : '';
@@ -809,10 +811,12 @@ function renderConsumerMinecraft() {
           <p>LAN address · <code>${escapeHtml(lan)}</code></p>
           ${server.eulaAccepted ? '' : '<p>Accept the Minecraft EULA from the Windows app before starting.</p>'}
           <div class="minecraft-host-actions">
+            <button class="button button-secondary button-small" type="button" data-minecraft-tools ${host.toolbox ? '' : 'disabled'}>Console &amp; files</button>
             ${server.running ? actionButton('stop', 'Stop', unavailable) : actionButton('start', 'Start', unavailable || !server.eulaAccepted)}
             ${actionButton('backup', 'Back up world', unavailable || server.running)}
             ${server.backups.length ? `<label>Backup <select data-host-backup="${escapeHtml(identifier)}">${server.backups.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}</select></label>${actionButton('restore', 'Restore world', unavailable || server.running)}` : ''}
-          </div><p class="minecraft-action-result" aria-live="polite">${escapeHtml(status)}</p></article>`;
+          </div>${host.online && !host.toolbox ? '<p>Update the Windows app on this PC to use the console and files.</p>' : ''}
+          <p class="minecraft-action-result" aria-live="polite">${escapeHtml(status)}</p></article>`;
       }).join('');
       return `<section class="panel minecraft-host"><div class="panel-heading"><div><h2>${escapeHtml(host.name)}</h2><p>${host.online ? (busy || !host.ready ? 'Online · busy' : 'Online') : 'Offline · open the Windows app on this PC'}${!host.online && host.lastSeenAt ? ' · last seen ' + escapeHtml(new Date(host.lastSeenAt).toLocaleString()) : ''}</p></div></div>
         <div class="minecraft-host-servers">${servers || '<p>Create a server in the Windows app to see it here.</p>'}</div></section>`;
@@ -822,6 +826,7 @@ function renderConsumerMinecraft() {
       if ([...select.options].some(option => option.value === value)) select.value = value;
     }
   }
+  minecraftTools.sync();
   if (state.focusMinecraft) {
     const row = $$('[data-server-id]', hostList).find(element => element.dataset.serverId === state.focusMinecraft ||
       element.dataset.hostId + ':' + element.dataset.serverId === state.focusMinecraft);
@@ -3086,7 +3091,14 @@ function bindEvents() {
     }
   });
   $('#minecraft-dashboard-refresh').addEventListener('click', loadConsumerMinecraft);
+  minecraftTools.bind();
   $('#minecraft-hosts').addEventListener('click', async event => {
+    const tools = event.target.closest('[data-minecraft-tools]');
+    if (tools) {
+      const row = tools.closest('[data-host-id][data-server-id]');
+      minecraftTools.open(row.dataset.hostId, row.dataset.serverId);
+      return;
+    }
     const button = event.target.closest('[data-host-action]');
     if (!button || minecraftActionSubmitting) return;
     const row = button.closest('[data-host-id][data-server-id]');

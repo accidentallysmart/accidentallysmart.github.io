@@ -114,3 +114,15 @@
 .minecraft-host-actions select { max-width: 100%; padding: 6px; }
 .minecraft-action-result:empty, #minecraft-dashboard-status:empty { display: none; }
 .minecraft-network-help { margin: 16px 0; color: #b9b4c4; line-height: 1.6; }
+.minecraft-tools { margin-top: 16px; scroll-margin-top: 92px; }
+.minecraft-tool-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.minecraft-tools .area-links button[aria-pressed="true"] { border-color: var(--red); }
+.minecraft-tools input, .minecraft-file-editor textarea { color: #f3f0f7; background: #101017; border: 1px solid var(--line2); border-radius: 8px; padding: 9px 11px; }
+#minecraft-console-form input { min-width: min(18rem, 100%); flex: 1; }
+.minecraft-console-lines { height: min(36vh, 22rem); min-height: 10rem; overflow: auto; padding: 12px; margin: 0 0 12px; color: #e1dbec; background: #101017; border: 1px solid var(--line2); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#minecraft-files-status:empty, #minecraft-console-status:empty, #minecraft-editor-status:empty { display: none; }
+.minecraft-file-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 8px 0; gap: 10px; border-bottom: 1px solid var(--line2); overflow-wrap: anywhere; }
+.minecraft-file-row small { display: block; color: #b9b4c4; }
+.minecraft-file-editor { width: min(820px, calc(100% - 32px)); border: 1px solid var(--line2); border-radius: 12px; background: #1c1b24; color: #f3f0f7; padding: 18px; }
+.minecraft-file-editor::backdrop { background: #0b0a10c9; }
+.minecraft-file-editor textarea { width: 100%; height: min(55vh, 26rem); box-sizing: border-box; margin: 12px 0; font: 13px/1.5 var(--mono, monospace); }

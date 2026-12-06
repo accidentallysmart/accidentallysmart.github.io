@@ -1,11 +1,13 @@
 'use strict';
 
-const state = { me: null, guilds: [], selectedGuildId: '', guildData: null, view: 'ai', workspace: { revision: 0, projects: [], tasks: [], notes: [], automations: [], conversations: [], files: [], notifications: [], notificationPreferences: { workflow: true, task: true, 'hardware-alert': true } }, notifications: [], agentTasks: [], globalSearchResults: [], platform: null, desktopStatus: null, desktopJobs: [], agentStatus: null, talkSessions: [], activeChatId: '', chats: [], activeChat: null, chatsLoaded: false, chatsLoading: null, chatMode: 'chat', chatModels: null, chatPendingSend: null, pendingChatFileIds: [], chatSending: false, minecraftServers: [], minecraftVersions: [], minecraftLoaders: [], ownerWorkspaces: [], ownerWorkspaceDetail: null, analytics: null, devices: [], notificationFilter: 'all', developerPath: '', developerEntries: [], developerFile: '', developerContent: '', developerSavedContent: '', developerRevision: '', developerDirty: false, developerTabs: [], activeDeveloperTab: '', developerSaveAllInFlight: false, developerDraftRestoreUserId: '', developerDraftWarningShown: false, developerDiffVisible: false, developerDiagnosticOutput: '', developerDiagnosticStatus: 'No diagnostics run yet.', projectAuditEvents: [], projectAuditTruncated: false, projectSyncIssues: [], projectBackups: [], projectBackupVerifications: {}, projectBackupRetentionPlan: null, hardwareHistory: null, modelUsage: null };
+const state = { me: null, guilds: [], selectedGuildId: '', guildData: null, view: 'ai', workspace: { revision: 0, projects: [], tasks: [], notes: [], automations: [], conversations: [], files: [], notifications: [], notificationPreferences: { workflow: true, task: true, 'hardware-alert': true } }, notifications: [], agentTasks: [], globalSearchResults: [], platform: null, desktopStatus: null, desktopJobs: [], agentStatus: null, talkSessions: [], activeChatId: '', chats: [], activeChat: null, chatsLoaded: false, chatsLoading: null, chatMode: 'chat', chatModels: null, chatPendingSend: null, pendingChatFileIds: [], chatSending: false, communityMembers: [], communityConversations: [], communityRoomMessages: [], communityMessages: [], communityActiveType: 'room', communityActiveUserId: '', communityActiveUser: null, communityLoading: null, communityLoaded: false, communitySending: false, communityPollAt: 0, minecraftServers: [], minecraftVersions: [], minecraftLoaders: [], ownerWorkspaces: [], ownerWorkspaceDetail: null, analytics: null, devices: [], notificationFilter: 'all', developerPath: '', developerEntries: [], developerFile: '', developerContent: '', developerSavedContent: '', developerRevision: '', developerDirty: false, developerTabs: [], activeDeveloperTab: '', developerSaveAllInFlight: false, developerDraftRestoreUserId: '', developerDraftWarningShown: false, developerDiffVisible: false, developerDiagnosticOutput: '', developerDiagnosticStatus: 'No diagnostics run yet.', projectAuditEvents: [], projectAuditTruncated: false, projectSyncIssues: [], projectBackups: [], projectBackupVerifications: {}, projectBackupRetentionPlan: null, hardwareHistory: null, modelUsage: null };
 const API_BASE = String(window.ASS_CONFIG?.apiBase || 'https://trap-pc.tail4d9e73.ts.net').replace(/\/$/, '');
 const FRONTEND_ORIGIN = String(window.ASS_CONFIG?.frontendOrigin || window.location.origin).replace(/\/$/, '');
 const TOKEN_KEY = 'ass_api_token';
 const BROWSER_STATE_KEY = 'ass_oauth_browser_state';
 const ME_CACHE_KEY = 'ass_me_cache_v1';
+const PRODUCT_PAGES = new Set(['product', 'dashboard', 'download', 'social']);
+const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
 let workspaceSyncTimer = null;
 let backgroundRefreshTimer = null;
 let workspaceSyncBusy = false;
@@ -109,6 +111,14 @@ function formatMoney(value) {
   return '$' + (Number.isFinite(amount) ? amount : 0).toFixed(2);
 }
 
+function workflowTriggerLabel(value) {
+  return ({ manual: 'Run manually', 'task-due': 'When a task is due', 'job-failed': 'When a background task fails', 'server-alert': 'When a hardware threshold is exceeded' })[value] || 'Run manually';
+}
+
+function workflowActionLabel(value) {
+  return ({ review: 'Create a review task', 'create-task': 'Create a task', 'create-note': 'Create a note', notify: 'Send an inbox notification', summarize: 'Queue an AI summary' })[value] || 'Create a review task';
+}
+
 function showToast(message, isError = true) {
   const toast = $('#app-toast') || $('#landing-alert');
   if (!toast) return;
@@ -162,6 +172,54 @@ function showLanding() {
   clearDeveloperBuffers();
   $('#landing').classList.remove('hidden');
   $('#dashboard').classList.add('hidden');
+  updateLandingSessionState();
+}
+
+function showPublicLanding() {
+  if (window.location.hash !== '#product') window.location.hash = 'product';
+  renderProductPage();
+}
+
+function updateLandingSessionState() {
+  const signedIn = Boolean(getApiToken() && state.me?.user?.id);
+  $$('[data-discord-login]').forEach((element) => element.classList.toggle('hidden', signedIn));
+  $$('[data-open-dashboard]').forEach((element) => element.classList.toggle('hidden', !signedIn));
+}
+
+function renderProductPage() {
+  const hash = window.location.hash.slice(1);
+  const page = PRODUCT_PAGES.has(hash) ? hash : 'product';
+  for (const panel of $$('[data-product-panel]')) panel.hidden = panel.dataset.productPanel !== page;
+  for (const link of $$('[data-product-nav]')) {
+    if (link.dataset.productNav === page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (page === 'dashboard' && getApiToken() && state.me?.user?.id) {
+    showDashboard();
+  } else {
+    $('#landing').classList.remove('hidden');
+    $('#dashboard').classList.add('hidden');
+    updateLandingSessionState();
+  }
+}
+
+async function loadDesktopReleaseInfo() {
+  const list = $('#product-downloads');
+  const note = $('#product-download-note');
+  try {
+    const response = await fetch('./downloads/builds.json', { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Download listing is unavailable.');
+    const published = await response.json();
+    for (const [arch, label] of [['x64', 'Windows x64'], ['arm64', 'Windows ARM64']]) {
+      if (!Array.isArray(published) || !published.includes(arch)) continue;
+      const file = `AccidentallySmartConsumer-win-${arch}.zip`;
+      list.insertAdjacentHTML('beforeend', `<a href="./downloads/${file}" download><span class="product-feature-icon ai-icon" aria-hidden="true">↓</span><span><b>${label}</b><small>ZIP download</small></span><span aria-hidden="true">↓</span></a>`);
+    }
+    if (!list.children.length) throw new Error('No downloads are listed.');
+    note.textContent = 'Extract the ZIP and open AccidentallySmartConsumer.exe. This build requires the x64 .NET 8 Desktop Runtime and Microsoft Edge WebView2. Minecraft servers also require Java.';
+  } catch {
+    note.textContent = 'The Windows download is currently unavailable. The web dashboard is available from the Dashboard tab.';
+  }
 }
 
 function clearDeveloperBuffers() {
@@ -203,19 +261,20 @@ function guildAvatarMarkup(guild, className = 'guild-avatar') {
 }
 
 function setView(view) {
-  if (view === 'developer' && !state.platform?.isDesktopOwner) { showToast('Developer Studio is restricted to the configured desktop owner.'); return; }
+  if (OWNER_VIEWS.has(view) && !state.platform?.isDesktopOwner) { showToast('This view requires the owner account.'); return; }
   if (state.view === 'developer' && view !== 'developer' && hasDirtyDeveloperTabs() && !window.confirm('You have unsaved files open in Developer Studio. Leave and keep their unsaved buffers in memory until this page is closed?')) return;
   state.view = view;
   try { localStorage.setItem('ass_last_view', view); } catch { /* Storage can be disabled. */ }
   $$('.dash-view').forEach((element) => element.classList.add('hidden'));
   $(`#view-${view}`)?.classList.remove('hidden');
   $$('.side-link').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
-  const names = { overview: 'Command Center', analytics: 'Analytics & Insights', ai: 'AI Chat', studio: 'Creative Studio', automation: 'Automation', notifications: 'Notifications', favorites: 'Favorites', games: 'Game Servers', account: 'My account', moderation: 'Discord Hub', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Settings' };
+  const names = { overview: 'Command Center', analytics: 'Analytics & Insights', ai: 'AI Chat', community: 'Community Chat', studio: 'Creative Studio', automation: 'Automation', notifications: 'Notifications', favorites: 'Favorites', games: 'Game Servers', account: 'My account', moderation: 'Discord Hub', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Settings' };
   $('#current-breadcrumb').textContent = names[view] || 'Command Center';
   if (view === 'desktop' || view === 'system') refreshDesktopData();
   if (view === 'studio') refreshDesktopJobs();
   if (view === 'games') refreshMinecraft();
   if (view === 'ai') { renderAiWorkspace(); loadChats().catch((error) => showToast(error.message)); }
+  if (view === 'community') loadCommunityChat().catch(() => {});
   if (view === 'projects') renderWorkspace();
   if (view === 'developer') { renderDeveloperStudio(); loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)); refreshProjectAudit().catch(error => showToast(error.message)); refreshProjectSyncIssues().catch(error => showToast(error.message)); refreshProjectBackups().catch(error => showToast(error.message)); }
   if (view === 'automation') { renderWorkspace(); loadAgentTasks().catch((error) => showToast(error.message)); }
@@ -428,7 +487,7 @@ function renderWorkspace() {
   const automations = $('#automation-list');
   if (automations) {
     automations.innerHTML = workspace.automations.length ? workspace.automations.slice().sort((a, b) => b.createdAt - a.createdAt).map((item) => `
-      <article class="stack-item workflow-item"><div><b>${escapeHtml(item.title)}</b><small>When: ${escapeHtml(item.trigger)} · Then: ${escapeHtml(item.action)} · ${escapeHtml(item.status || 'draft')}${item.trigger !== 'manual' ? ` · ${item.enabled ? 'AUTOMATIC' : 'PAUSED'}` : ''}${item.runCount ? ` · Ran ${formatNumber(item.runCount)}×` : ''}</small>${item.description ? `<small>${escapeHtml(item.description)}</small>` : ''}${item.lastRunAt ? `<small>Last run: ${escapeHtml(new Date(item.lastRunAt).toLocaleString())}</small>` : ''}${item.versions?.length ? `<details class="workflow-version-history"><summary>Edit history · ${formatNumber(item.versions.length)} versions</summary><div class="workflow-version-list">${item.versions.slice().sort((a, b) => b.editedAt - a.editedAt).map((version, index) => `<div class="workflow-version-row"><span><b>Version ${item.versions.length - index}</b><small>${escapeHtml(new Date(version.editedAt).toLocaleString())} · ${escapeHtml(version.trigger)} · ${escapeHtml(version.action)}</small></span><button class="button button-secondary button-small" type="button" data-restore-workflow-version="${escapeHtml(item.id)}" data-version-id="${escapeHtml(version.id)}">Restore</button></div>`).join('')}</div></details>` : ''}<div class="workflow-run-history" data-workflow-run-list="${escapeHtml(item.id)}" aria-live="polite"></div></div><span class="workflow-actions"><button class="favorite-toggle ${item.favorite ? 'is-favorite' : ''}" type="button" data-favorite-kind="automations" data-favorite-id="${escapeHtml(item.id)}" aria-label="${item.favorite ? 'Remove from favorites' : 'Add to favorites'}">★</button><button class="button button-secondary button-small" type="button" data-edit-workflow="${escapeHtml(item.id)}">Edit</button><button class="button button-secondary button-small" type="button" data-workflow-history="${escapeHtml(item.id)}">Runs</button>${item.trigger !== 'manual' ? `<button class="button button-secondary button-small" type="button" data-toggle-workflow="${escapeHtml(item.id)}">${item.enabled ? 'Pause' : 'Enable'}</button>` : ''}${item.trigger === 'manual' ? `<button class="button button-secondary button-small" type="button" data-run-workflow="${escapeHtml(item.id)}">Run now</button>` : ''}<button class="icon-action" type="button" data-delete-automation="${escapeHtml(item.id)}" aria-label="Delete workflow">×</button></span></article>`).join('') : '<div class="muted-empty">No workflows yet. Create one to get started.</div>';
+      <article class="stack-item workflow-item"><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(workflowTriggerLabel(item.trigger))} · ${escapeHtml(workflowActionLabel(item.action))} · ${escapeHtml(item.status || 'draft')}${item.trigger !== 'manual' ? ` · ${item.enabled ? 'AUTOMATIC' : 'PAUSED'}` : ''}${item.runCount ? ` · Ran ${formatNumber(item.runCount)}×` : ''}</small>${item.description ? `<small>${escapeHtml(item.description)}</small>` : ''}${item.lastRunAt ? `<small>Last run: ${escapeHtml(new Date(item.lastRunAt).toLocaleString())}</small>` : ''}${item.versions?.length ? `<details class="workflow-version-history"><summary>Edit history · ${formatNumber(item.versions.length)} versions</summary><div class="workflow-version-list">${item.versions.slice().sort((a, b) => b.editedAt - a.editedAt).map((version, index) => `<div class="workflow-version-row"><span><b>Version ${item.versions.length - index}</b><small>${escapeHtml(new Date(version.editedAt).toLocaleString())} · ${escapeHtml(workflowTriggerLabel(version.trigger))} · ${escapeHtml(workflowActionLabel(version.action))}</small></span><button class="button button-secondary button-small" type="button" data-restore-workflow-version="${escapeHtml(item.id)}" data-version-id="${escapeHtml(version.id)}">Restore</button></div>`).join('')}</div></details>` : ''}<div class="workflow-run-history" data-workflow-run-list="${escapeHtml(item.id)}" aria-live="polite"></div></div><span class="workflow-actions"><button class="favorite-toggle ${item.favorite ? 'is-favorite' : ''}" type="button" data-favorite-kind="automations" data-favorite-id="${escapeHtml(item.id)}" aria-label="${item.favorite ? 'Remove from favorites' : 'Add to favorites'}">★</button><button class="button button-secondary button-small" type="button" data-edit-workflow="${escapeHtml(item.id)}">Edit</button><button class="button button-secondary button-small" type="button" data-workflow-history="${escapeHtml(item.id)}">Runs</button>${item.trigger !== 'manual' ? `<button class="button button-secondary button-small" type="button" data-toggle-workflow="${escapeHtml(item.id)}">${item.enabled ? 'Pause' : 'Enable'}</button>` : ''}${item.trigger === 'manual' ? `<button class="button button-secondary button-small" type="button" data-run-workflow="${escapeHtml(item.id)}">Run now</button>` : ''}<button class="icon-action" type="button" data-delete-automation="${escapeHtml(item.id)}" aria-label="Delete workflow">×</button></span></article>`).join('') : '<div class="muted-empty">No workflows yet. Create one to get started.</div>';
   }
   const files = $('#workspace-file-list');
   if (files) {
@@ -477,6 +536,22 @@ function editWorkflow(workflowId) {
   $('#automation-cancel-edit').classList.remove('hidden');
   $('#automation-name').focus();
   $('#automation-form-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function restoreWorkflowVersion(workflowId, versionId) {
+  const workflow = state.workspace.automations.find((item) => item.id === workflowId);
+  const version = workflow?.versions?.find((item) => item.id === versionId);
+  if (!workflow || !version) return;
+  if (!window.confirm(`Restore workflow “${workflow.title}” to the saved version from ${new Date(version.editedAt).toLocaleString()}? The current configuration will be added to history first.`)) return;
+  const now = Date.now();
+  mutateWorkspace((workspace) => {
+    const current = workspace.automations.find((item) => item.id === workflowId);
+    const selected = current?.versions?.find((item) => item.id === versionId);
+    if (!current || !selected) return;
+    current.versions = [...(current.versions || []), workflowConfigurationSnapshot(current, now)].slice(-20);
+    Object.assign(current, { title: selected.title, description: selected.description, trigger: selected.trigger, action: selected.action, enabled: selected.trigger === 'manual' ? false : selected.enabled, status: selected.trigger !== 'manual' && selected.enabled ? 'ready' : 'draft', updatedAt: now });
+  });
+  showToast('Workflow version restored. The previous configuration is in history.', false);
 }
 
 async function loadProjectMemoryHistory(projectId) {
@@ -688,6 +763,141 @@ function chatFileForId(id) {
 
 function renderAiWorkspace() {
   renderChatApp();
+}
+
+function formatCommunityPresence(timestamp) {
+  const elapsed = Math.max(0, Date.now() - Number(timestamp || 0));
+  if (elapsed < 90_000) return 'Active now';
+  if (elapsed < 60 * 60_000) return `Active ${Math.floor(elapsed / 60_000)}m ago`;
+  if (elapsed < 24 * 60 * 60_000) return `Active ${Math.floor(elapsed / (60 * 60_000))}h ago`;
+  return `Active ${Math.floor(elapsed / (24 * 60 * 60_000))}d ago`;
+}
+
+function communityAvatarMarkup(user, className = '') {
+  const initial = escapeHtml(String(user?.displayName || user?.username || '?').slice(0, 1).toUpperCase());
+  if (!user?.id) return `<span class="community-avatar ${className}">${initial}</span>`;
+  const image = avatarUrl({ id: user.id, avatar: user.avatar || '' }, 96);
+  return `<span class="community-avatar ${className}"><img src="${escapeHtml(image)}" alt="" loading="lazy">${initial}</span>`;
+}
+
+function renderCommunityChat() {
+  const memberList = $('#community-member-list');
+  const dmList = $('#community-dm-list');
+  const feed = $('#community-thread-messages');
+  if (!memberList || !dmList || !feed) return;
+  const activeUserId = state.communityActiveType === 'dm' ? state.communityActiveUserId : '';
+  const query = String($('#community-member-search')?.value || '').trim().toLowerCase();
+  const members = (state.communityMembers || []).filter((member) => `${member.displayName || ''} ${member.username || ''}`.toLowerCase().includes(query));
+  const dmScrollTop = dmList.scrollTop;
+  const memberScrollTop = memberList.scrollTop;
+  $('#community-member-count').textContent = `${state.communityMembers.length} member${state.communityMembers.length === 1 ? '' : 's'}`;
+  $('#community-active-count').textContent = String(state.communityMembers.length);
+  $('#community-dm-count').textContent = String(state.communityConversations.length);
+  const unreadTotal = state.communityConversations.reduce((total, conversation) => total + Math.max(0, Number(conversation.unreadCount) || 0), 0);
+  const navUnread = $('#community-nav-count');
+  if (navUnread) { navUnread.textContent = unreadTotal > 99 ? '99+' : String(unreadTotal); navUnread.classList.toggle('hidden', unreadTotal === 0); }
+  dmList.innerHTML = state.communityConversations.length ? state.communityConversations.map((conversation) => {
+    const user = conversation.user || {};
+    const selected = state.communityActiveType === 'dm' && user.id === activeUserId;
+    const last = String(conversation.lastMessage?.content || 'Start a conversation').replace(/\s+/g, ' ').slice(0, 54);
+    const unread = Math.max(0, Number(conversation.unreadCount) || 0);
+    return `<button class="community-contact ${selected ? 'is-active' : ''}" type="button" data-community-dm="${escapeHtml(user.id)}" aria-current="${selected ? 'true' : 'false'}">${communityAvatarMarkup(user)}<span class="community-contact-copy"><b>${escapeHtml(user.displayName || user.username || 'Discord member')}</b><small>${escapeHtml(last)}</small></span>${unread ? `<span class="community-unread-pill">${unread > 99 ? '99+' : unread}</span>` : ''}</button>`;
+  }).join('') : '<div class="community-empty-small">Your private chats will appear here.</div>';
+  dmList.scrollTop = dmScrollTop;
+  memberList.innerHTML = members.length ? members.map((user) => {
+    const selected = state.communityActiveType === 'dm' && user.id === activeUserId;
+    return `<button class="community-contact community-member-contact ${selected ? 'is-active' : ''}" type="button" data-community-dm="${escapeHtml(user.id)}" aria-current="${selected ? 'true' : 'false'}">${communityAvatarMarkup(user)}<span class="community-contact-copy"><b>${escapeHtml(user.displayName || user.username || 'Discord member')}</b><small>${escapeHtml(formatCommunityPresence(user.lastSeenAt))}</small></span><span class="community-contact-add" aria-hidden="true">＋</span></button>`;
+  }).join('') : `<div class="community-empty-small">${query ? 'No matching members.' : 'No other members have opened Community Chat yet.'}</div>`;
+  memberList.scrollTop = memberScrollTop;
+
+  const isRoom = state.communityActiveType !== 'dm';
+  const user = state.communityActiveUser || state.communityMembers.find((item) => item.id === activeUserId) || state.communityConversations.find((item) => item.user?.id === activeUserId)?.user || { id: activeUserId, displayName: 'Discord member' };
+  $('[data-community-room]')?.classList.toggle('is-active', isRoom);
+  $('#community-thread-avatar').innerHTML = isRoom ? '#' : communityAvatarMarkup(user);
+  $('#community-thread-avatar').classList.toggle('is-user-avatar', !isRoom);
+  $('#community-thread-kicker').textContent = isRoom ? 'SHARED CHANNEL' : 'PRIVATE CONVERSATION';
+  $('#community-thread-title').textContent = isRoom ? 'Global room' : (user.displayName || user.username || 'Discord member');
+  $('#community-thread-subtitle').textContent = isRoom ? 'Visible to all signed-in A.S.S. members' : 'Access is scoped to these two Discord accounts';
+  $('#community-composer-hint').textContent = isRoom ? 'Messages are visible to signed-in A.S.S. members.' : 'Private between the two Discord accounts in this chat.';
+  $('#community-chat-input').placeholder = isRoom ? 'Message the community…' : `Message ${user.displayName || 'this member'}…`;
+  $('#community-chat-input').maxLength = isRoom ? 1000 : 2000;
+  $('#community-send').disabled = state.communitySending;
+  const wasAtBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 100;
+  const messages = isRoom ? state.communityRoomMessages : state.communityMessages;
+  if (!messages.length) {
+    feed.innerHTML = `<div class="community-empty-state"><span>${isRoom ? '◎' : '✦'}</span><h3>${isRoom ? 'Welcome to the room' : `Start a private chat with ${escapeHtml(user.displayName || 'this member')}`}</h3><p>${isRoom ? 'Start a conversation with the A.S.S. community.' : 'This conversation is only visible to the two Discord accounts.'}</p></div>`;
+  } else {
+    feed.innerHTML = messages.map((message) => {
+      const author = message.author || {};
+      const mine = author.id === String(state.me?.user?.id || '');
+      const timestamp = Number(message.createdAt) ? new Date(message.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return `<article class="community-message-row ${mine ? 'is-mine' : ''}">${communityAvatarMarkup(author)}<div class="community-message-bubble"><div class="community-message-meta"><b>${escapeHtml(mine ? 'You' : author.displayName || author.username || 'Discord member')}</b><time>${escapeHtml(timestamp)}</time></div><p>${escapeHtml(message.content)}</p></div></article>`;
+    }).join('');
+  }
+  if (wasAtBottom) feed.scrollTop = feed.scrollHeight;
+}
+
+async function loadCommunityChat(quiet = false) {
+  if (!getApiToken()) return;
+  if (state.communityLoading) return state.communityLoading;
+  state.communityLoading = (async () => {
+    const data = await api('/api/community/chat');
+    state.communityMembers = Array.isArray(data.members) ? data.members : [];
+    state.communityConversations = Array.isArray(data.conversations) ? data.conversations : [];
+    state.communityRoomMessages = Array.isArray(data.roomMessages) ? data.roomMessages : [];
+    if (state.communityActiveType === 'dm' && state.communityActiveUserId) {
+      const activeId = state.communityActiveUserId;
+      const thread = await api(`/api/community/dms/${encodeURIComponent(activeId)}`);
+      if (state.communityActiveType === 'dm' && state.communityActiveUserId === activeId) {
+        state.communityActiveUser = thread.user;
+        state.communityMessages = Array.isArray(thread.messages) ? thread.messages : [];
+        state.communityConversations = state.communityConversations.map((conversation) => conversation.user?.id === activeId ? { ...conversation, unreadCount: 0 } : conversation);
+      }
+    }
+    state.communityLoaded = true;
+    state.communityPollAt = Date.now();
+    renderCommunityChat();
+  })();
+  try { await state.communityLoading; }
+  catch (error) { if (!quiet) showFormMessage('#community-message', error.message, true); throw error; }
+  finally { state.communityLoading = null; }
+}
+
+async function openCommunityDm(userId) {
+  if (!/^\d{17,20}$/.test(String(userId || ''))) return;
+  state.communityActiveType = 'dm';
+  state.communityActiveUserId = String(userId);
+  state.communityMessages = [];
+  state.communityActiveUser = state.communityMembers.find((member) => member.id === state.communityActiveUserId) || state.communityConversations.find((item) => item.user?.id === state.communityActiveUserId)?.user || null;
+  renderCommunityChat();
+  try {
+    const result = await api(`/api/community/dms/${encodeURIComponent(state.communityActiveUserId)}`);
+    if (state.communityActiveType !== 'dm' || state.communityActiveUserId !== String(userId)) return;
+    state.communityActiveUser = result.user;
+    state.communityMessages = Array.isArray(result.messages) ? result.messages : [];
+    state.communityConversations = state.communityConversations.map((conversation) => conversation.user?.id === String(userId) ? { ...conversation, unreadCount: 0 } : conversation);
+    renderCommunityChat();
+    $('#community-chat-input')?.focus();
+  } catch (error) { showFormMessage('#community-message', error.message, true); }
+}
+
+async function sendCommunityMessage(event) {
+  event.preventDefault();
+  const input = $('#community-chat-input');
+  const content = String(input?.value || '').trim();
+  if (!content || state.communitySending) return;
+  const isRoom = state.communityActiveType !== 'dm';
+  const target = isRoom ? '/api/community/room/messages' : `/api/community/dms/${encodeURIComponent(state.communityActiveUserId)}`;
+  state.communitySending = true;
+  renderCommunityChat();
+  try {
+    await api(target, { method: 'POST', body: JSON.stringify({ content }) });
+    input.value = '';
+    input.style.height = 'auto';
+    await loadCommunityChat(true);
+    showFormMessage('#community-message', 'Message sent.', false);
+  } catch (error) { showFormMessage('#community-message', error.message, true); }
+  finally { state.communitySending = false; renderCommunityChat(); }
 }
 
 function renderChatApp() {
@@ -2533,6 +2743,9 @@ function bindEvents() {
     event.returnValue = '';
   });
   $('#year').textContent = String(new Date().getFullYear());
+  $$('[data-open-dashboard]').forEach((button) => button.addEventListener('click', showDashboard));
+  window.addEventListener('hashchange', renderProductPage);
+  $$('[data-open-public-home]').forEach((button) => button.addEventListener('click', showPublicLanding));
   $('#global-search-input')?.addEventListener('input', () => {
     globalSearchSequence++;
     window.clearTimeout(globalSearchTimer);
@@ -2762,17 +2975,48 @@ function bindEvents() {
     const copy = $('#automation-enable-copy');
     if (copy) copy.textContent = trigger === 'task-due' ? 'Enable when a task becomes due' : trigger === 'job-failed' ? 'Enable when a background task fails' : 'Enable when a hardware alert fires';
   });
-  $('#automation-form').addEventListener('submit', (event) => {
+  $('#automation-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const title = $('#automation-name').value.trim();
     if (!title) return;
     const now = Date.now();
     const trigger = $('#automation-trigger').value;
     const enabled = trigger !== 'manual' && Boolean($('#automation-enabled')?.checked);
-    mutateWorkspace((workspace) => workspace.automations.unshift({ id: newLocalId(), title, description: $('#automation-description').value.trim(), trigger, action: $('#automation-action').value, enabled, status: enabled ? 'ready' : 'draft', createdAt: now, runCount: 0, triggeredTaskIds: [], triggeredEventIds: [] }));
-    $('#automation-form').reset();
-    $('.automation-enable-label')?.classList.add('hidden');
+    const description = $('#automation-description').value.trim();
+    const action = $('#automation-action').value;
+    const form = $('#automation-form');
+    const editingId = form.dataset.editingId;
+    const submit = $('#automation-submit');
+    submit.disabled = true;
+    let saved = false;
+    if (editingId) {
+      saved = await mutateWorkspace((workspace) => {
+        const workflow = workspace.automations.find((item) => item.id === editingId);
+        if (!workflow) return;
+        workflow.versions = [...(workflow.versions || []), workflowConfigurationSnapshot(workflow, now)].slice(-20);
+        Object.assign(workflow, { title, description, trigger, action, enabled, status: enabled ? 'ready' : 'draft', updatedAt: now });
+      });
+    } else {
+      saved = await mutateWorkspace((workspace) => workspace.automations.unshift({ id: newLocalId(), title, description, trigger, action, enabled, status: enabled ? 'ready' : 'draft', createdAt: now, runCount: 0, triggeredTaskIds: [], triggeredEventIds: [], versions: [] }));
+    }
+    if (saved) resetWorkflowEditor();
+    submit.disabled = false;
   });
+  $('#automation-cancel-edit')?.addEventListener('click', resetWorkflowEditor);
+
+  $('#notification-preferences-save')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const preferences = Object.fromEntries($$('[data-notification-preference]').map((input) => [input.dataset.notificationPreference, input.checked]));
+    button.disabled = true;
+    const saved = await mutateWorkspace((workspace) => { workspace.notificationPreferences = { ...workspace.notificationPreferences, ...preferences }; });
+    const status = $('#notification-preferences-status');
+    if (status) status.textContent = saved ? 'Delivery preferences saved to your account.' : 'Save failed. Your previous preferences are still active.';
+    button.disabled = false;
+  });
+  $$('[data-notification-preference]').forEach((input) => input.addEventListener('change', () => {
+    const status = $('#notification-preferences-status');
+    if (status) status.textContent = 'Unsaved changes';
+  }));
 
   $('#agent-task-form')?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -2808,6 +3052,23 @@ function bindEvents() {
   $('#chat-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     await requestChatSend();
+  });
+  $('#community-chat-form')?.addEventListener('submit', sendCommunityMessage);
+  $('#community-refresh')?.addEventListener('click', () => loadCommunityChat().catch(() => {}));
+  $('#community-member-search')?.addEventListener('input', renderCommunityChat);
+  $('#community-chat-input')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('#community-chat-form')?.requestSubmit(); }
+  });
+  $('#community-chat-input')?.addEventListener('input', () => {
+    const input = $('#community-chat-input'); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+  });
+  $('[data-community-room]')?.addEventListener('click', () => {
+    state.communityActiveType = 'room'; state.communityActiveUserId = ''; state.communityActiveUser = null; state.communityMessages = [];
+    renderCommunityChat();
+  });
+  document.addEventListener('click', (event) => {
+    const contact = event.target.closest('[data-community-dm]');
+    if (contact) openCommunityDm(contact.dataset.communityDm);
   });
   $('#new-chat').addEventListener('click', createChat);
   $('#chat-plus-button').addEventListener('click', () => $('#chat-file-input').click());
@@ -2939,6 +3200,10 @@ function bindEvents() {
     if (restoreMemoryButton) { await restoreProjectMemory(restoreMemoryButton.dataset.restoreProjectMemory, restoreMemoryButton.dataset.memoryVersion, restoreMemoryButton); return; }
     const workflowHistoryButton = event.target.closest('[data-workflow-history]');
     if (workflowHistoryButton) { await loadWorkflowRunHistory(workflowHistoryButton.dataset.workflowHistory); return; }
+    const editWorkflowButton = event.target.closest('[data-edit-workflow]');
+    if (editWorkflowButton) { editWorkflow(editWorkflowButton.dataset.editWorkflow); return; }
+    const restoreWorkflowButton = event.target.closest('[data-restore-workflow-version]');
+    if (restoreWorkflowButton) { restoreWorkflowVersion(restoreWorkflowButton.dataset.restoreWorkflowVersion, restoreWorkflowButton.dataset.versionId); return; }
     const saveProjectMemoryButton = event.target.closest('[data-save-project-memory]');
     if (saveProjectMemoryButton) {
       const projectId = saveProjectMemoryButton.dataset.saveProjectMemory;
@@ -3044,7 +3309,7 @@ function bindEvents() {
       const id = toggleWorkflowButton.dataset.toggleWorkflow;
       mutateWorkspace((workspace) => {
         const workflow = workspace.automations.find((item) => item.id === id && item.trigger !== 'manual');
-        if (workflow) { workflow.enabled = !workflow.enabled; workflow.status = workflow.enabled ? 'ready' : 'draft'; }
+        if (workflow) { workflow.versions = [...(workflow.versions || []), workflowConfigurationSnapshot(workflow)].slice(-20); workflow.enabled = !workflow.enabled; workflow.status = workflow.enabled ? 'ready' : 'draft'; }
       });
       return;
     }
@@ -3136,10 +3401,11 @@ function setConnectionState(online, label) {
 
 function loadMeIntoDashboard(data, offline = false) {
   state.me = data;
+  updateLandingSessionState();
   state.guilds = data.guilds || [];
   renderProfile();
   renderGuildCards();
-  showDashboard();
+  renderProductPage();
   setView('ai');
   setConnectionState(!offline, offline ? 'RECONNECTING' : 'CONNECTED');
   $('#settings-account').innerHTML = `
@@ -3180,9 +3446,9 @@ async function refreshWorkspaceFromServer() {
 function startWorkspaceSync() {
   if (workspaceSyncTimer) return;
   workspaceSyncTimer = window.setInterval(refreshWorkspaceFromServer, 20000);
-  if (!backgroundRefreshTimer) backgroundRefreshTimer = window.setInterval(() => { if (!document.hidden && getApiToken()) { loadAgentTasks().catch(() => {}); loadNotifications().catch(() => {}); } }, 5000);
+  if (!backgroundRefreshTimer) backgroundRefreshTimer = window.setInterval(() => { if (!document.hidden && getApiToken()) { loadAgentTasks().catch(() => {}); loadNotifications().catch(() => {}); if (state.view === 'community' && Date.now() - state.communityPollAt >= 4000) loadCommunityChat(true).catch(() => {}); } }, 5000);
   window.addEventListener('focus', refreshWorkspaceFromServer);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshWorkspaceFromServer(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorkspaceFromServer(); if (state.view === 'community') loadCommunityChat(true).catch(() => {}); } });
 }
 
 async function refreshPlatformStatus() {
@@ -3194,7 +3460,7 @@ async function refreshPlatformStatus() {
       catch { /* Draft recovery is optional; keep the host status available. */ }
     }
     await restoreDeveloperDrafts();
-    const developerNav = $('[data-view="developer"]'); if (developerNav) developerNav.classList.toggle('hidden', !state.platform.isDesktopOwner);
+    for (const link of $$('[data-owner-nav]')) link.classList.toggle('hidden', !state.platform.isDesktopOwner);
     if (state.view === 'developer') renderDeveloperStudio();
     const online = Boolean(state.platform.desktopOnline);
     setConnectionState(true, 'API CONNECTED');
@@ -3218,6 +3484,7 @@ async function initialize() {
   try { desktopIntent = readDesktopLoginIntent(params); }
   catch (error) { showLanding(); showToast(error.message || 'Invalid desktop sign-in request.'); return; }
   configureLoginLinks(desktopIntent);
+  loadDesktopReleaseInfo().catch(() => {});
 
   if (desktopIntent) {
     if (getApiToken()) {
@@ -3235,20 +3502,21 @@ async function initialize() {
         // A stale website token is cleared by api(); let the user sign in again below.
       }
     }
-    showLanding();
+    window.history.replaceState({}, '', '#dashboard');
+    renderProductPage();
     showToast('Sign in with Discord on this website to finish connecting the desktop app.', false);
     return;
   }
 
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   if (params.get('login') === 'failed') showToast('Discord sign-in did not complete. Please try again.');
-  if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the A.S.S. host yet. Open AccidentallySmart → MODE 04 and save your Discord OAuth credentials.');
+  if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the A.S.S. host yet. Try again when the host is available.');
   if (params.get('setup') === 'discord') showToast('Discord login is not configured on the A.S.S. host yet.');
 
   const handoffCode = fragment.get('oauth_code');
   const handoffState = fragment.get('oauth_state');
   if (handoffCode) {
-    window.history.replaceState({}, document.title, FRONTEND_ORIGIN + '/');
+    window.history.replaceState({}, document.title, window.location.pathname + '#dashboard');
     try {
       await exchangeOAuthCode(handoffCode, handoffState);
       localStorage.removeItem(ME_CACHE_KEY);
@@ -3260,9 +3528,10 @@ async function initialize() {
       return;
     }
   } else if (params.has('login') || params.has('setup')) {
-    window.history.replaceState({}, document.title, FRONTEND_ORIGIN + '/');
+    window.history.replaceState({}, document.title, window.location.pathname + '#dashboard');
   }
 
+  renderProductPage();
   if (!getApiToken()) {
     showLanding();
     return;

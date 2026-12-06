@@ -4,6 +4,7 @@
     "version": "1.1.0",
     "notes": [
       "Install with one Windows setup file and check for updates from the app.",
+      "Control your own Windows-hosted Minecraft servers from the web dashboard.",
       "Check Java, game ports, and LAN addresses before hosting Minecraft.",
       "Create a server from a preset, restore a backed-up world, or ask AI to explain a startup log."
     ]

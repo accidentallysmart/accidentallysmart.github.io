@@ -329,9 +329,10 @@ function setView(view, { skipGuildLoad = false } = {}) {
   if (view === 'desktop' || view === 'system') refreshDesktopData();
   if (view === 'studio') refreshDesktopJobs();
   if (view === 'games') refreshMinecraft();
-  if (view === 'ai') { renderAiWorkspace(); if (!state.chatsLoaded) loadChats().catch((error) => showToast(error.message)); }
+  if (view === 'ai') { renderAiWorkspace(); loadChats().catch((error) => showToast(error.message)); }
   if (view === 'overview') { renderHome(); refreshHome(); }
   if (view === 'community' || view === 'events') loadCommunityChat().catch(() => {});
+  if (view === 'minecraft') { renderConsumerMinecraft(); loadConsumerMinecraft(); }
   if (view === 'moderation' && !skipGuildLoad && state.selectedGuildId && !state.guildData) loadGuild(state.selectedGuildId);
   if (view === 'projects') { renderWorkspace(); loadChatSummaries().catch(error => showToast(error.message)); }
   if (view === 'developer') { renderDeveloperStudio(); loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)); refreshProjectAudit().catch(error => showToast(error.message)); refreshProjectSyncIssues().catch(error => showToast(error.message)); refreshProjectBackups().catch(error => showToast(error.message)); }
@@ -776,6 +777,78 @@ function renderHome() {
   ];
   activity.innerHTML = entries.sort((a, b) => b.at - a.at).slice(0, 12).map(item => row(item.title, item.attrs, date(item.at))).join('') ||
     empty(state.backendOnline ? 'No activity yet.' : 'Activity is unavailable.');
+}
+
+let minecraftHostRequest;
+let minecraftHostSignature = '';
+let minecraftActionSubmitting = false;
+function renderConsumerMinecraft() {
+  const hostList = $('#minecraft-hosts');
+  const hosts = state.consumerMinecraftHosts || [];
+  const signature = JSON.stringify(hosts.map(host => ({ ...host, lastSeenAt: host.online ? 0 : host.lastSeenAt })));
+  if (signature !== minecraftHostSignature) {
+    minecraftHostSignature = signature;
+    const previousSelection = new Map($$('[data-host-backup]', hostList).map(select => [select.dataset.hostBackup, select.value]));
+    const actionButton = (action, label, disabled) => `<button class="button button-secondary button-small" type="button" data-host-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+    hostList.innerHTML = hosts.length ? hosts.map(host => {
+      const busy = ['queued', 'running'].includes(host.command?.status);
+      const unavailable = !host.ready || busy;
+      const servers = host.servers.map(server => {
+        const identifier = `${host.id}:${server.id}`;
+        const lan = server.lanAddresses.length ? server.lanAddresses.join(', ') : 'No LAN IPv4 address reported';
+        const stateLabel = host.online ? (server.running ? 'Running' : 'Stopped') : (server.running ? 'Last seen running' : 'Last seen stopped');
+        const command = host.command?.server === server.id ? host.command : null;
+        const operation = { start: 'Start', stop: 'Stop', backup: 'Back up', restore: 'Restore' };
+        const status = command ? command.status === 'failed' ? command.message :
+          command.status === 'queued' ? `${operation[command.action]} queued` :
+          command.status === 'running' ? `${operation[command.action]} in progress…` :
+          command.action === 'start' || command.action === 'stop' ? `${operation[command.action]} requested` : `${operation[command.action]} completed` : '';
+        return `<article class="minecraft-host-server" data-host-id="${escapeHtml(host.id)}" data-server-id="${escapeHtml(server.id)}" tabindex="-1">
+          <h3>${escapeHtml(server.name)}</h3><p>${escapeHtml(server.minecraftVersion)} · ${escapeHtml(server.loader)} · ${formatNumber(server.ramMb)} MB · <b>${stateLabel}</b></p>
+          <p>Game port ${server.port}${host.online && !server.running ? (server.portAvailable ? ' · available' : ' · unavailable') : ''}</p>
+          <p>LAN address · <code>${escapeHtml(lan)}</code></p>
+          ${server.eulaAccepted ? '' : '<p>Accept the Minecraft EULA from the Windows app before starting.</p>'}
+          <div class="minecraft-host-actions">
+            ${server.running ? actionButton('stop', 'Stop', unavailable) : actionButton('start', 'Start', unavailable || !server.eulaAccepted)}
+            ${actionButton('backup', 'Back up world', unavailable || server.running)}
+            ${server.backups.length ? `<label>Backup <select data-host-backup="${escapeHtml(identifier)}">${server.backups.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}</select></label>${actionButton('restore', 'Restore world', unavailable || server.running)}` : ''}
+          </div><p class="minecraft-action-result" aria-live="polite">${escapeHtml(status)}</p></article>`;
+      }).join('');
+      return `<section class="panel minecraft-host"><div class="panel-heading"><div><h2>${escapeHtml(host.name)}</h2><p>${host.online ? (busy || !host.ready ? 'Online · busy' : 'Online') : 'Offline · open the Windows app on this PC'}${!host.online && host.lastSeenAt ? ' · last seen ' + escapeHtml(new Date(host.lastSeenAt).toLocaleString()) : ''}</p></div></div>
+        <div class="minecraft-host-servers">${servers || '<p>Create a server in the Windows app to see it here.</p>'}</div></section>`;
+    }).join('') : '<section class="panel"><h2>No Minecraft hosts connected yet</h2><p>Open the Windows app, sign in with this Discord account, and create a server. Your PC will appear here.</p><a class="button button-secondary" href="#download">Download the Windows app</a></section>';
+    for (const select of $$('[data-host-backup]', hostList)) {
+      const value = previousSelection.get(select.dataset.hostBackup);
+      if ([...select.options].some(option => option.value === value)) select.value = value;
+    }
+  }
+  if (state.focusMinecraft) {
+    const row = $$('[data-server-id]', hostList).find(element => element.dataset.serverId === state.focusMinecraft ||
+      element.dataset.hostId + ':' + element.dataset.serverId === state.focusMinecraft);
+    if (row) {
+      state.focusMinecraft = '';
+      row.scrollIntoView({ block: 'center' });
+      row.focus({ preventScroll: true });
+    }
+  }
+}
+
+async function loadConsumerMinecraft() {
+  if (minecraftHostRequest || !getApiToken()) return;
+  const status = $('#minecraft-dashboard-status');
+  minecraftHostRequest = api('/api/minecraft/hosts');
+  try {
+    const result = await minecraftHostRequest;
+    state.consumerMinecraftHosts = Array.isArray(result.hosts) ? result.hosts : [];
+    status.textContent = '';
+    renderConsumerMinecraft();
+  } catch (error) {
+    status.textContent = error.message;
+    if (state.consumerMinecraftHosts?.length) {
+      state.consumerMinecraftHosts = state.consumerMinecraftHosts.map(host => ({ ...host, online: false, ready: false }));
+      renderConsumerMinecraft();
+    }
+  } finally { minecraftHostRequest = null; }
 }
 
 let homeRefresh;
@@ -2982,9 +3055,8 @@ function bindEvents() {
       }
     }
     if (minecraft) {
+      state.focusMinecraft = minecraft.dataset.openMinecraft;
       setView('minecraft');
-      const server = minecraft.dataset.openMinecraft;
-      if (server) window.location.href = 'accidentallysmart://minecraft/' + encodeURIComponent(server);
     }
     if (draft) {
       const item = state.communityEvents.find(entry => entry.id === draft.dataset.draftEvent);
@@ -3004,6 +3076,28 @@ function bindEvents() {
       } catch (error) { showToast(error.message); }
       finally { draft.disabled = false; }
     }
+  });
+  $('#minecraft-dashboard-refresh').addEventListener('click', loadConsumerMinecraft);
+  $('#minecraft-hosts').addEventListener('click', async event => {
+    const button = event.target.closest('[data-host-action]');
+    if (!button || minecraftActionSubmitting) return;
+    const row = button.closest('[data-host-id][data-server-id]');
+    const action = button.dataset.hostAction;
+    const backup = action === 'restore' ? $('[data-host-backup]', row)?.value : undefined;
+    if (action === 'restore' && !window.confirm(`Restore this world from ${backup}? The host will back up the current world first.`)) return;
+    minecraftActionSubmitting = true;
+    button.disabled = true;
+    try {
+      const { command } = await api(`/api/minecraft/hosts/${encodeURIComponent(row.dataset.hostId)}/actions`, {
+        method: 'POST', body: JSON.stringify({ action, server: row.dataset.serverId, backup })
+      });
+      if (minecraftHostRequest) await minecraftHostRequest.catch(() => {});
+      const host = state.consumerMinecraftHosts.find(item => item.id === row.dataset.hostId);
+      if (host) host.command = command;
+      renderConsumerMinecraft();
+      loadConsumerMinecraft();
+    } catch (error) { showToast(error.message); }
+    finally { minecraftActionSubmitting = false; if (button.isConnected) button.disabled = false; }
   });
   $('#developer-refresh')?.addEventListener('click', () => loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)));
   $('#developer-new-file')?.addEventListener('click', () => createDeveloperEntry('create-file').catch(error => showToast(error.message)));
@@ -3727,6 +3821,7 @@ function startWorkspaceSync() {
     loadNotifications().catch(() => {});
     if (Date.now() - state.communityPollAt >= (state.view === 'community' ? 4000 : 12000))
       loadCommunityChat(true).catch(() => {});
+    if (state.view === 'minecraft') loadConsumerMinecraft();
   }, 5000);
   window.setInterval(() => {
     if (document.hidden || !getApiToken()) return;

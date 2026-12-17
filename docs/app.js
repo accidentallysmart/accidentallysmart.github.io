@@ -46,6 +46,11 @@ function configureLoginLinks(desktopIntent = null) {
       }
       const browserState = makeBrowserState();
       sessionStorage.setItem(BROWSER_STATE_KEY, browserState);
+      if(location.hash==='#games'){
+        sessionStorage.setItem('arcade-login-state',browserState);
+        sessionStorage.setItem('arcade-selection',link.id==='join-discord'?'storm':'space');
+      }
+      else sessionStorage.removeItem('arcade-login-state');
       window.location.assign(`${loginUrl}?client_state=${encodeURIComponent(browserState)}`);
     });
   });
@@ -3889,7 +3894,7 @@ async function initialize() {
   try { desktopIntent = readDesktopLoginIntent(params); }
   catch (error) { showLanding(); showToast(error.message || 'Invalid desktop sign-in request.'); return; }
   configureLoginLinks(desktopIntent);
-  loadDesktopReleaseInfo().catch(() => {});
+  if(!window.ASS_CONFIG?.preview)loadDesktopReleaseInfo().catch(() => {});
 
   if (desktopIntent) {
     if (getApiToken()) {
@@ -3925,6 +3930,11 @@ async function initialize() {
     window.history.replaceState({}, document.title, window.location.pathname + '#dashboard');
     try {
       await exchangeOAuthCode(handoffCode, handoffState);
+      if(handoffState && sessionStorage.getItem('arcade-login-state')===handoffState){
+        sessionStorage.removeItem('arcade-login-state');
+        sessionStorage.setItem('arcade-return',sessionStorage.getItem('arcade-selection')||'storm');
+        history.replaceState({},document.title,location.pathname+'#games');
+      }
       localStorage.removeItem(ME_CACHE_KEY);
       showToast('Discord account connected. Your login will persist between refreshes.', false);
     } catch (error) {

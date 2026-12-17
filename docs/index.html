@@ -13,12 +13,13 @@
   <title>AccidentallySmart for Windows</title>
   <link rel="icon" href="./brand.png">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./product.css?v=d9a7f1d1">
+  <link rel="stylesheet" href="./product.css?v=games-2">
   <script src="./app-config.js"></script>
   <script src="./developer-diff.js" defer></script>
-  <script src="./asteroid.js?v=ce84e5dc" defer></script>
+  <link rel="stylesheet" href="./games/arcade.css">
+  <script type="module" src="./games/arcade.js"></script>
   <script src="./discord-composer.js?v=08db2bac" defer></script>
-  <script src="./app.js?v=dbabd832" defer></script>
+  <script src="./app.js?v=county-1" defer></script>
   <script src="./minecraft-tools.js?v=db947dd0" defer></script>
 </head>
 <body>
@@ -82,17 +83,70 @@
         </div>
       </section>
 
-      <section class="arcade" data-product-panel="games" aria-labelledby="arcade-title" hidden>
-        <header>
-          <h1 id="arcade-title">Asteroid <em>Destroyer</em></h1>
-          <button class="product-button" id="arcade-play" type="button">Start game</button>
-        </header>
-        <div class="arcade-stage">
-          <canvas id="asteroid-field" width="960" height="510" tabindex="0" aria-label="Asteroid Destroyer" aria-describedby="arcade-controls"></canvas>
-          <div class="arcade-hud"><span>Score <b id="arcade-score">0</b></span><span>Best <b id="arcade-best">0</b></span><span>Hull <b id="arcade-hull">3</b></span></div>
-          <p id="arcade-status" role="status">Protect your ship</p>
+      <section id="game-room" data-product-panel="games" aria-label="Games" hidden>
+        <div class="game-switch">
+          <div role="group" aria-label="Choose game">
+            <button data-game="storm" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 4h20M5 8h14M6 12h11m-8 4h6m-5 4h2"/></svg>Twisters</button>
+            <button data-game="space" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2 2 21l10-5 10 5Z M12 16V9"/></svg>Asteroid Destroyer</button>
+          </div>
+          <button id="game-wide" aria-label="Expand game" title="Expand game"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
         </div>
-        <p id="arcade-controls">Use ← and → or drag to steer. Hold Space or press the playfield to shoot. Press P to pause.</p>
+        <article id="storm" class="game-frame" tabindex="0" aria-label="Twisters storm chasing">
+          <canvas id="county" aria-label="3D storm chase"></canvas>
+          <div id="storm-info" hidden>
+            <div id="intercept"><small id="mission"></small><strong id="directive"></strong><progress id="scan" max="1"></progress></div>
+            <div id="bearing"></div><div id="telemetry"></div>
+            <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><progress id="integrity" max="100"></progress></div>
+            <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
+            <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="hold">Menu</button></div>
+            <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
+            <button id="probe">Drop probe</button>
+          </div>
+          <section id="weather-map" hidden aria-label="County radar">
+            <header><strong>Harlow County</strong><span id="headcount"></span><button id="close-map">Back to truck</button></header>
+            <div class="map-panels">
+              <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
+              <div class="forecast"><div id="cell-picks"></div><div id="wx-data"></div>
+                <div id="legend"></div><div id="roster"></div></div>
+            </div>
+          </section>
+          <div id="photo-panel" hidden><div><small>FIELD CAMERA</small><span id="exposure"></span></div><div><button id="snap">Save photo</button><button id="exit-photo">Resume</button></div></div>
+          <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
+            <p id="dispatch">Loading the field station…</p>
+            <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
+            <div id="storm-actions"></div><div id="garage"></div>
+          </div>
+        </article>
+        <p class="game-notes" id="field-guide">Drive with WASD or arrows. Space drops a probe. M opens the forecast and radar. Pick a cell to track. C changes camera and P parks your truck. The weather keeps moving. Drag to look around, hold R to look back, or press F for photo mode. On touchscreens, hold Gas and steer with the arrows.</p>
+        <article id="space" hidden>
+          <div class="orbit-bar">
+            <h1>Asteroid <em>Destroyer</em></h1>
+            <div><button id="bank" hidden>Finish run</button> <button id="arcade-play">Launch</button></div>
+          </div>
+          <div id="orbit">
+            <canvas id="asteroid-field" width="960" height="600" tabindex="0" aria-label="Asteroid Destroyer" aria-describedby="flight-guide"></canvas>
+            <div id="transmission" role="status"></div>
+            <div id="orbit-menu"><small class="label">SECTOR 01</small><strong>Ready to launch?</strong><span>Destroy 6 rocks to unlock twin blasters.</span><button id="start-flight">Launch ship</button></div>
+          </div>
+          <div id="flight-meta">
+            <span id="rank-mode" role="status"></span>
+            <a data-discord-login href="#dashboard">Sign in with Discord ↗</a>
+          </div>
+          <form id="post-score" hidden>
+            <label>Guest name <input id="pilot" placeholder="Choose a name" autocomplete="nickname" maxlength="24"></label>
+            <button id="send-score" type="submit">Publish score</button>
+          </form>
+          <p id="flight-guide" class="game-notes">Drag to steer and fire, or use ← → and hold Space. P pauses. Catch glowing capsules. Four missed rocks cost one hull. Every level repairs your ship and adds firepower.</p>
+          <div id="boost-guide"></div>
+          <section id="scores" aria-labelledby="ranks-title">
+            <div class="orbit-bar"><h2 id="ranks-title">Public leaderboards</h2><button id="refresh-scores">Refresh</button></div>
+            <p class="game-notes" id="scores-status" role="status"></p>
+            <div class="score-tables">
+              <section><h3>Guests <small>Chosen names</small></h3><ol id="guest-list"></ol></section>
+              <section><h3>Discord <small>Signed in</small></h3><ol id="discord-list"></ol></section>
+            </div>
+          </section>
+        </article>
       </section>
 
       <section class="product-page" data-product-panel="download" aria-labelledby="product-download-title" hidden>

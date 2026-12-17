@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js';
+import {coreRadius} from './dynamics.js';
 // Smooth noise at multiple frequencies gives the clouds and inflow the same texture.
 const noise = `
 uniform sampler2D grains;
@@ -80,6 +81,7 @@ export function atmosphere(scene){
       vertexShader:noise+`
       uniform float layer,power,base;
       varying vec2 coord;
+      varying float proximity;
       varying vec3 surface;
       void main(){
         float h=uv.y;
@@ -97,11 +99,13 @@ export function atmosphere(scene){
         if(shape>.5)bend*=.46;
         vec3 p=vec3(norm.x*radius+bend.x,y,norm.y*radius+bend.y);
         coord=uv;surface=vec3(norm.x,h,norm.y);
+        proximity=length((modelViewMatrix*vec4(p,1.)).xyz);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
       fragmentShader:noise+`
       varying vec2 coord;
       varying vec3 surface;
+      varying float proximity;
       uniform float layer;
       void main(){
         float h=coord.y;
@@ -119,6 +123,10 @@ export function atmosphere(scene){
           color=mix(vec3(.15,.13,.10),vec3(.52,.435,.31),f);
           alpha=smoothstep(.12,.65,f)*pow(1.-h,1.9);
         }
+        // Fade the inner wall as the chase camera crosses it. Ground
+        // dust remains translucent so the driver can still see the truck.
+        alpha*=smoothstep(12.,46.,proximity)*mix(.16,1.,smoothstep(0.,.08,h));
+        if(layer>1.5)alpha*=.70;
         color=mix(color,color*vec3(.18,.22,.32),night);
         gl_FragColor=vec4(color+flash*.32,alpha);
       }`
@@ -127,6 +135,9 @@ export function atmosphere(scene){
   }
   const debris=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x362e26}),165);
   debris.frustumCulled=false;swirl.add(debris);
+  const debrisColors=[0x3c352b,0x908067,0x45493a,0xc5bba2,0x7c5943];
+  for(let i=0;i<debris.count;i++)debris.setColorAt(i,new T.Color(debrisColors[i%5]));
+  debris.material.color.setHex(0xffffff);
   const dummy=new T.Object3D();
   return function updateStorm(s,t){
     swirl.visible=!!s;
@@ -139,10 +150,15 @@ export function atmosphere(scene){
     funnels.forEach((mesh,i)=>mesh.visible=i===2?s.rank>=3:s.rank>=1);
     debris.visible=s.rank>=3;
     if(!debris.visible)return;
+    const radius=coreRadius(s);
     for(let i=0;i<debris.count;i++){
-      const h=(i*17+t*21)%155,a=i*733+t*(.93+i%7*.11),r=(31+i%48+h*.16)*s.width;
+      const h=(i*17+t*(7+i%18))%152;
+      const a=i*733+t*(.63+i%7*.1);
+      const r=radius*(.51+i%49*.019)+h*.22;
       dummy.position.set(Math.sin(a)*r+h*.1,h,Math.cos(a)*r);
-      dummy.rotation.set(a*2.9,i,a);dummy.scale.set(1+i%4,.64,.85);
+      dummy.rotation.set(a*2.9,i,a);
+      const scale=Math.min(1,h*.3,(152-h)*.05);
+      dummy.scale.set(1.2+i%4,.16+i%2*.1,.46+i%3*.23).multiplyScalar(scale);
       dummy.updateMatrix();debris.setMatrixAt(i,dummy.matrix);
     }
     debris.instanceMatrix.needsUpdate=true;
@@ -159,8 +175,18 @@ export function atmosphere(scene){
   rain.frustumCulled=false;scene.add(rain);
   const bolt=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xeeefff,fog:false}));
   scene.add(bolt);bolt.visible=false;
+  // Wind-driven chaff close to the truck makes lateral drift and lift
+  // visible inside the funnel, where the horizon is obscured.
+  const fragments=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),96);
+  const chip=new T.Object3D();
+  const bits=Array.from({length:fragments.count},(_,i)=>{
+    fragments.setColorAt(i,new T.Color([0x766246,0x3c352c,0xaa9367,0x636239,0xc5b39d][i%5]));
+    return new T.Vector3();
+  });
+  fragments.frustumCulled=false;
+  scene.add(fragments);
   let lastFlash=-1;
-  return function updateWeather(s,camera,t,dt,thunder,cells){
+  return function updateWeather(s,camera,t,dt,thunder,cells,p){
     uniforms.clock.value=t;
     const nearest=cells.reduce((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z) <
       Math.hypot(b.x-camera.position.x,b.z-camera.position.z)?a:b);
@@ -186,11 +212,36 @@ export function atmosphere(scene){
     }
     bolt.visible=uniforms.flash.value>.08;
     s.flash=uniforms.flash.value;
+    const wx=p.windX-p.vx+4,wz=p.windZ-p.vz;
+    const wy=Math.min(24,(1-p.load)*31)-25-p.rise;
+    const wrap=v=>v-44*Math.floor((v+22)/44);
     for(let k=0;k<drops.length;k+=6){
-      drops[k+1]-=dt*24;
-      if(drops[k+1]<-4)drops[k+1]+=25;
-      drops[k+4]=drops[k+1]+.8;drops[k+3]=drops[k]-.29;
+      drops[k]=wrap(drops[k]+dt*wx);
+      drops[k+2]=wrap(drops[k+2]+dt*wz);
+      drops[k+1]+=dt*wy;
+      drops[k+1]-=25*Math.floor((drops[k+1]+4)/25);
+      drops[k+3]=drops[k]-wx*.023;
+      drops[k+4]=drops[k+1]-wy*.023;
+      drops[k+5]=drops[k+2]-wz*.023;
     }
+    const intensity=Math.max(0,Math.min(1,(p.wind-54)/75));
+    fragments.count=Math.round(intensity*bits.length);
+    fragments.visible=fragments.count>0;
+    fragments.position.copy(camera.position);
+    for(let i=0;i<fragments.count;i++){
+      const bit=bits[i];
+      if(bit.lengthSq()===0)bit.set(Math.sin(i*557)*19,i%19-6,Math.cos(i*51)*18);
+      const speed=.36+(i%9)*.056;
+      bit.x=wrap(bit.x+dt*(wx*speed+7*Math.sin(t+i)));
+      bit.z=wrap(bit.z+dt*(wz*speed+7*Math.cos(t+i)));
+      bit.y=wrap(bit.y+dt*((1-p.load)*17+4*Math.sin(i+t)-p.rise));
+      chip.position.copy(bit);
+      chip.rotation.set(i+t*6,i+t*3,i*3+t*8);
+      const size=.09+(i%7)*.075;
+      chip.scale.set(size,.032,size*.36).multiplyScalar(Math.min(1,bit.length()*.15));
+      chip.updateMatrix();fragments.setMatrixAt(i,chip.matrix);
+    }
+    fragments.instanceMatrix.needsUpdate=true;
     rainGeo.attributes.position.needsUpdate=true;
     rain.material.opacity=.08+.26*Math.max(0,1-camera.position.distanceTo(uniforms.center.value)/750);
   };

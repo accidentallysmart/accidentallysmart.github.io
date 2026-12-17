@@ -123,12 +123,22 @@ export function engine() {
   }
   return {
     toggle(){if(!ctx)init();enabled=!enabled;ctx.resume();return enabled;},
-    update(speed,distance,active){
+    update(speed,windSpeed,active,altitude=0){
       if(!ctx)return;
       const live=enabled&&active;
       osc.frequency.setTargetAtTime(42+Math.abs(speed)*2,ctx.currentTime,.12);
-      gain.gain.setTargetAtTime(live?.075:0,ctx.currentTime,.04);
-      wind.gain.setTargetAtTime(live?Math.min(.64,62/distance):0,ctx.currentTime,.12);
+      gain.gain.setTargetAtTime(live?(altitude?.018:.075):0,ctx.currentTime,.04);
+      wind.gain.setTargetAtTime(live?Math.min(.68,.016+Math.pow(windSpeed/195,2)*.61):0,ctx.currentTime,.12);
+    },
+    impact(force){
+      if(!enabled)return;
+      const noise=ctx.createBufferSource(),level=ctx.createGain(),filter=ctx.createBiquadFilter();
+      noise.buffer=hiss.buffer;filter.frequency.value=840;
+      filter.frequency.exponentialRampToValueAtTime(72,ctx.currentTime+.24);
+      noise.connect(filter).connect(level).connect(ctx.destination);
+      level.gain.setValueAtTime(.15+force*1.2,ctx.currentTime);
+      level.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.38);
+      noise.start();noise.stop(ctx.currentTime+.4);
     },
     thunder(){
       if(!enabled)return;

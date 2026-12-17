@@ -1,0 +1,170 @@
+// Vehicle motion in metres, seconds and radians. Forecast winds are in mph.
+// A tire can only transmit force while it carries weight. Wind and inertia
+// keep moving the truck even when the wheels have lost contact.
+const G=9.81, MPH=0.44704;
+const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+export const fleet=[
+  {name:'Scout',speed:44,armor:1,mass:1950,turn:1.65,cost:0,color:0xdc782c},
+  {name:'Rally',speed:58,armor:1.18,mass:2190,turn:2,cost:550,color:0x119a94},
+  {name:'Bastion',speed:51,armor:2.25,mass:3540,turn:1.32,cost:1200,color:0xe3d7a1}
+];
+export function resetTruck(p,x,z,yaw=0){
+  Object.assign(p,{x,z,yaw,vx:0,vz:0,speed:0,groundSpeed:0,hp:100,altitude:0,rise:0,
+    pitch:0,roll:0,spin:0,tumble:0,nod:0,steer:0,slip:0,wind:0,windX:0,windZ:0,
+    load:1,airtime:0,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0});
+}
+// Match the three funnel silhouettes in weather.js. Air spirals inward at
+// ground level, accelerates at the wall and fans out as it rises.
+export const coreRadius=c=>(c.rank===5?80:c.rank===4?32:19)*c.width;
+export function sampleWind(p,cells,t){
+  let mph=7,wx=0,wz=0,lift=0,swirl=0;
+  for(const c of cells){
+    const dx=p.x-c.x,dz=p.z-c.z,range=Math.hypot(dx,dz);
+    const active=c.rank>=3;
+    const radius=active?coreRadius(c):120;
+    const r=range/radius;
+    const gust=Math.sin(t*2.8+dx*.043+dz*.039)*.055+Math.cos(t*5.1-dz*.07)*.035;
+    const pressure=(c.peak-7)*Math.pow(1/Math.max(1,r),.82);
+    const speed=7+pressure*(.97+gust);
+    if(speed<=mph)continue;
+    mph=speed;
+    // The centre has low tangential speed but a powerful vertical draft.
+    const nx=dx/Math.max(.1,range),nz=dz/Math.max(.1,range);
+    const tangent=Math.min(1,r*1.45);
+    const radial=active?-.56+.23*tangent+1.13*smooth(p.altitude/32):-.26;
+    const eddy=Math.sin(t*1.7+dz*.053);
+    wx=mph*MPH*(nz*tangent*.91+nx*radial+.12*eddy);
+    wz=mph*MPH*(-nx*tangent*.91+nz*radial+.10*Math.cos(t*1.9+dx*.08));
+    swirl=active?mph/145*smooth((2.25-r)/1.6):0;
+    lift=active?(c.peak/99)**2*(1+gust)*smooth((1.95-r)/.95):0;
+  }
+  return {mph,wx,wz,lift,swirl};
+}
+
+function hit(p,damage,reason,armor){
+  p.shock=Math.min(1,damage*.08);
+  p.hit=1;p.impact=reason;
+  p.hp=Math.max(0,p.hp-damage/armor);
+  if(!p.hp&&!p.crash)p.crash=reason;
+}
+
+function land(p,v){
+  const fall=-p.rise;
+  const tilt=1-Math.cos(p.roll)*Math.cos(p.pitch);
+  // Kinetic energy lost to the suspension and body on impact. A roof or
+  // side strike also costs momentum and throws the truck into a skid.
+  if(fall>3||(tilt>.2&&p.hit===0)){
+    const damage=Math.max(0,fall*fall-9)*.204+tilt*(8+p.groundSpeed*.34);
+    hit(p,damage,tilt>1?'Roof impact':'Hard landing',v.armor);
+    p.landing=Math.max(fall,p.landing);
+    const keep=.86-.22*tilt;
+    p.vx*=keep;p.vz*=keep;
+    p.spin*=.45;
+  }
+  p.altitude=0;
+  p.rise=fall>6&&p.hp>0?fall*.15:0;
+  p.tumble*=.18;p.nod*=.16;
+  p.airtime=0;
+}
+
+// Keep the horizontal velocity in world space. Turning the body cannot
+// instantly redirect the truck or let a driver steer during a flight.
+export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
+  if(!(dt>0))return;
+  const w=sampleWind(p,cells,t),massRatio=1950/v.mass;
+  p.wind=w.mph;p.windX=w.wx;p.windZ=w.wz;
+  p.hit=Math.max(0,p.hit-dt);p.shock*=Math.exp(-dt*5);
+  const wasFlying=p.altitude>0||p.rise>0;
+  const lift=Math.min(4.4,w.lift*massRatio*(wasFlying?1.14:1))*(1-smooth((p.altitude-5)/32));
+  const load=p.load=wasFlying?0:clamp(1-lift,0,1);
+  const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
+  const forward=p.vx*s-p.vz*c,side=p.vx*c+p.vz*s;
+  const relX=w.wx-p.vx,relZ=w.wz-p.vz;
+  const cross=relX*c+relZ*s,along=relX*s-relZ*c;
+  // Drag grows with the square of relative airspeed. The truck presents
+  // a larger area broadside and exposes its floor when it starts to roll.
+  const area=(1+Math.abs(Math.sin(p.roll))*.55)*massRatio;
+  const sideForce=cross*Math.abs(cross)*.0039*area;
+  const noseForce=along*Math.abs(along)*.00135*area;
+  const grip=load*(offroad?.6:1);
+  const speedCap=throttle<0?15:v.speed*(offroad?.68:1);
+  const braking=forward*throttle<0;
+  const motor=braking?13:8.7*clamp((speedCap-Math.abs(forward))*.19,0,1);
+  const resistance=throttle===0?3.5:Math.max(0,Math.abs(forward)-speedCap)*1.8;
+  const drag=clamp(forward/dt+(!throttle?noseForce:0),-resistance,resistance);
+  const drive=throttle?(throttle*motor-drag)*grip:clamp(-drag,-grip*resistance,grip*resistance);
+  p.steer+=(steer-p.steer)*(1-Math.exp(-dt*10));
+  const turn=p.steer*v.turn*clamp(forward/6,-1,1)/(1+Math.abs(forward)*.057);
+  const tireLimit=grip*17;
+  const lateral=clamp(-side*11-sideForce,-tireLimit,tireLimit);
+  const ax=(drive+noseForce)*s+(lateral+sideForce)*c;
+  const az=-(drive+noseForce)*c+(lateral+sideForce)*s;
+  p.vx+=ax*dt;p.vz+=az*dt;
+  p.slip=side;
+  // Angular momentum survives takeoff. Pitch and roll follow suspension
+  // springs on the ground and aerodynamic torques in the vortex.
+  if(wasFlying||lift>1){
+    p.spin+=dt*(-3.1*w.swirl+cross*.014-p.spin*.66);
+    p.tumble+=dt*((2.35+Math.sin(t*2)*.94)*w.swirl+cross*.024-p.tumble*.68);
+    p.nod+=dt*(along*.029+Math.cos(t*2.6)*w.swirl*1.45-p.nod*.6);
+  }else{
+    const yawKick=-w.swirl*(1-load)*2.3+clamp(sideForce*.022,-.7,.7)*(1-load);
+    p.spin+=(turn*grip+yawKick-p.spin)*(1-Math.exp(-dt*(3+7*load)));
+    const bank=clamp(lateral*.009-sideForce*.014,-.43,.43);
+    const pitch=clamp(drive*.006+along*.0007,-.11,.11);
+    const restRoll=!p.hp&&Math.cos(p.roll)*Math.cos(p.pitch)<0?Math.PI:bank;
+    p.tumble+=dt*(wrap(restRoll-p.roll)*93-13*p.tumble);
+    p.nod+=dt*((pitch-p.pitch)*91-14*p.nod);
+  }
+  p.spin=clamp(p.spin,-4.6,4.6);
+  p.tumble=clamp(p.tumble,-4.2,4.2);
+  p.yaw=wrap(p.yaw+dt*p.spin);
+  p.roll=wrap(p.roll+dt*p.tumble);
+  p.pitch=wrap(p.pitch+dt*p.nod);
+  p.rise+=dt*(G*(lift-1)-p.rise*(.16+.016*Math.abs(p.rise)));
+  p.altitude+=p.rise*dt;
+  if(p.altitude<=0){
+    if(wasFlying)land(p,v);
+    else p.altitude=p.rise=0;
+  }else{
+    p.airtime+=dt;
+    p.maxHeight=Math.max(p.maxHeight,p.altitude);
+  }
+  if(!p.hp&&!p.altitude){
+    p.wreckAge+=dt;
+    const loss=Math.exp(-dt*3.5);
+    p.vx*=loss;p.vz*=loss;
+  }
+  const speed=Math.hypot(p.vx,p.vz);
+  if(speed>84){p.vx*=84/speed;p.vz*=84/speed;}
+  const x=p.x+p.vx*dt,z=p.z+p.vz*dt;
+  // Resolve one axis at a time so glancing blows slide along walls.
+  let impact=0;
+  // A truck can descend onto a roof after clearing its exterior wall.
+  // Keep it on the roof while it slides, never trap it inside the building.
+  const below=blocked(p.x,p.z,p.altitude);
+  if(below&&p.altitude<below.h){
+    if(p.rise< -3)land(p,v);
+    p.altitude=below.h;
+    if(p.rise<0)p.rise=0;
+    const downhill=p.x<below.x?-1:1;
+    p.vx+=downhill*dt*7;
+  }
+  if(Math.abs(x)>2140||blocked(x,p.z,p.altitude)){
+    impact=Math.abs(p.vx);p.vx*=-.28;
+  }else p.x=x;
+  if(Math.abs(z)>2140||blocked(p.x,z,p.altitude)){
+    impact=Math.max(impact,Math.abs(p.vz));p.vz*=-.28;
+  }else p.z=z;
+  if(impact>6&&p.hit<.58){
+    hit(p,impact**2*.038,'Collision',v.armor);
+    p.spin+=clamp(side*.08,-1.5,1.5);
+  }
+  p.groundSpeed=Math.hypot(p.vx,p.vz);
+  p.speed=p.vx*Math.sin(p.yaw)-p.vz*Math.cos(p.yaw);
+  const damage=dt*Math.max(0,w.mph-82)*.063/v.armor;
+  p.hp=Math.max(0,p.hp-damage);
+  if(!p.hp&&!p.crash)p.crash='Wind damage';
+}

@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js';
+import {placeTruck} from './county.js';
 export const preview=!!window.ASS_CONFIG.preview;
 export function token(){
   try{return localStorage.getItem('ass_api_token')||'';}catch{return '';}
@@ -18,6 +19,8 @@ export const occupancy=()=>send('status');
 
 function makePeer(scene,source){
   const truck=source.clone();
+  const pose={x:0,z:0,altitude:0,yaw:0,pitch:0,roll:0};
+  truck.visible=false;
   // Only clone materials that vary from one truck to the next.
   const paint=[];
   truck.traverse(part=>{
@@ -35,7 +38,8 @@ function makePeer(scene,source){
   let previous;
   return {draw(p,dt,camera){
     if(!p){truck.visible=label.visible=probe.visible=false;return;}
-    if(previous!==p.slot+p.name){
+    const changed=previous!==p.slot+p.name;
+    if(changed){
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,96);
       ctx.fillStyle='#0b1b29de';ctx.fillRect(0,0,512,96);
       ctx.fillStyle='#aaffde';ctx.textAlign='center';ctx.font='bold 42px system-ui';
@@ -43,11 +47,17 @@ function makePeer(scene,source){
       texture.needsUpdate=true;previous=p.slot+p.name;
     }
     for(const piece of paint)piece.material.color.setHex([0xdc782c,0x119a94,0xe3d7a1][p.truck]);
-    const mix=truck.visible?1-Math.exp(-dt*11):1;
-    const lead=Math.min(.32,(performance.now()-p.received)/1000)*p.speed;
-    truck.position.lerp(new T.Vector3(p.x+Math.sin(p.yaw)*lead,p.altitude,p.z-Math.cos(p.yaw)*lead),mix);
-    const a=-p.yaw-truck.rotation.y;
-    truck.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*mix;
+    const snap=changed||!truck.visible||Math.hypot(pose.x-p.x,pose.z-p.z)>80;
+    const mix=snap?1:1-Math.exp(-dt*12);
+    const lead=Math.min(.23,(performance.now()-p.received)/1000);
+    pose.x+=(p.x+lead*p.vx-pose.x)*mix;
+    pose.z+=(p.z+lead*p.vz-pose.z)*mix;
+    pose.altitude+=(Math.max(0,p.altitude+lead*p.rise)-pose.altitude)*mix;
+    for(const axis of ['yaw','pitch','roll']){
+      const delta=p[axis]-pose[axis];
+      pose[axis]+=Math.atan2(Math.sin(delta),Math.cos(delta))*mix;
+    }
+    placeTruck(truck,null,pose);
     truck.visible=true;
     const dist=truck.position.distanceTo(camera.position);
     label.visible=dist<600;
@@ -63,7 +73,21 @@ export function crew(scene,truck,sample,onLost){
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
     slot=msg.slot;
-    players=msg.players.map(p=>({...p,received:performance.now()}));
+    const received=performance.now();
+    players=msg.players.map(p=>{
+      if(p.vx!==undefined)return {...p,received};
+      // Estimate lateral motion on older hosts so an airborne truck
+      // doesn't change course every time its nose rotates.
+      const old=players.find(q=>q.slot===p.slot&&q.name===p.name);
+      const dt=old?(received-old.received)/1000:0;
+      const moving=dt>.03&&dt<.8&&Math.hypot(p.x-old.x,p.z-old.z)<90*dt;
+      return {...p,received,
+        vx:moving?(p.x-old.x)/dt:Math.sin(p.yaw)*p.speed,
+        vz:moving?(p.z-old.z)/dt:-Math.cos(p.yaw)*p.speed,
+        rise:moving?(p.altitude-old.altitude)/dt:0,
+        roll:p.altitude>.2&&moving?old.roll+Math.atan2(Math.sin(old.yaw-p.yaw),Math.cos(old.yaw-p.yaw)):0,
+        pitch:p.altitude>.2&&moving?Math.atan((p.altitude-old.altitude)/(16*dt)):0};
+    });
   }
   function leave(){
     revision++;clearTimeout(timer);

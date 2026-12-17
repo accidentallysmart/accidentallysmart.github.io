@@ -1,0 +1,59 @@
+.wiki-layout {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 46rem);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: start;
+  padding-top: clamp(28px, 6vw, 72px);
+}
+
+.wiki-nav {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--product-edge);
+  border-radius: 12px;
+  background: var(--product-card);
+}
+
+.wiki-nav a {
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: var(--product-muted);
+}
+
+.wiki-nav a:hover,
+.wiki-nav a:focus-visible {
+  color: var(--product-ink);
+  background: #29263e;
+}
+
+.wiki-content h1 {
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.08;
+}
+
+.wiki-content .product-lede { max-width: 54ch; }
+
+.wiki-content section {
+  padding-top: 26px;
+  margin-top: 30px;
+  border-top: 1px solid var(--product-edge);
+  scroll-margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+.wiki-content h2 { margin: 0 0 12px; }
+.wiki-content :is(p, li, dd) { color: var(--product-muted); line-height: 1.7; }
+.wiki-content :is(strong, dt) { color: var(--product-ink); }
+.wiki-content li + li { margin-top: 6px; }
+.wiki-content :is(ol, ul) { padding-left: 1.5rem; }
+.wiki-content dd { margin: 4px 0 18px; }
+.wiki-content a { color: var(--product-accent); text-decoration: underline; text-underline-offset: .16em; }
+.wiki-content code { font-family: var(--mono); font-size: .9em; }
+
+@media (max-width: 760px) {
+  .wiki-layout { grid-template-columns: minmax(0, 1fr); }
+  .wiki-nav { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+}

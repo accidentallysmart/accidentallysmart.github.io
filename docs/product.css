@@ -23,7 +23,7 @@
 .product-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--product-ink); font-size: 20px; font-weight: 800; letter-spacing: -.045em; white-space: nowrap; }
 .product-brand img, .product-demo-bar img { display: block; object-fit: contain; }
 .product-brand span span { color: var(--product-accent); }
-.product-nav { display: flex; align-items: center; gap: 7px; }
+.product-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .product-nav a { padding: 9px 14px; border-radius: 7px; color: var(--product-muted); font-size: 14px; font-weight: 650; }
 .product-nav a:hover, .product-nav a[aria-current] { background: #29263e; color: #f4dfff; }
 .product-hero { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 5vw, 76px); align-items: center; min-height: 507px; padding: 62px 0; }

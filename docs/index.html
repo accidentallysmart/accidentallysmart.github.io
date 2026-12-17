@@ -13,7 +13,7 @@
   <title>AccidentallySmart for Windows</title>
   <link rel="icon" href="./brand.png">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./product.css?v=e1c6c7c8">
+  <link rel="stylesheet" href="./product.css?v=31eb2400">
   <script src="./app-config.js"></script>
   <script src="./developer-diff.js" defer></script>
   <script src="./app.js?v=dc7e604f" defer></script>
@@ -36,6 +36,7 @@
           <a href="#dashboard" data-product-nav="dashboard">Dashboard</a>
           <a href="#download" data-product-nav="download">Download</a>
           <a href="#whats-new" data-product-nav="whats-new">What’s new</a>
+          <a href="./wiki/">Wiki</a>
           <a href="#social" data-product-nav="social">Social</a>
         </nav>
         <a class="product-button product-button-outline product-header-action" href="#download">Get the app <span aria-hidden="true">↗</span></a>
@@ -258,7 +259,7 @@
         <section id="view-servers" class="dash-view hidden"><nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="community" >Messages</button><button type="button" class="button button-secondary button-small" data-open-view="servers" >Servers</button><button type="button" class="button button-secondary button-small" data-open-view="moderation" data-moderation-tab hidden>Moderation</button><button type="button" class="button button-secondary button-small" data-open-view="events" >Events</button></nav><div class="page-heading"><div><h1>Discord servers<span>.</span></h1><p>Your connected communities.</p></div><span class="panel-count" id="guild-total-label">0 found</span></div><div id="guild-grid" class="guild-grid"></div></section>
         <section id="view-events" class="dash-view hidden"><nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="community" >Messages</button><button type="button" class="button button-secondary button-small" data-open-view="servers" >Servers</button><button type="button" class="button button-secondary button-small" data-open-view="moderation" data-moderation-tab hidden>Moderation</button><button type="button" class="button button-secondary button-small" data-open-view="events" >Events</button></nav><div class="page-heading"><h1>Community events<span>.</span></h1></div><div class="workspace-grid"><section class="panel"><h2>Plan a game night</h2><form class="workspace-form" id="event-form"><label for="event-name">Event name</label><input id="event-name" maxlength="80" placeholder="Minecraft build night" required><label for="event-time">Start time (local)</label><input id="event-time" type="datetime-local" required><label for="event-description">Details</label><textarea id="event-description" maxlength="500" rows="3"></textarea><button class="button button-primary" type="submit">Create community event</button></form></section><section class="panel"><h2>Upcoming events</h2><div id="event-list" class="stack-list" aria-live="polite"></div></section></div></section>
         <section id="view-minecraft" class="dash-view hidden">
-          <div class="page-heading"><div><h1>Minecraft<span>.</span></h1><p>Manage the Minecraft servers running on your Windows PCs. Keep AccidentallySmart open and signed in on each host.</p></div><button id="minecraft-dashboard-refresh" class="button button-secondary" type="button">Refresh</button></div>
+          <div class="page-heading"><div><h1>Minecraft<span>.</span></h1><p>Manage the Minecraft servers running on your Windows PCs. Keep AccidentallySmart open and signed in on each host.</p></div><div class="minecraft-tool-actions"><a href="./wiki/#minecraft" class="button button-secondary">Minecraft setup wiki</a><button id="minecraft-dashboard-refresh" class="button button-secondary" type="button">Refresh</button></div></div>
           <p id="minecraft-dashboard-status" role="status">Checking connected hosts…</p>
           <div id="minecraft-hosts" class="stack-list"></div>
           <section id="minecraft-tools" class="panel minecraft-tools" aria-labelledby="minecraft-tools-title" hidden>

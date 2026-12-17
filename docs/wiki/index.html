@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121424">
+  <meta name="description" content="Guides for installing AccidentallySmart, hosting Minecraft servers, and managing them from Windows or the web.">
+  <title>AccidentallySmart Wiki</title>
+  <link rel="icon" href="../brand.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../product.css">
+  <link rel="stylesheet" href="./wiki.css">
+</head>
+<body class="product-site">
+  <a class="product-skip" href="#wiki-main">Skip to content</a>
+  <header class="product-header">
+    <div class="product-shell product-header-inner">
+      <a class="product-brand" href="../" aria-label="AccidentallySmart product home">
+        <img src="../brand.png" width="34" height="34" alt="">
+        <span>Accidentally<span>Smart</span></span>
+      </a>
+      <nav class="product-nav" aria-label="Product navigation">
+        <a href="../#dashboard">Dashboard</a>
+        <a href="../#download">Download</a>
+        <a href="./" aria-current="page">Wiki</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="product-shell wiki-layout">
+    <nav class="wiki-nav" aria-label="Wiki contents">
+      <a href="#getting-started">Getting started</a>
+      <a href="#minecraft">Minecraft setup</a>
+      <a href="#joining">Joining your server</a>
+      <a href="#backups">World backups</a>
+      <a href="#dashboard">Web dashboard</a>
+      <a href="#troubleshooting">Troubleshooting</a>
+    </nav>
+
+    <main id="wiki-main" class="wiki-content" tabindex="-1">
+      <header>
+        <h1>AccidentallySmart Wiki</h1>
+        <p class="product-lede">Set up the Windows app, host a Minecraft server, and manage it from your browser.</p>
+      </header>
+
+      <section id="getting-started" aria-labelledby="getting-started-title">
+        <h2 id="getting-started-title">Getting started</h2>
+        <ol>
+          <li><a href="../#download">Download AccidentallySmart for Windows</a>. If you downloaded the portable ZIP, extract it before opening <code>AccidentallySmartConsumer.exe</code>.</li>
+          <li>Install the .NET 8 Desktop Runtime and Microsoft Edge WebView2 Runtime if Windows reports either is missing.</li>
+          <li>Select <strong>Continue with Discord</strong>. Finish signing in in your browser, then return to the app.</li>
+        </ol>
+        <p>Use <strong>AI chat</strong> to start or continue a conversation and <strong>Discord</strong> to open the community room or message another member.</p>
+      </section>
+
+      <section id="minecraft" aria-labelledby="minecraft-title">
+        <h2 id="minecraft-title">Minecraft server setup</h2>
+        <ol>
+          <li>Open <strong>Minecraft</strong> in the Windows app. Choose a setup preset or configure the server yourself.</li>
+          <li>Choose a Java Edition version and server loader. Install a Java version compatible with that combination and make sure Java is on your Windows PATH.</li>
+          <li>Choose a name, memory limit, and game port. Select <strong>Check Java and port</strong> before selecting <strong>Create server</strong>.</li>
+          <li>Read the <a href="https://aka.ms/MinecraftEULA">Minecraft EULA</a>. If you agree, select <strong>Accept Minecraft EULA</strong> on the server card.</li>
+          <li>Select <strong>Start</strong> and watch <strong>Server console</strong> until the server finishes starting.</li>
+        </ol>
+      </section>
+
+      <section id="joining" aria-labelledby="joining-title">
+        <h2 id="joining-title">Joining your server</h2>
+        <p>In Minecraft Java Edition, open <strong>Multiplayer</strong> and add the address from the app. Use the server's Minecraft version and any required client mods.</p>
+        <ul>
+          <li><strong>On the host PC.</strong> Use the localhost address on the server card, such as <code>localhost:25565</code>.</li>
+          <li><strong>On the same network.</strong> Use a LAN address from the server card. Check that Windows Firewall allows the connection on your network.</li>
+          <li><strong>Over the internet.</strong> Friends need a publicly reachable hostname or IP and the game port. Keep the server on your LAN until you have a reachable endpoint you intend to share.</li>
+        </ul>
+      </section>
+
+      <section id="backups" aria-labelledby="backups-title">
+        <h2 id="backups-title">World backups</h2>
+        <p>Select <strong>Stop</strong> and wait for the server to stop. Use <strong>Back up</strong> on its card to save a copy in the server folder. <strong>Open folder</strong> takes you to the files on the host PC.</p>
+        <p>To roll back, select a saved backup and choose <strong>Restore world</strong> with the server stopped. AccidentallySmart backs up the current world before restoring the selected copy.</p>
+      </section>
+
+      <section id="dashboard" aria-labelledby="dashboard-title">
+        <h2 id="dashboard-title">Managing a server from the web</h2>
+        <p>Keep AccidentallySmart open and signed in on the Windows host. Open the <a href="../#dashboard">web dashboard</a>, sign in with the same Discord account, and choose <strong>Minecraft</strong>.</p>
+        <p>The dashboard can start and stop available servers and manage backups. Open <strong>Console &amp; files</strong> to view output, send game commands, or browse server files. Stop the server before changing files.</p>
+      </section>
+
+      <section id="troubleshooting" aria-labelledby="troubleshooting-title">
+        <h2 id="troubleshooting-title">Troubleshooting</h2>
+        <dl>
+          <dt>Java is missing or the server exits immediately</dt>
+          <dd>Run <strong>Check Java and port</strong>. Make sure the required Java version is on PATH, then reopen AccidentallySmart so it picks up the change. Open <strong>Server console</strong> for the startup error. <strong>Review logs for AI help</strong> lets you remove private details before sending an excerpt.</dd>
+          <dt>The port is unavailable</dt>
+          <dd>Check whether another server is already running on that port. Use a free port and include it in the address players enter.</dd>
+          <dt>Friends cannot connect</dt>
+          <dd>Try connecting on the host first, then from another device on the same network. Check the address, port, Minecraft version, and any required mods before testing from outside the network.</dd>
+          <dt>The dashboard cannot see the host</dt>
+          <dd>Open the Windows app and the dashboard with the same Discord account, leave the Windows app running, and select <strong>Refresh</strong> on the dashboard's Minecraft page.</dd>
+        </dl>
+      </section>
+    </main>
+  </div>
+
+  <footer class="product-footer product-shell"><span>Accidentally Smart Stuff</span><a href="../">Product home</a></footer>
+</body>
+</html>

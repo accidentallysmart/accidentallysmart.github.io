@@ -13,10 +13,12 @@
   <title>AccidentallySmart for Windows</title>
   <link rel="icon" href="./brand.png">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./product.css?v=31eb2400">
+  <link rel="stylesheet" href="./product.css?v=d9a7f1d1">
   <script src="./app-config.js"></script>
   <script src="./developer-diff.js" defer></script>
-  <script src="./app.js?v=dc7e604f" defer></script>
+  <script src="./asteroid.js?v=ce84e5dc" defer></script>
+  <script src="./discord-composer.js?v=08db2bac" defer></script>
+  <script src="./app.js?v=dbabd832" defer></script>
   <script src="./minecraft-tools.js?v=db947dd0" defer></script>
 </head>
 <body>
@@ -34,12 +36,12 @@
         <nav class="product-nav" aria-label="Product navigation">
           <a href="#product" data-product-nav="product" aria-current="page">Product</a>
           <a href="#dashboard" data-product-nav="dashboard">Dashboard</a>
-          <a href="#download" data-product-nav="download">Download</a>
+          <a href="#games" data-product-nav="games">Games</a>
           <a href="#whats-new" data-product-nav="whats-new">What’s new</a>
           <a href="./wiki/">Wiki</a>
           <a href="#social" data-product-nav="social">Social</a>
+          <a href="#download" data-product-nav="download">Download <span aria-hidden="true">↓</span></a>
         </nav>
-        <a class="product-button product-button-outline product-header-action" href="#download">Get the app <span aria-hidden="true">↗</span></a>
       </div>
     </header>
 
@@ -80,6 +82,19 @@
         </div>
       </section>
 
+      <section class="arcade" data-product-panel="games" aria-labelledby="arcade-title" hidden>
+        <header>
+          <h1 id="arcade-title">Asteroid <em>Destroyer</em></h1>
+          <button class="product-button" id="arcade-play" type="button">Start game</button>
+        </header>
+        <div class="arcade-stage">
+          <canvas id="asteroid-field" width="960" height="510" tabindex="0" aria-label="Asteroid Destroyer" aria-describedby="arcade-controls"></canvas>
+          <div class="arcade-hud"><span>Score <b id="arcade-score">0</b></span><span>Best <b id="arcade-best">0</b></span><span>Hull <b id="arcade-hull">3</b></span></div>
+          <p id="arcade-status" role="status">Protect your ship</p>
+        </div>
+        <p id="arcade-controls">Use ← and → or drag to steer. Hold Space or press the playfield to shoot. Press P to pause.</p>
+      </section>
+
       <section class="product-page" data-product-panel="download" aria-labelledby="product-download-title" hidden>
         <p class="product-kicker">WINDOWS DESKTOP APP</p>
         <h1 id="product-download-title">Download</h1>
@@ -99,7 +114,7 @@
           <a href="https://www.tiktok.com/@accidentally_smart" target="_blank" rel="noopener noreferrer"><span class="product-feature-icon discord-icon" aria-hidden="true">♪</span><span><b>TikTok</b><small>@accidentally_smart</small></span><span aria-hidden="true">↗</span></a>
           <a href="https://www.instagram.com/accidentally_smart/" target="_blank" rel="noopener noreferrer"><span class="product-feature-icon minecraft-icon" aria-hidden="true">◎</span><span><b>Instagram</b><small>@accidentally_smart</small></span><span aria-hidden="true">↗</span></a>
           <a href="https://github.com/accidentallysmart" target="_blank" rel="noopener noreferrer"><span class="product-feature-icon ai-icon" aria-hidden="true">⌘</span><span><b>GitHub</b><small>accidentallysmart</small></span><span aria-hidden="true">↗</span></a>
-          <a href="#dashboard"><span class="product-feature-icon discord-icon" aria-hidden="true">◈</span><span><b>Discord community</b><small>Join the room from your dashboard</small></span><span aria-hidden="true">↗</span></a>
+          <a href="https://discord.gg/HwFQq4Jdpx" target="_blank" rel="noopener noreferrer"><span class="product-feature-icon discord-icon" aria-hidden="true">◈</span><span><b>Discord community &amp; support</b><small>Join our server</small></span><span aria-hidden="true">↗</span></a>
         </div>
       </section>
     </div>
@@ -356,6 +371,34 @@
           <div class="page-heading"><div><div class="section-kicker">DISCORD OPERATIONS</div><h1>Discord Hub<span>.</span></h1><p>Communities, member access, moderation and server configuration.</p></div><div class="guild-picker-wrap"><label id="guild-picker-label">ACTIVE SERVER</label><div id="guild-picker" class="guild-picker"><button id="guild-picker-button" class="guild-picker-button" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="picker-current-icon">⬡</span><span class="picker-current-name">Choose a server</span><span class="picker-chevron">⌄</span></button><div id="guild-picker-menu" class="guild-picker-menu hidden" role="listbox" aria-labelledby="guild-picker-label"></div></div></div></div>
           <div id="moderation-empty" class="panel empty-state"><div class="empty-icon">⬡</div><h2>No server selected</h2><p>Select one of your servers with A.S.S. installed and moderator access to open its moderation desk.</p><button class="button button-primary" data-open-view="servers">Browse my servers</button></div>
           <div id="moderation-workspace" class="hidden">
+            <details class="panel discord-composer">
+              <summary>Post a Discord message</summary>
+              <form id="discord-post" class="moderation-form">
+                <div class="composer-columns">
+                  <div>
+                    <label>Channel<select id="post-channel" required></select></label>
+                    <label>Plain text<textarea id="post-text" maxlength="2000" rows="3" placeholder="Write a message or leave empty for an embed"></textarea></label>
+                    <details>
+                      <summary>Embed</summary>
+                      <label>Title<input id="post-title" maxlength="256" placeholder="Server rules"></label>
+                      <label>Description<textarea id="post-body" rows="6" maxlength="4096"></textarea></label>
+                      <label>Footer<input id="post-footer" maxlength="500"></label>
+                      <label>Accent color<input id="post-color" type="color" value="#deb6ff"></label>
+                    </details>
+                    <div id="post-links"></div>
+                    <button id="add-link" class="button button-secondary" type="button">+ Link button</button>
+                    <div id="post-answers"></div>
+                    <button id="add-answer" class="button button-secondary" type="button">+ Dropdown answer</button>
+                  </div>
+                  <div>
+                    <h3>Preview</h3>
+                    <div id="post-preview"></div>
+                  </div>
+                </div>
+                <button class="button button-primary" id="post-send" type="submit">Send to Discord</button>
+                <p id="post-result" role="status"></p>
+              </form>
+            </details>
             <div class="server-banner panel"><div class="server-banner-icon" id="active-guild-icon">A</div><div class="server-banner-copy"><div class="section-kicker">ACTIVE COMMUNITY</div><h2 id="active-guild-name">Server</h2><p id="active-guild-subtitle">Moderation tools ready</p></div><span class="server-ready"><i></i> BOT CONNECTED</span></div>
             <div class="moderation-layout"><section class="panel action-panel"><div class="panel-heading"><div><div class="section-kicker">MEMBER ACTIONS</div><h2>Take action</h2></div><span class="permission-pill">MODERATOR</span></div><form id="moderation-form" class="moderation-form"><label for="mod-action">ACTION</label><select id="mod-action" required><option value="warn">Issue warning</option><option value="timeout">Timeout member</option><option value="kick">Kick member</option><option value="ban">Ban member</option></select><label for="target-id">TARGET USER ID</label><input id="target-id" inputmode="numeric" autocomplete="off" placeholder="Paste Discord user ID" required pattern="[0-9]{17,20}"><div id="duration-field" class="hidden"><label for="duration-minutes">TIMEOUT DURATION · MINUTES</label><input id="duration-minutes" type="number" min="1" max="40320" value="10"></div><label for="mod-reason">REASON</label><textarea id="mod-reason" rows="3" maxlength="450" placeholder="Add a clear reason for the moderation log…"></textarea><button class="button button-primary full-button" id="moderation-submit" type="submit">Submit action <span>→</span></button><p class="form-footnote">Actions are performed by the Discord bot. Discord role hierarchy and the bot’s own permissions still apply.</p><div id="moderation-message" class="form-message hidden" role="status"></div></form></section>
               <section class="panel tools-panel"><div class="section-kicker">SERVER TOOLS</div><h2>Recent warnings</h2><p>Enter a member ID above, then check the warning history for this server.</p><div class="warning-lookup"><input id="warning-lookup-id" placeholder="Discord user ID" inputmode="numeric"><button id="load-warnings" class="button button-secondary" type="button">Look up</button></div><div id="warning-results" class="warning-results"><div class="muted-empty">No member selected.</div></div><div class="tool-divider"></div><div class="section-kicker">MODERATION CHECKS</div><div class="check-list"><div><span>✓</span> Server membership verified</div><div><span>✓</span> Role access checked per action</div><div><span>✓</span> Bot permission and hierarchy checked</div><div><span>✓</span> Actions can be written to the mod log</div></div></section></div>

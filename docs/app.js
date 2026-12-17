@@ -6,7 +6,7 @@ const FRONTEND_ORIGIN = String(window.ASS_CONFIG?.frontendOrigin || window.locat
 const TOKEN_KEY = 'ass_api_token';
 const BROWSER_STATE_KEY = 'ass_oauth_browser_state';
 const ME_CACHE_KEY = 'ass_me_cache_v1';
-const PRODUCT_PAGES = new Set(['product', 'dashboard', 'download', 'whats-new', 'social']);
+const PRODUCT_PAGES = new Set(['product', 'dashboard', 'games', 'download', 'whats-new', 'social']);
 const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
 const RELEASE_REPO = 'accidentallysmart/accidentallysmart.github.io';
 const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.msi';
@@ -357,7 +357,7 @@ function renderGuildCards() {
     return;
   }
 
-  grid.innerHTML = available.slice(0, 18).map((guild) => {
+  grid.innerHTML = available.map((guild) => {
     const status = guild.moderationReady ? 'Moderation ready' : guild.canModerate ? 'A.S.S. bot not detected' : 'Member access';
     const tag = guild.moderationReady ? 'button' : 'div';
     const openAttrs = guild.moderationReady ? `data-select-guild="${escapeHtml(guild.id)}" type="button"` : '';
@@ -403,6 +403,7 @@ function renderProfile() {
 }
 
 async function loadGuild(guildId) {
+  setComposerGuild(null);
   state.selectedGuildId = guildId || '';
   state.guildData = null;
   renderGuildCards();
@@ -415,9 +416,11 @@ async function loadGuild(guildId) {
   $('#active-guild-subtitle').textContent = 'Checking server access and bot permissions';
   try {
     const data = await api(`/api/guilds/${encodeURIComponent(guildId)}`);
+    if (guildId !== state.selectedGuildId) return;
     state.guildData = data;
     renderGuildWorkspace();
   } catch (error) {
+    if (guildId !== state.selectedGuildId) return;
     $('#moderation-workspace').classList.add('hidden');
     $('#moderation-empty').classList.remove('hidden');
     $('#moderation-empty h2').textContent = 'Server unavailable';
@@ -429,6 +432,7 @@ async function loadGuild(guildId) {
 
 function renderGuildWorkspace() {
   const data = state.guildData;
+  setComposerGuild(data);
   const guild = data.guild;
   const bannerIcon = $('#active-guild-icon');
   const icon = guildIconUrl(guild, 96);

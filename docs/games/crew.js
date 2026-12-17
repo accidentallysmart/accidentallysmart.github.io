@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js';
+import {vehicle} from './vehicles.js';
 import {placeTruck} from './county.js';
 export const preview=!!window.ASS_CONFIG.preview;
 export function token(){
@@ -17,18 +18,10 @@ async function send(action,body,keepalive=false){
 }
 export const occupancy=()=>send('status');
 
-function makePeer(scene,source){
-  const truck=source.clone();
-  const pose={x:0,z:0,altitude:0,yaw:0,pitch:0,roll:0};
-  truck.visible=false;
-  // Only clone materials that vary from one truck to the next.
-  const paint=[];
-  truck.traverse(part=>{
-    if(part.userData.truckPaint){
-      part.material=part.material.clone();paint.push(part);
-    }
-    if(part.isSpotLight)part.visible=false;
-  });
+function makePeer(scene){
+  const model=vehicle(scene),truck=model.car;
+  const pose={x:0,z:0,altitude:0,yaw:0,pitch:0,roll:0,ram:0};
+  truck.visible=model.shadow.visible=false;
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   const label=new T.Sprite(new T.SpriteMaterial({map:texture,depthTest:false,depthWrite:false}));
@@ -37,7 +30,7 @@ function makePeer(scene,source){
   scene.add(truck,label,probe);
   let previous;
   return {draw(p,dt,camera){
-    if(!p){truck.visible=label.visible=probe.visible=false;return;}
+    if(!p){truck.visible=model.shadow.visible=label.visible=probe.visible=false;return;}
     const changed=previous!==p.slot+p.name;
     if(changed){
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,96);
@@ -46,7 +39,6 @@ function makePeer(scene,source){
       ctx.fillText((p.slot+1)+'  '+p.name,256,62,480);
       texture.needsUpdate=true;previous=p.slot+p.name;
     }
-    for(const piece of paint)piece.material.color.setHex([0xdc782c,0x119a94,0xe3d7a1][p.truck]);
     const snap=changed||!truck.visible||Math.hypot(pose.x-p.x,pose.z-p.z)>80;
     const mix=snap?1:1-Math.exp(-dt*12);
     const lead=Math.min(.23,(performance.now()-p.received)/1000);
@@ -57,7 +49,10 @@ function makePeer(scene,source){
       const delta=p[axis]-pose[axis];
       pose[axis]+=Math.atan2(Math.sin(delta),Math.cos(delta))*mix;
     }
-    placeTruck(truck,null,pose);
+    pose.ram+=((p.ram||0)-pose.ram)*mix;
+    model.select(p.truck,pose.ram);
+    model.shadow.visible=true;
+    placeTruck(truck,model.shadow,pose);
     truck.visible=true;
     const dist=truck.position.distanceTo(camera.position);
     label.visible=dist<600;
@@ -67,12 +62,12 @@ function makePeer(scene,source){
     if(p.probe)probe.position.set(p.probe.x,.72,p.probe.z);
   }};
 }
-export function crew(scene,truck,sample,onLost){
-  let lease,slot,serverOffset=0,players=[],timer,revision=0;
+export function crew(scene,sample,onLost){
+  let lease,slot,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
   const peers=[];
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
-    slot=msg.slot;
+    slot=msg.slot;fleetSize=msg.fleetSize||3;
     const received=performance.now();
     players=msg.players.map(p=>{
       if(p.vx!==undefined)return {...p,received};
@@ -99,7 +94,9 @@ export function crew(scene,truck,sample,onLost){
     if(version!==revision)return;
     const start=performance.now();
     try{
-      const result=await send('sync',{lease,...sample()});
+      const state=sample();
+      if(state.truck>=fleetSize){state.truck=0;state.ram=0;}
+      const result=await send('sync',{lease,...state});
       if(version!==revision)return;
       receive(result,start);failures=0;
     }catch(error){
@@ -127,7 +124,7 @@ export function crew(scene,truck,sample,onLost){
     leave,get slot(){return slot;},get players(){return players;},
     draw(dt,camera){
       const others=players.filter(p=>p.slot!==slot).sort((a,b)=>a.slot-b.slot);
-      while(peers.length<others.length)peers.push(makePeer(scene,truck));
+      while(peers.length<others.length)peers.push(makePeer(scene));
       peers.forEach((peer,i)=>peer.draw(others[i],dt,camera));
     }
   };

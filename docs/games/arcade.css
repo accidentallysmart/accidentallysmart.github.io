@@ -240,3 +240,60 @@ html.playing-wide{overflow:hidden}
  #atlas{width:44%}
  .forecast{font:12px/1.45 system-ui}
 }
+
+/* Fleet and interceptor controls */
+#garage{max-width:435px;gap:6px}
+#game-room #garage button{padding:8px 11px;font-size:13px;min-height:37px}
+#game-room #garage button::before{content:"";width:8px;height:8px;background:var(--paint);border-radius:50%;box-shadow:0 0 0 1px #fff6}
+#game-room #garage [aria-pressed=true]{color:#c9ffe1;border-color:#9dfdc2;background:#12342ee8}
+#vehicle-info{color:#d4eee8;font:500 13px/1.35 system-ui;margin-top:10px;max-width:405px}
+#game-room #hydraulics{left:18px;bottom:187px;z-index:1;min-width:131px;white-space:nowrap;background:linear-gradient(90deg,#135246 var(--stroke),#0a1929ec var(--stroke));color:#bbffde;border-color:#82d4b6}
+#game-room #hydraulics.locked{border-color:#83f9b6}
+#game-room #hydraulics.strain{background:#671d13;border-color:#ff864e;color:#ffdbb7}
+@media(pointer:coarse),(max-width:850px){
+ #game-room #hydraulics{bottom:222px;left:13px}
+ #game-room #storm #probe:not([hidden]){bottom:65px}
+ #game-room #storm #hydraulics:not([hidden])~#probe:not([hidden]){bottom:119px}
+}
+@media(max-width:560px){
+ #game-room #storm #garage button{min-height:32px;font-size:11px;padding:6px 7px;gap:5px}
+ #garage{gap:4px;margin-top:8px}
+ #vehicle-info{font-size:11px;margin-top:7px}
+ #game-room #storm #hydraulics{left:50%;transform:translateX(-50%);font-size:11px;bottom:21px;min-width:95px;min-height:43px}
+ #game-room #storm #probe:not([hidden]),#game-room #storm #hydraulics:not([hidden])~#probe:not([hidden]){bottom:87px;min-width:83px;max-width:96px;font-size:11px}
+ #storm #brief{justify-content:safe flex-end;touch-action:pan-y}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #game-room.wide #storm #brief{justify-content:safe center;touch-action:pan-y}
+ #game-room.wide #hydraulics{bottom:12px;left:50%;transform:translateX(-50%)}
+ #game-room.wide #storm #probe:not([hidden]),#game-room.wide #storm #hydraulics:not([hidden])~#probe:not([hidden]){bottom:62px}
+}
+
+.atlas-column{width:52%;height:100%;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#radar-modes{display:flex;gap:6px}
+#game-room #radar-modes button{flex:1;min-height:33px;padding:6px;font-size:13px}
+#game-room #radar-modes button[aria-pressed=true]{background:#294b57;color:#b9fff1;border-color:#8edac9}
+#weather-map #atlas{min-height:0;max-height:none;flex:1;width:100%;display:block;margin:0}
+#radar-scale{white-space:pre;display:flex;justify-content:center;color:#d8e2eb;letter-spacing:.05em;font:700 10px monospace}
+#radar-scale::before{content:'';position:absolute;width:116px;height:7px;border-radius:1px;transform:translateY(3px);background:linear-gradient(90deg,#097b9a,#48cf55,#ffe93e,#f46629,#bf1843,#ff72d8)}
+#radar-scale.velocity::before{background:linear-gradient(90deg,#7bfaef,#18ac66,#4e565f,#ba3845,#ff9199)}
+#radar-scale.damage::before{display:none}
+#radar-scale.damage{gap:12px;letter-spacing:.04em}
+#radar-scale.damage b:nth-child(1){color:#ffb534}#radar-scale.damage b:nth-child(2){color:#bbeb99}#radar-scale.damage b:nth-child(3){color:#ff6455}
+#radar-town{font-size:.86em;margin-bottom:9px;color:#ffdb94}
+#weather-map #wx-data{margin-bottom:3px}
+#weather-map #wx-data::first-line{letter-spacing:-.02em}
+@media(max-width:650px) and (orientation:portrait){
+ .atlas-column{width:100%;height:min(38dvh,360px);margin-bottom:10px;gap:5px}
+ #weather-map header{position:sticky;top:0;z-index:2;background:#0a2027}
+ #weather-map #atlas{height:0}
+ #weather-map #wx-data{font-size:12px}
+ #weather-map #radar-town{margin-bottom:4px}
+}
+@media(max-height:540px) and (orientation:landscape){.atlas-column{width:44%}#radar-scale{display:none}}
+
+@media(max-width:370px){
+ #game-room #storm #hydraulics{bottom:79px;min-width:86px;padding:4px}
+ #game-room #storm #hydraulics:not([hidden])~#probe:not([hidden]){bottom:210px}
+ #game-room #storm #scope{width:86px}
+}

@@ -8,12 +8,16 @@ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 export const fleet=[
   {name:'Scout',speed:44,armor:1,mass:1950,turn:1.65,cost:0,color:0xdc782c},
   {name:'Rally',speed:58,armor:1.18,mass:2190,turn:2,cost:550,color:0x119a94},
-  {name:'Bastion',speed:51,armor:2.25,mass:3540,turn:1.32,cost:1200,color:0xe3d7a1}
+  {name:'Bastion',speed:51,armor:2.25,mass:3540,turn:1.32,cost:1200,color:0xe3d7a1},
+  {name:'Dominator V1',speed:48,armor:1.55,mass:2750,turn:1.55,cost:0,color:0xd82a23,hydraulics:1.8,holding:154},
+  {name:'Dominator V2',speed:44,armor:2.05,mass:3320,turn:1.44,cost:950,color:0x363b44,hydraulics:2.1,holding:181},
+  {name:'Dominator V3',speed:42,armor:2.5,mass:4010,turn:1.28,cost:1800,color:0xab171c,hydraulics:2.4,holding:208},
+  {name:'Ranger',speed:47,armor:1.25,mass:2450,turn:1.67,cost:0,color:0x3061a2,trail:true}
 ];
 export function resetTruck(p,x,z,yaw=0){
   Object.assign(p,{x,z,yaw,vx:0,vz:0,speed:0,groundSpeed:0,hp:100,altitude:0,rise:0,
     pitch:0,roll:0,spin:0,tumble:0,nod:0,steer:0,slip:0,wind:0,windX:0,windZ:0,
-    load:1,airtime:0,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0});
+    load:1,airtime:0,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0,ram:0,deploying:false,stress:0,hydraulicLock:0,debrisHits:0});
 }
 // Match the three funnel silhouettes in weather.js. Air spirals inward at
 // ground level, accelerates at the wall and fans out as it rises.
@@ -50,6 +54,24 @@ function hit(p,damage,reason,armor){
   if(!p.hp&&!p.crash)p.crash=reason;
 }
 
+export function toggleHydraulics(p,v){
+  if(!v.hydraulics||!p.hp)return '';
+  if(p.deploying){p.deploying=false;return 'Retracting anchors';}
+  if(p.hydraulicLock>0)return 'Pressure recovering';
+  if(p.groundSpeed>1.4||p.altitude>0||p.load<.4)return 'Stop on level ground first';
+  p.deploying=true;
+  return 'Lowering chassis';
+}
+
+export function debrisStrike(p,v,speed,size){
+  if(speed<4||!p.hp)return;
+  const damage=clamp(.006*speed**2*size,1,34)/(1+p.ram*.55);
+  hit(p,damage,'Debris strike',v.armor);
+  p.debrisHits++;
+  p.stress=Math.min(1,p.stress+p.ram*damage*.007);
+  p.spin+=Math.min(.46,damage*.018)*(1-p.ram);
+}
+
 function land(p,v){
   const fall=-p.rise;
   const tilt=1-Math.cos(p.roll)*Math.cos(p.pitch);
@@ -77,7 +99,20 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   p.wind=w.mph;p.windX=w.wx;p.windZ=w.wz;
   p.hit=Math.max(0,p.hit-dt);p.shock*=Math.exp(-dt*5);
   const wasFlying=p.altitude>0||p.rise>0;
-  const lift=Math.min(4.4,w.lift*massRatio*(wasFlying?1.14:1))*(1-smooth((p.altitude-5)/32));
+  if(v.hydraulics){
+    p.hydraulicLock=Math.max(0,p.hydraulicLock-dt);
+    if(wasFlying||!p.hp||p.groundSpeed>3)p.deploying=false;
+    p.ram=clamp(p.ram+(p.deploying?1:-1.4)*dt/v.hydraulics,0,1);
+    const overload=w.mph/(v.holding*(offroad?.94:1));
+    p.stress=clamp(p.stress+dt*(p.ram>.84&&overload>1?.12+(overload-1)*5:-.19),0,1);
+    if(p.stress===1){
+      p.deploying=false;p.hydraulicLock=5;p.ram=0;p.stress=0;
+      hit(p,19,'Anchors torn free',v.armor);
+    }
+    if(p.ram>0||p.deploying)throttle=steer=0;
+  }
+  const fixed=p.ram>.88;
+  const lift=(fixed?0:1-.52*p.ram)*Math.min(4.4,w.lift*massRatio*(wasFlying?1.14:1))*(1-smooth((p.altitude-5)/32));
   const load=p.load=wasFlying?0:clamp(1-lift,0,1);
   const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
   const forward=p.vx*s-p.vz*c,side=p.vx*c+p.vz*s;
@@ -88,8 +123,8 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const area=(1+Math.abs(Math.sin(p.roll))*.55)*massRatio;
   const sideForce=cross*Math.abs(cross)*.0039*area;
   const noseForce=along*Math.abs(along)*.00135*area;
-  const grip=load*(offroad?.6:1);
-  const speedCap=throttle<0?15:v.speed*(offroad?.68:1);
+  const grip=load*(offroad&&!v.trail?.6:1);
+  const speedCap=throttle<0?15:v.speed*(offroad&&!v.trail?.68:1);
   const braking=forward*throttle<0;
   const motor=braking?13:8.7*clamp((speedCap-Math.abs(forward))*.19,0,1);
   const resistance=throttle===0?3.5:Math.max(0,Math.abs(forward)-speedCap)*1.8;
@@ -102,6 +137,10 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const ax=(drive+noseForce)*s+(lateral+sideForce)*c;
   const az=-(drive+noseForce)*c+(lateral+sideForce)*s;
   p.vx+=ax*dt;p.vz+=az*dt;
+  if(p.ram>0){
+    const brake=fixed?0:Math.exp(-dt*(5+p.ram*15));
+    p.vx*=brake;p.vz*=brake;
+  }
   p.slip=side;
   // Angular momentum survives takeoff. Pitch and roll follow suspension
   // springs on the ground and aerodynamic torques in the vortex.
@@ -118,6 +157,7 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
     p.tumble+=dt*(wrap(restRoll-p.roll)*93-13*p.tumble);
     p.nod+=dt*((pitch-p.pitch)*91-14*p.nod);
   }
+  if(fixed){p.spin=0;p.roll*=.92;p.pitch*=.92;}
   p.spin=clamp(p.spin,-4.6,4.6);
   p.tumble=clamp(p.tumble,-4.2,4.2);
   p.yaw=wrap(p.yaw+dt*p.spin);
@@ -164,7 +204,7 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   }
   p.groundSpeed=Math.hypot(p.vx,p.vz);
   p.speed=p.vx*Math.sin(p.yaw)-p.vz*Math.cos(p.yaw);
-  const damage=dt*Math.max(0,w.mph-82)*.063/v.armor;
+  const damage=dt*Math.max(0,w.mph-82)*.063*(1-.76*p.ram)/v.armor;
   p.hp=Math.max(0,p.hp-damage);
   if(!p.hp&&!p.crash)p.crash='Wind damage';
 }

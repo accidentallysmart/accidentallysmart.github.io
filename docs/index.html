@@ -100,13 +100,16 @@
             <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
             <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="hold">Menu</button></div>
             <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
-            <button id="probe">Drop probe</button>
+            <button id="hydraulics" title="Deploy or retract hydraulics (H)" hidden>Deploy · H</button><button id="probe">Drop probe</button>
           </div>
           <section id="weather-map" hidden aria-label="County radar">
             <header><strong>Harlow County</strong><span id="headcount"></span><button id="close-map">Back to truck</button></header>
             <div class="map-panels">
-              <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
-              <div class="forecast"><div id="cell-picks"></div><div id="wx-data"></div>
+              <div class="atlas-column">
+                <div id="radar-modes" aria-label="Radar layer"><button>Rain</button><button>Velocity</button><button>Damage</button></div>
+                <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
+              <div id="radar-scale"></div></div>
+              <div class="forecast"><div id="cell-picks"></div><div id="wx-data"></div><div id="radar-town"></div>
                 <div id="legend"></div><div id="roster"></div></div>
             </div>
           </section>
@@ -114,10 +117,10 @@
           <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
             <p id="dispatch">Loading the field station…</p>
             <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
-            <div id="storm-actions"></div><div id="garage"></div>
+            <div id="storm-actions"></div><div id="garage"></div><div id="vehicle-info"></div>
           </div>
         </article>
-        <p class="game-notes" id="field-guide">Drive with WASD or arrows. Space drops a probe. M opens the forecast and radar. Pick a cell to track. C changes camera and P parks your truck. The weather keeps moving. Hold right-click and drag to look around, hold R to look back, or press F for photo mode. On mobile, drag the view with one finger. Strong funnels can lift your truck. Stay outside the core and drop probes from the edge. On touchscreens, hold Gas and steer with the arrows.</p>
+        <p class="game-notes" id="field-guide">Drive with WASD or arrows. Space drops a probe. In a Dominator, stop and press H or tap Deploy to lower the skirts and anchor. Retract before driving. M opens the forecast and radar. Pick a cell to track. C changes camera and P parks your truck. The weather keeps moving. Hold right-click and drag to look around, hold R to look back, or press F for photo mode. On mobile, drag the view with one finger. Strong funnels can lift your truck. Stay outside the core and drop probes from the edge. On touchscreens, hold Gas and steer with the arrows.</p>
         <article id="space" hidden>
           <div class="orbit-bar">
             <h1>Asteroid <em>Destroyer</em></h1>

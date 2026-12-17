@@ -6,7 +6,7 @@ uniform sampler2D grains;
 uniform float clock;
 uniform float flash;
 uniform float night;
-uniform float shape;
+uniform float immersion;
 float n(vec2 pos) {
   vec2 cell=floor(pos), f=fract(pos);
   return texture2D(grains,(cell+f*f*(3.-2.*f)+.5)/256.).r;
@@ -21,7 +21,7 @@ export function atmosphere(scene){
   const grains=new T.DataTexture(pixels,256,256,T.RedFormat);
   grains.minFilter=grains.magFilter=T.LinearFilter;
   grains.wrapS=grains.wrapT=T.RepeatWrapping;grains.needsUpdate=true;
-  const uniforms={grains:{value:grains},clock:{value:0},flash:{value:0},center:{value:new T.Vector3()},power:{value:1},night:{value:0},shape:{value:0}};
+  const uniforms={grains:{value:grains},clock:{value:0},flash:{value:0},center:{value:new T.Vector3()},night:{value:0},immersion:{value:0}};
   const sky=new T.Mesh(new T.SphereGeometry(4150,36,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 ray;
@@ -46,6 +46,7 @@ export function atmosphere(scene){
       vec3 dark=vec3(.043,.084,.165)*(.45+1.55*(1.-shadow));
       dark+=vec3(.73,.31,.1)*pow(1.-min(1.,abs(r.y)*4.),8.)*(.26+.42*glow);
       color=mix(color,dark,night);
+      color=mix(color,vec3(.125,.135,.145)*(.9-.6*night),immersion);
       color+=vec3(.54,.71,1.)*flash*(1.-shadow*.65);
       gl_FragColor=vec4(color,1.);
     }`
@@ -53,7 +54,8 @@ export function atmosphere(scene){
   sky.renderOrder=-20;scene.add(sky);
   function cell(){
   const swirl=new T.Group();scene.add(swirl);
-  const params={...uniforms,power:{value:1},shape:{value:0},base:{value:0},density:{value:1}};
+  const params={...uniforms,clock:{value:0},core:{value:30},rope:{value:0},cone:{value:0},broad:{value:0},
+    base:{value:0},density:{value:1},funnel:{value:1},dust:{value:1}};
   // A soft rotating cloud shelf joins each funnel to the overcast.
   const base=new T.Mesh(new T.PlaneGeometry(1750,1750),new T.ShaderMaterial({
     uniforms:params,transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -73,30 +75,53 @@ export function atmosphere(scene){
     }`
   }));
   base.position.y=382;base.rotation.x=-Math.PI/2;base.renderOrder=-3;swirl.add(base);
+  // Under the rain core a translucent, wind-sheared shaft descends from
+  // the shelf cloud. Its position follows the radar precipitation field.
+  const shaft=new T.Mesh(new T.CylinderGeometry(375,264,405,26,1,true),new T.ShaderMaterial({
+    uniforms:{...params,rainfall:{value:0}},depthWrite:false,transparent:true,side:T.FrontSide,
+    vertexShader:`varying vec3 tex;
+    void main(){tex=position;vec3 p=position;p.x+=.21*p.y;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader:noise+`
+      uniform float rainfall;
+      varying vec3 tex;
+      void main(){
+        float h=tex.y/405.+.5;
+        float streaks=field(tex.xz*.015+vec2(clock*.1,-clock*.056)+h*.41);
+        float stratus=field(tex.xz*.005+.0007*tex.yy+clock*.034);
+        float edge=smoothstep(0.,.18,h)*(1.-smoothstep(.84,1.,h));
+        float a=rainfall*edge*smoothstep(.24,.78,streaks*.5+stratus*.5);
+        vec3 col=mix(vec3(.18,.24,.27),vec3(.53,.62,.63),streaks)*(1.-.73*night);
+        gl_FragColor=vec4(col+flash*.33,a*.63);
+      }`
+  }));
+  shaft.renderOrder=-2;swirl.add(shaft);
   const funnels=[];
   for(let layer=0;layer<3;layer++){
     const geo=new T.CylinderGeometry(1,1,1,52,42,true);
     const material=new T.ShaderMaterial({
-      uniforms:{...params,layer:{value:layer}},transparent:true,depthWrite:false,side:T.DoubleSide,
+      uniforms:{...params,layer:{value:layer}},transparent:true,depthWrite:false,side:T.FrontSide,
       vertexShader:noise+`
-      uniform float layer,power,base;
+      uniform float layer,core,base,rope,cone,broad;
       varying vec2 coord;
       varying float proximity;
       varying vec3 surface;
       void main(){
         float h=uv.y;
         float y=mix(base,520.,h);
-        float radius=power*(28.*(1.-min(1.,base/200.))+60.*h+84.*pow(h,3.)+270.*pow(h,9.));
-        if(shape<-.5)radius*=.58+.43*h;
-        if(shape>.5)radius=power*(80.+95.*h+190.*pow(h,6.));
-        if(layer>1.5){y=h*75.; radius=power*(42.+38.*(1.-h));}
-        else radius*=1.+layer*.24;
+        // A single deforming wall. A warning or intensity change never
+        // swaps geometry. Wind radius and visible ground radius agree.
+        float lift=base/360.;
+        float radius=core*(1.-.92*lift)+(12.+45.*cone)*(1.-.77*rope)*h
+                     + (65.+48.*broad)*pow(h,3.5)+260.*pow(h,8.);
+        if(layer>1.5){y=h*(43.+core*.39);radius=core*(1.52-h*.57)+11.*(1.-h);}
+        else radius*=1.+layer*.19;
         vec2 norm=position.xz;
         float turbulence=n(6.*norm+vec2(h*8.+clock*.6,h*11.-clock*.4));
-        radius*=.91+.19*turbulence;
-        vec2 bend=vec2(sin(y*.009+clock*.2)-sin(clock*.2),sin(y*.015)) * 21. + vec2(y*.16,0.);
-        if(shape<-.5)bend+=vec2(sin(h*10.+clock*.43)-sin(clock*.43),sin(h*8.))*31.;
-        if(shape>.5)bend*=.46;
+        radius*=.90+.2*turbulence;
+        vec2 bend=vec2(sin(y*.009+clock*.2)-sin(clock*.2),sin(y*.015))*21.+vec2(y*.16,0.);
+        bend+=vec2(sin(h*10.+clock*.43)-sin(clock*.43),sin(h*8.))*(1.-cone+rope)*27.;
+        bend*=1.-.56*broad;
         vec3 p=vec3(norm.x*radius+bend.x,y,norm.y*radius+bend.y);
         coord=uv;surface=vec3(norm.x,h,norm.y);
         proximity=length((modelViewMatrix*vec4(p,1.)).xyz);
@@ -106,13 +131,17 @@ export function atmosphere(scene){
       varying vec2 coord;
       varying vec3 surface;
       varying float proximity;
-      uniform float layer;
+      uniform float layer,funnel,dust,base;
       void main(){
         float h=coord.y;
-        vec2 p=vec2(coord.x*28.+h*6.-clock*2.4,h*26.-clock*.7);
-        if(layer>1.5)p.y*=.19;
+        // Rotate the cylinder normal to sample continuous noise all the
+        // way round the wall, including where the UVs wrap from 1 to 0.
+        float spin=.49*clock-.96*h+layer*.77;
+        vec2 flow=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*surface.xz;
+        float rise=(layer>1.5?6.:26.)*h-clock*.64;
+        vec2 p=flow*4.6+vec2(2.*h,rise);
         float f=field(p+field(p*.28)*2.);
-        float bands=field(vec2(p.x*.43,p.y*1.8+sin(p.x*.36)));
+        float bands=field(vec2(flow.y*3.+rise*.33,flow.x*3.+rise*1.8));
         float light=.41-.32*surface.x+.17*surface.z;
         float streak=field(vec2(p.x*1.9,p.y*.55)+bands*2.);
         f=.67*f+.33*streak;
@@ -121,17 +150,28 @@ export function atmosphere(scene){
         float alpha=(layer<.5?.96:smoothstep(.32,.87,f)*.82)*(1.-smoothstep(.67,1.,h));
         if(layer>1.5){
           color=mix(vec3(.15,.13,.10),vec3(.52,.435,.31),f);
-          alpha=smoothstep(.12,.65,f)*pow(1.-h,1.9);
+          alpha=smoothstep(.15,.73,f)*pow(1.-h,1.9);
         }
-        // Fade the inner wall as the chase camera crosses it. Ground
-        // dust remains translucent so the driver can still see the truck.
-        alpha*=smoothstep(12.,46.,proximity)*mix(.16,1.,smoothstep(0.,.08,h));
-        if(layer>1.5)alpha*=.70;
+        // Feather the condensation tip in clear air, keeping the wall
+        // solid to ground level once it merges with the debris cloud.
+        float tip=mix(1.,smoothstep(0.,.085,h+.04*(f-.5)),smoothstep(0.,32.,base));
+        alpha*=layer>1.5?dust*.92:funnel*tip;
+        alpha*=smoothstep(.12,2.5,proximity);
+        color*=.66+.34*smoothstep(0.,.22,h);
         color=mix(color,color*vec3(.18,.22,.32),night);
         gl_FragColor=vec4(color+flash*.32,alpha);
       }`
     });
-    const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.renderOrder=layer;swirl.add(mesh);funnels.push(mesh);
+    // Explicit back-to-front passes prevent the far wall drawing over
+    // half the near wall where the first and last cylinder strips meet.
+    const back=new T.ShaderMaterial({uniforms:material.uniforms,side:T.BackSide,
+      vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,transparent:true,depthWrite:false});
+    const group=new T.Group();
+    for(const pass of [back,material]){
+      const mesh=new T.Mesh(geo,pass);mesh.frustumCulled=false;
+      mesh.renderOrder=layer*2+(pass===material?1:0);group.add(mesh);
+    }
+    swirl.add(group);funnels.push(group);
   }
   const debris=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x362e26}),165);
   debris.frustumCulled=false;swirl.add(debris);
@@ -143,14 +183,19 @@ export function atmosphere(scene){
     swirl.visible=!!s;
     if(!s)return;
     swirl.position.set(s.x,0,s.z);
-    params.power.value=s.width;
-    params.shape.value=s.form==='Rope'?-1:s.form==='Wedge'?1:0;
-    params.density.value=.42+s.rotation*.58;
-    params.base.value=s.rank>=3?0:Math.max(0,Math.min(355,355*(.725-s.rotation)/.23));
-    funnels.forEach((mesh,i)=>mesh.visible=i===2?s.rank>=3:s.rank>=1);
-    debris.visible=s.rank>=3;
-    if(!debris.visible)return;
     const radius=coreRadius(s);
+    // Per-track time never wraps during a funnel's lifetime.
+    t=s.age??t;
+    params.clock.value=t;
+    params.core.value=radius;
+    params.density.value=s.life;
+    shaft.material.uniforms.rainfall.value=s.rain||0;
+    shaft.position.set((s.sign||1)*127,202,-280);
+    shaft.visible=s.rain>.04;
+    for(const key of ['base','rope','broad','cone','funnel','dust'])params[key].value=s[key];
+    funnels.forEach((mesh,i)=>mesh.visible=(i===2?s.dust:s.funnel)>.001);
+    debris.visible=s.dust>.001;
+    if(!debris.visible)return;
     for(let i=0;i<debris.count;i++){
       const h=(i*17+t*(7+i%18))%152;
       const a=i*733+t*(.63+i%7*.1);
@@ -158,13 +203,32 @@ export function atmosphere(scene){
       dummy.position.set(Math.sin(a)*r+h*.1,h,Math.cos(a)*r);
       dummy.rotation.set(a*2.9,i,a);
       const scale=Math.min(1,h*.3,(152-h)*.05);
-      dummy.scale.set(1.2+i%4,.16+i%2*.1,.46+i%3*.23).multiplyScalar(scale);
+      dummy.scale.set(1.2+i%4,.16+i%2*.1,.46+i%3*.23).multiplyScalar(scale*s.dust);
       dummy.updateMatrix();debris.setMatrixAt(i,dummy.matrix);
     }
     debris.instanceMatrix.needsUpdate=true;
   };
   }
-  const columns=[cell(),cell(),cell()];
+  // A local layer of swirling dust hides the far horizon inside a wide
+  // vortex. Depth testing keeps the vehicle and nearby debris readable.
+  const veil=new T.Mesh(new T.SphereGeometry(24,22,14),new T.ShaderMaterial({
+    uniforms,transparent:true,side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 dir;
+      void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:noise+`
+      varying vec3 dir;
+      void main(){
+        vec3 d=normalize(dir);
+        vec2 q=vec2(d.x+d.z*.75,d.y-d.z*.45)*2.2+vec2(-clock*1.9,clock*.28);
+        float f=field(q+field(q*1.6+clock*.26)*.8);
+        vec3 col=mix(vec3(.085,.085,.088),vec3(.385,.316,.24),f);
+        col*=1.-night*.69;
+        float depth=smoothstep(-.16,.04,d.y+.074*(f-.5));
+        gl_FragColor=vec4(col+flash*.29,immersion*depth*(.34+.7*f));
+      }`
+  }));
+  veil.renderOrder=7;scene.add(veil);
+  const columns=new Map();
   const drops=new Float32Array(6*480),rainGeo=new T.BufferGeometry();
   for(let k=0;k<drops.length;k+=6){
     drops[k]=drops[k+3]=Math.random()*44-22; drops[k+1]=Math.random()*25-4;
@@ -173,6 +237,8 @@ export function atmosphere(scene){
   rainGeo.setAttribute('position',new T.BufferAttribute(drops,3));
   const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({transparent:true,opacity:.24,color:0xb7ceec,depthWrite:false}));
   rain.frustumCulled=false;scene.add(rain);
+  const hail=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xdeecfb}),165);
+  hail.frustumCulled=false;scene.add(hail);
   const bolt=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xeeefff,fog:false}));
   scene.add(bolt);bolt.visible=false;
   // Wind-driven chaff close to the truck makes lateral drift and lift
@@ -191,24 +257,34 @@ export function atmosphere(scene){
     const nearest=cells.reduce((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z) <
       Math.hypot(b.x-camera.position.x,b.z-camera.position.z)?a:b);
     uniforms.center.value.set(nearest.x,0,nearest.z);
-    columns.forEach((fn,i)=>fn(cells[i],t));
-    uniforms.power.value=s.width;
-    uniforms.shape.value=s.form==='Rope'?-1:s.form==='Wedge'?1:0;
+    const occupied=new Set();
+    let immersion=0;
+    for(const front of cells){
+      if(!columns.has(front.slot))columns.set(front.slot,cell());
+      occupied.add(front.slot);
+      columns.get(front.slot)(front,t);
+      const r=Math.hypot(front.x-p.x,front.z-p.z)/front.radius;
+      immersion=Math.max(immersion,front.dust*Math.min(1,Math.max(0,1.6-r)));
+    }
+    columns.forEach((fn,i)=>{if(!occupied.has(i))fn(null,t);});
+    uniforms.immersion.value=s.immersion=immersion;
+    veil.position.copy(camera.position);veil.visible=immersion>.015;
     uniforms.night.value=s.night||0;
     sky.position.copy(camera.position);rain.position.copy(camera.position);
     // Use the shared clock so a bolt strikes the same field for every driver.
-    const interval=Math.floor(t/12);
+    const interval=Math.floor((s.time||t)/12);
     let state=Math.imul(interval+1,1831565813);
     const rand=()=>((state=Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
-    const age=t%12-2-rand()*7;
-    uniforms.flash.value=age<0?0:Math.max(0,.55-age*2.8);
-    if(age>=0&&age<.25&&lastFlash!==interval){
+    const age=(s.time||t)%12-2-rand()*7;
+    const fronts=cells.filter(c=>c.thunder);
+    uniforms.flash.value=age<0||!fronts.length?0:Math.max(0,.55-age*2.8);
+    if(fronts.length&&age>=0&&age<.25&&lastFlash!==interval){
       lastFlash=interval;
-      const front=cells.reduce((a,b)=>a.peak>b.peak?a:b);
+      const front=fronts[Math.floor(rand()*fronts.length)];
       const v=new T.Vector3(front.x+500-rand()*1000,0,front.z+250-rand()*600),points=[v.clone()];
       while(v.y<520){v.add(new T.Vector3((rand()-.58)*43,22,(rand()-.5)*18));points.push(v.clone());}
       bolt.geometry.dispose();bolt.geometry=new T.BufferGeometry().setFromPoints(points);
-      thunder();
+      thunder(Math.hypot(p.x-points[0].x,p.z-points[0].z));
     }
     bolt.visible=uniforms.flash.value>.08;
     s.flash=uniforms.flash.value;
@@ -243,6 +319,17 @@ export function atmosphere(scene){
     }
     fragments.instanceMatrix.needsUpdate=true;
     rainGeo.attributes.position.needsUpdate=true;
-    rain.material.opacity=.08+.26*Math.max(0,1-camera.position.distanceTo(uniforms.center.value)/750);
+    rain.material.opacity=.45*s.local.rain;
+    rain.visible=s.local.rain>.03;
+    hail.count=Math.round(s.local.hail*2.5);
+    hail.visible=hail.count>0;
+    hail.position.copy(camera.position);
+    for(let i=0;i<hail.count;i++){
+      const k=i*6;
+      chip.position.set(drops[k]*.7,drops[k+1]*.75,drops[k+2]*.7);
+      chip.scale.setScalar(s.local.hail*.0006);
+      chip.updateMatrix();hail.setMatrixAt(i,chip.matrix);
+    }
+    if(hail.visible)hail.instanceMatrix.needsUpdate=true;
   };
 }

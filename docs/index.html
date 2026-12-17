@@ -94,7 +94,7 @@
         <article id="storm" class="game-frame" tabindex="0" aria-label="Twisters storm chasing">
           <canvas id="county" aria-label="3D storm chase"></canvas>
           <div id="storm-info" hidden>
-            <div id="intercept"><small id="mission"></small><strong id="directive"></strong><progress id="scan" max="1"></progress></div>
+            <div id="intercept"><small id="mission"></small><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
             <div id="bearing"></div><div id="telemetry"></div>
             <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><progress id="integrity" max="100"></progress></div>
             <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
@@ -106,10 +106,11 @@
             <header><strong>Harlow County</strong><span id="headcount"></span><button id="close-map">Back to truck</button></header>
             <div class="map-panels">
               <div class="atlas-column">
-                <div id="radar-modes" aria-label="Radar layer"><button>Rain</button><button>Velocity</button><button>Damage</button></div>
+                <div id="radar-modes" aria-label="Radar layer"><button>Rain</button><button>Velocity</button><button>Damage</button><button id="dow-mode" hidden>DOW</button></div>
                 <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
               <div id="radar-scale"></div></div>
-              <div class="forecast"><div id="cell-picks"></div><div id="wx-data"></div><div id="radar-town"></div>
+              <div class="forecast"><div id="cell-picks"></div><div id="dow-report" hidden></div><div id="wx-data"></div><div id="radar-town"></div>
+                <div id="survey" hidden></div><div id="probe-data"></div>
                 <div id="legend"></div><div id="roster"></div></div>
             </div>
           </section>
@@ -117,10 +118,12 @@
           <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
             <p id="dispatch">Loading the field station…</p>
             <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
-            <div id="storm-actions"></div><div id="garage"></div><div id="vehicle-info"></div>
+            <div id="storm-actions"></div>
+            <div id="field-settings"><button id="damage-mode" aria-pressed="false">Vehicle damage · Off</button><button id="shop-mode">Field gear</button></div>
+            <div id="garage"></div><div id="vehicle-info"></div>
           </div>
         </article>
-        <p class="game-notes" id="field-guide">Drive with WASD or arrows. Space drops a probe. In a Dominator, stop and press H or tap Deploy to lower the skirts and anchor. Retract before driving. M opens the forecast and radar. Pick a cell to track. C changes camera and P parks your truck. The weather keeps moving. Hold right-click and drag to look around, hold R to look back, or press F for photo mode. On mobile, drag the view with one finger. Strong funnels can lift your truck. Stay outside the core and drop probes from the edge. On touchscreens, hold Gas and steer with the arrows.</p>
+        <p class="game-notes" id="field-guide"><strong>Field guide</strong> · Drive with WASD, arrows or the touch controls. Tap radar or press M to pick a storm. Green velocity returns move toward the radar, red away. Red rings mark towns under warning. Live EF estimates use simulated wind. The Damage layer shows surveys after lift-off. Drop probes with Space anywhere on the ground. Stronger winds and closer passes earn more every second. Watch the live rate in the corner. Park the Doppler on Wheels truck and tap Level or press H, then open radar for a close-up velocity scan from the truck. When full, the next drop moves your oldest probe. Stop and press H to deploy equipped trucks. Dominator 1 lowers without anchors. Switch vehicle damage on in Menu. Drag to look around, R looks back, C changes cameras, F opens photo mode and P parks. Weather keeps moving.</p>
         <article id="space" hidden>
           <div class="orbit-bar">
             <h1>Asteroid <em>Destroyer</em></h1>

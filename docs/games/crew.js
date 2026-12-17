@@ -27,10 +27,16 @@ function makePeer(scene){
   const label=new T.Sprite(new T.SpriteMaterial({map:texture,depthTest:false,depthWrite:false}));
   label.renderOrder=10;
   const probe=new T.Mesh(new T.CylinderGeometry(.25,.84,1.33,8),new T.MeshLambertMaterial({color:0xfc9343}));
-  scene.add(truck,label,probe);
+  const pods=[probe,probe.clone(),probe.clone()];
+  scene.add(truck,label,...pods);
   let previous;
   return {draw(p,dt,camera){
-    if(!p){truck.visible=model.shadow.visible=label.visible=probe.visible=false;return;}
+    const readings=p?.probes||(p?.probe?[p.probe]:[]);
+    pods.forEach((pod,i)=>{
+      const q=readings[i];pod.visible=!!q;
+      if(q)pod.position.set(q.x,.72,q.z);
+    });
+    if(!p){truck.visible=model.shadow.visible=label.visible=false;return;}
     const changed=previous!==p.slot+p.name;
     if(changed){
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,96);
@@ -50,16 +56,15 @@ function makePeer(scene){
       pose[axis]+=Math.atan2(Math.sin(delta),Math.cos(delta))*mix;
     }
     pose.ram+=((p.ram||0)-pose.ram)*mix;
-    model.select(p.truck,pose.ram);
+    model.select(p.truck,pose.ram,performance.now()/1000);
     model.shadow.visible=true;
     placeTruck(truck,model.shadow,pose);
     truck.visible=true;
     const dist=truck.position.distanceTo(camera.position);
     label.visible=dist<600;
-    label.position.copy(truck.position);label.position.y+=3.9+dist*.027;
+    label.position.copy(truck.position);label.position.y+=(model.dow?5.35:3.9)+dist*.027;
     const size=Math.max(3,dist*.18);label.scale.set(size,size*.1875,1);
-    probe.visible=!!p.probe;
-    if(p.probe)probe.position.set(p.probe.x,.72,p.probe.z);
+
   }};
 }
 export function crew(scene,sample,onLost){

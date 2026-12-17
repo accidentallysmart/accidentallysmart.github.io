@@ -10,7 +10,6 @@ const PRODUCT_PAGES = new Set(['product', 'dashboard', 'games', 'download', 'wha
 const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
 const RELEASE_REPO = 'accidentallysmart/accidentallysmart.github.io';
 const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.msi';
-const PORTABLE_NAME = 'AccidentallySmartConsumer-win-x64.zip';
 let workspaceSyncTimer = null;
 let backgroundRefreshTimer = null;
 let workspaceSyncBusy = false;
@@ -214,58 +213,47 @@ async function loadDesktopReleaseInfo() {
   const list = $('#product-downloads');
   const note = $('#product-download-note');
   const releaseStatus = $('#release-news-status');
-  let releases = [];
-  const localBuilds = fetch('./downloads/builds.json', { signal: AbortSignal.timeout(8000) })
+  const news = $('#release-news');
+  const history = fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=30`, {signal: AbortSignal.timeout(8000)})
     .then(response => response.ok ? response.json() : []).catch(() => []);
+  let current;
   try {
-    const result = await fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=30`, { signal: AbortSignal.timeout(8000) });
-    if (!result.ok) throw new Error('GitHub Releases is unavailable.');
-    releases = (await result.json()).filter(release => !release.draft && !release.prerelease && /^v?\d+\.\d+\.\d+$/.test(release.tag_name));
-    releaseStatus.textContent = releases.length ? '' : 'No release notes have been published yet.';
-    for (const release of releases.slice(0, 5)) {
-      const article = document.createElement('article');
-      const heading = document.createElement('h2');
-      const body = document.createElement('p');
-      heading.textContent = release.name || release.tag_name;
-      body.textContent = release.body?.trim().slice(0, 2400) || 'See GitHub Releases for package details.';
-      article.append(heading, body);
-      $('#release-news').append(article);
-    }
-  } catch { releaseStatus.textContent = 'GitHub Releases could not be reached.'; }
-  const published = await localBuilds;
-  const localBuild = Array.isArray(published) && published.find(build => [INSTALLER_NAME, PORTABLE_NAME].includes(build?.file));
-  if (localBuild?.version && !releases.some(release => release.tag_name.replace(/^v/, '') === localBuild.version)) {
+    const response = await fetch('./downloads/builds.json', {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error('Download unavailable');
+    const published = await response.json();
+    current = published.find(build => build?.file === INSTALLER_NAME && /^\d+\.\d+\.\d+$/.test(build.version));
+    if (!current) throw new Error('Installer unavailable');
+    const size = Number.isSafeInteger(current.size) ? ' · ' + Math.ceil(current.size / 1048576) + ' MB' : '';
+    list.innerHTML = downloadLink('./downloads/' + INSTALLER_NAME + '?v=' + current.version,
+      'Download Windows installer', 'x64 · MSI · v' + current.version + size);
+    note.textContent = 'Open the MSI and approve the installation, then launch AccidentallySmart from Start. Setup includes .NET and requires Microsoft Edge WebView2. Java is needed only for Minecraft hosting.';
     const article = document.createElement('article');
     const heading = document.createElement('h2');
-    heading.textContent = `Windows app ${localBuild.version}`;
+    heading.textContent = 'Windows app ' + current.version;
     const notes = document.createElement('ul');
-    for (const line of localBuild.notes || []) {
+    for (const line of current.notes || []) {
       const item = document.createElement('li');
       item.textContent = line;
       notes.append(item);
     }
     article.append(heading, notes);
-    $('#release-news').prepend(article);
+    news.append(article);
     releaseStatus.textContent = '';
-  }
-  const installer = releases.flatMap(release => release.assets || []).find(asset =>
-    asset.name === INSTALLER_NAME && asset.browser_download_url?.startsWith(`https://github.com/${RELEASE_REPO}/releases/download/`) &&
-    asset.browser_download_url.endsWith('/' + INSTALLER_NAME));
-  if (installer) {
-    list.insertAdjacentHTML('beforeend', downloadLink(installer.browser_download_url, 'Windows x64', 'Installer'));
-    note.textContent = 'Run the MSI on Windows. Setup checks for .NET 8 Desktop Runtime and Microsoft Edge WebView2.';
-    return;
-  }
-  try {
-    for (const build of published) {
-      if (build === 'x64' || build?.file === PORTABLE_NAME) list.insertAdjacentHTML('beforeend', downloadLink(`./downloads/${PORTABLE_NAME}`, 'Windows x64', 'Portable ZIP'));
-      if (build === 'arm64') list.insertAdjacentHTML('beforeend', downloadLink('./downloads/AccidentallySmartConsumer-win-arm64.zip', 'Windows ARM64', 'Portable ZIP'));
-      if (build?.file === INSTALLER_NAME) list.insertAdjacentHTML('afterbegin', downloadLink(`./downloads/${INSTALLER_NAME}`, 'Windows x64', 'Installer'));
-    }
-    if (!list.children.length) throw new Error('No downloads are listed.');
-    note.textContent = 'For the portable ZIP, extract it and open AccidentallySmartConsumer.exe. Install .NET 8 Desktop Runtime (x64) and Microsoft Edge WebView2 if they are missing. Minecraft servers also require Java.';
   } catch {
-    note.textContent = 'The Windows download is currently unavailable. The web dashboard is available from the Dashboard tab.';
+    note.textContent = 'The Windows installer is currently unavailable. You can still use the Dashboard tab.';
+  }
+  const result = await history;
+  const releases = Array.isArray(result) ? result.filter(release => !release.draft && !release.prerelease &&
+    /^v?\d+\.\d+\.\d+$/.test(release.tag_name) && release.tag_name.replace(/^v/,'') !== current?.version) : [];
+  if (!current) releaseStatus.textContent = releases.length ? '' : 'Release notes are currently unavailable.';
+  for (const release of releases.slice(0, 5)) {
+    const article = document.createElement('article');
+    const heading = document.createElement('h2');
+    const body = document.createElement('p');
+    heading.textContent = release.name || release.tag_name;
+    body.textContent = release.body?.trim().slice(0, 2400) || 'See GitHub Releases for package details.';
+    article.append(heading, body);
+    news.append(article);
   }
 }
 

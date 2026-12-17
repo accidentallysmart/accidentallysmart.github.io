@@ -7,10 +7,11 @@ import {atmosphere} from './weather.js';
 import {radar,engine} from './instruments.js';
 
 import {crew,preview,occupancy,token} from './crew.js';
-import {forecast} from './fronts.js';
+import {equipment,fieldwork,formatRate} from './fieldwork.js';
+import {forecast,localWeather} from './fronts.js';
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const statsKey='ass.twisters.garage.1';
+const statsKey='ass.twisters.garage.1'+(preview?'.practice':'');
 export function createGame() {
   const stage=$('storm'),screen=$('county'),renderer=new T.WebGLRenderer({canvas:screen,antialias:true,alpha:false});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.12,5200);
@@ -25,12 +26,19 @@ export function createGame() {
   const fogDay=new T.Color(0x9ba8ad),fogNight=new T.Color(0x1c263c),moonlight=new T.Color(0x8eb2ff);
   let night=false;
   const probeMesh=new T.Mesh(new T.CylinderGeometry(.25,.84,1.33,8),new T.MeshLambertMaterial({color:0xff6722}));
-  scene.add(probeMesh);probeMesh.visible=false;
+  const pods=[probeMesh,probeMesh.clone(),probeMesh.clone()];
+  for(const pod of pods){
+    const mast=new T.Mesh(new T.CylinderGeometry(.027,.036,1.12,6),new T.MeshLambertMaterial({color:0x29333a}));
+    mast.position.y=1;pod.add(mast);
+    const lamp=new T.Mesh(new T.SphereGeometry(.105,8,6),new T.MeshBasicMaterial({color:0xfff67f}));
+    lamp.position.y=1.6;pod.add(lamp);
+    scene.add(pod);pod.visible=false;
+  }
   const player={},storm={};
   const team=crew(scene,()=>({
     x:player.x,z:player.z,yaw:player.yaw%(Math.PI*2),speed:clamp(player.speed,-25,70),altitude:player.altitude,
     vx:player.vx,vz:player.vz,rise:player.rise,roll:player.roll,pitch:player.pitch,
-    truck:profile.truck,ram:player.ram,probe
+    truck:profile.truck,ram:player.ram,probe:positions()[0]||null,probes:positions()
   }),notice=>{reset();intro(notice);render(0);});
   let tracked=0,cells=[],encounter='',cashMessage='',cashUntil=0,joining=false;
   const drawMap=radar($('radar'),player,land,team,index=>{
@@ -40,11 +48,20 @@ export function createGame() {
   try { Object.assign(profile,JSON.parse(localStorage.getItem(statsKey))); } catch {}
   const save=()=>{try{localStorage.setItem(statsKey,JSON.stringify(profile));}catch{}};
 
-  profile.unlocked|=preview?127:1|8|64;
+  profile.unlocked|=preview?(1<<fleet.length)-1:1|8|64;
+  if(preview)profile.kit=(1<<equipment.length)-1;
+  const field=fieldwork(profile,save,message=>{cashMessage=message;cashUntil=elapsed+6;});
+  const positions=()=>field.probes.map(({x,z})=>({x,z}));
+  function loadKit(){
+    player.damageEnabled=profile.damage===true;
+    player.tires=field.owned(2);player.reinforced=field.owned(3);
+    if(!player.damageEnabled){player.hp=100;player.crash='';}
+  }
+  let shop=false;
   if(!fleet[profile.truck]||!(profile.unlocked&(1<<profile.truck)))profile.truck=0;
   let notice='',noticeUntil=0,worldTime=0,priorTime=0;
   const keys=new Set(),touches=new Map();
-  let visible=false,mode='intro',phase=0,scan=0,probe=null,clock=0,elapsed=0,last=0,frame=0;
+  let visible=false,mode='intro',clock=0,elapsed=0,last=0,frame=0;
   let distance,peak,cam=0,offroad=false,radarTimer=0,chaseYaw=0,airView=0;
   const arrow=document.createElement('i'),label=document.createTextNode('');arrow.textContent='↑';$('bearing').append(arrow,label);
   let orbit=0,lookId=null,lookStart=0,reverseView=false,lookY=0,lift=0;
@@ -53,22 +70,28 @@ export function createGame() {
     land.weathering(null);priorTime=noticeUntil=0;
     endLook();orbit=lift=0;reverseView=false;night=false;
     resetTruck(player,2.5,-18);
-    Object.assign(storm,{x:-45,z:-630,width:1,form:'Cone',rank:4,rotation:.93});
+    loadKit();
+    Object.assign(storm,{x:-45,z:-630,width:1,form:'Cone',rank:4,rotation:.93,
+      slot:0,age:0,time:0,rain:0,base:0,life:1,rope:0,cone:1,broad:.42,dust:1,funnel:1,radius:61,
+      thunder:false,local:{rain:0,hail:0,alarm:0}});
     cells=[storm];distance=614;tracked=0;encounter='';
-    elapsed=scan=phase=peak=radarTimer=cashUntil=clock=0;
-    probe=null;probeMesh.visible=false;chaseYaw=airView=0;
+    elapsed=peak=radarTimer=cashUntil=clock=0;
+    field.clear();pods.forEach(p=>p.visible=false);chaseYaw=airView=0;
     $('weather-map').hidden=$('photo-panel').hidden=true;
   }
   function conditions(){
     const t=team.now();
-    worldTime=t;clock=t%3600;
+    worldTime=t;storm.time=t;clock=t%3600;
     night=clamp((-.51-Math.cos(t*Math.PI/720))*4,0,1);
     cells=forecast(t);
-    const focus=cells[tracked];
+    const focus=cells.find(c=>c.slot===tracked)||cells.reduce((a,b)=>a.peak>b.peak?a:b);
+    tracked=focus.slot;
+    storm.local=localWeather(player,cells,land.towns);
+    player.rain=storm.local.rain;player.hail=storm.local.hail;
     Object.assign(storm,focus);
     if(encounter!==focus.id){
       encounter=focus.id;
-      phase=scan=peak=0;probe=null;probeMesh.visible=false;
+      peak=0;
     }
     return focus;
   }
@@ -85,8 +108,27 @@ export function createGame() {
   function clear(){reverseView=false;endLook();keys.clear();touches.clear();stage.querySelectorAll('.down').forEach(b=>b.classList.remove('down'));}
   function garage(){
     $('garage').replaceChildren();
+    $('damage-mode').textContent='Vehicle damage · '+(profile.damage?'On':'Off');
+    $('damage-mode').setAttribute('aria-pressed',!!profile.damage);
+    $('shop-mode').textContent=shop?'View trucks':'Field gear';
+    $('garage').classList.toggle('gear',shop);
+    $('brief').querySelector('small').textContent='Harlow County   /   $'+profile.credits.toLocaleString()+'   /   '+profile.intercepts+' direct hits';
+    if(shop){
+      equipment.forEach(([name,cost,description],i)=>{
+        const b=button('garage',name+(field.owned(i)?' · Owned':' · $'+cost.toLocaleString()),()=>{
+          if(field.owned(i)||profile.credits<cost)return;
+          profile.credits-=cost;profile.kit|=1<<i;save();loadKit();garage();
+        });
+        const detail=document.createElement('span');
+        detail.textContent=description;b.append(detail);
+        b.disabled=field.owned(i)||profile.credits<cost||(i===1&&!field.owned(0));
+      });
+      $('vehicle-info').textContent=field.goal();
+      return;
+    }
     const locked=mode==='pause'&&(player.altitude>0||player.ram>0||player.deploying);
-    fleet.forEach((v,i)=>{
+    for(const i of [0,6,1,2,3,4,5,9,7,8,10]){
+      const v=fleet[i];
       const owned=profile.unlocked & (1<<i),selected=profile.truck===i;
       const b=button('garage',v.name+(owned?'':' · $'+v.cost),()=>{
         if(!owned){
@@ -97,21 +139,22 @@ export function createGame() {
       });
       b.setAttribute('aria-pressed',selected);
       b.style.setProperty('--paint','#'+v.color.toString(16).padStart(6,'0'));
-      b.title=v.hydraulics?'Hydraulic armor · '+v.holding+' mph anchor rating':
-        v.trail?'All-terrain tires':['Balanced handling','Fastest on roads','Heavy armor'][i];
+      b.title=v.gear||(
+        v.trail?'All-terrain tires':['Balanced handling','Fastest on roads','Heavy armor'][i]);
       b.disabled=locked||(!owned&&profile.credits<v.cost);
-    });
+    }
     const v=fleet[profile.truck];
-    $('vehicle-info').textContent=locked?'Retract anchors and park before changing vehicles.':
-      v.hydraulics?'Hydraulics · '+v.holding+' mph rating · Stop and press H or Deploy':
+    $('vehicle-info').textContent=locked?'Stow equipment and park before switching trucks.':
+      v.gear?v.gear+(v.hydraulics?' · Stop + H':''):
       v.trail?'All-terrain tires · No field speed penalty':['Scout · Balanced handling','Rally · Fastest on roads','Bastion · Heavy armor'][profile.truck];
-    $('brief').querySelector('small').textContent='Harlow County   /   $'+profile.credits+'   /   '+profile.wins+' clears';
   }
+  $('damage-mode').onclick=()=>{profile.damage=!profile.damage;save();loadKit();garage();};
+  $('shop-mode').onclick=()=>{shop=!shop;garage();};
   function leave(){
     team.leave();reset();intro();render(0);
   }
   function menu(next,message){
-    cancelAnimationFrame(frame);mode=next;clear();audio.update(0,1,false);
+    field.flush();shop=false;cancelAnimationFrame(frame);mode=next;clear();audio.update(0,1,false);
     $('brief').hidden=false;$('storm-info').hidden=$('weather-map').hidden=$('photo-panel').hidden=true;
     $('storm-actions').replaceChildren();$('garage').replaceChildren();
     $('brief').querySelector('h1').textContent=mode==='intro'?'Twisters':mode==='loss'?'Truck down':'Parked';
@@ -124,8 +167,7 @@ export function createGame() {
       button('storm-actions',mode==='loss'?'Recover truck':'Resume',()=>{
         if(mode==='loss'){
           resetTruck(player,team.slot%2?-2.5:2.5,-18+9*Math.floor(team.slot/2));
-          chaseYaw=airView=orbit=lift=phase=scan=peak=0;
-          probe=null;probeMesh.visible=false;
+          chaseYaw=airView=orbit=lift=peak=0;loadKit();
         }
         start();
       });
@@ -133,7 +175,7 @@ export function createGame() {
     }
   }
   async function intro(notice=''){
-    const message='One shared map. Follow the weather, chase tornadoes and collect probe data at your own pace.';
+    const message='Drop probes on the forecast track. The closer a tornado passes, the faster you earn.';
     menu('intro',notice||message);
     if(preview){$('dispatch').textContent='Local practice · '+message;return;}
     const title=$('brief').querySelector('small');
@@ -148,6 +190,8 @@ export function createGame() {
   }
   async function join(){
     if(joining)return;
+    if(profile.audio!==false&&!audio.enabled)audio.toggle();
+    $('sound').textContent=audio.enabled?'Sound on':'Sound off';
     joining=true;$('dispatch').textContent='Connecting to Harlow County…';
     try{
       reset();
@@ -159,7 +203,7 @@ export function createGame() {
         vx:entry.vx||0,vz:entry.vz||0,pitch:entry.pitch||0,roll:entry.roll||0});
       const now=team.now();
       land.weathering(now);
-      tracked=forecast(now).sort((a,b)=>b.rank-a.rank)[0].name.charCodeAt(0)-65;
+      tracked=forecast(now).sort((a,b)=>b.rank-a.rank||b.peak-a.peak)[0].slot;
       conditions();start();toggleMap(true);
     }catch(error){
       team.leave();
@@ -171,7 +215,7 @@ export function createGame() {
     mode='playing';$('brief').hidden=true;$('storm-info').hidden=false;$('photo-panel').hidden=true;
     if(!stage.closest('.wide'))stage.scrollIntoView({block:'center'});
     stage.focus({preventScroll:true});clear();conditions();
-    priorTime=worldTime;last=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);
+    field.resume(worldTime);priorTime=worldTime;last=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);
   }
   function pause(){
     if(mode==='playing'){
@@ -181,12 +225,16 @@ export function createGame() {
   }
   function toggleMap(open){
     $('weather-map').hidden=!open;clear();radarTimer=0;
-    if(open){drawMap(clock,cells,cells[tracked],probe);}
+    if(open){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);}
   }
   function deploy(){
-    if(mode!=='playing'||phase!==1||distance>180||storm.rank<3||player.altitude>0||player.load<.2)return;
-    probe={x:player.x,z:player.z};phase=2;
-    probeMesh.position.set(probe.x,.72,probe.z);probeMesh.visible=true;
+    if(mode!=='playing'||!$('weather-map').hidden)return;
+    notice=field.drop(player,worldTime);noticeUntil=elapsed+2;
+    pods.forEach((pod,i)=>{
+      const probe=field.probes[i];pod.visible=!!probe;
+      if(probe)pod.position.set(probe.x,.72,probe.z);
+    });
+    radarTimer=0;
   }
   function physics(dt){
     elapsed+=dt;
@@ -205,56 +253,59 @@ export function createGame() {
     peak=Math.max(peak,p.wind);
     const dx=s.x-p.x,dz=s.z-p.z;
     distance=Math.hypot(dx,dz);
-    if(p.hp>0&&s.rank>=3&&phase===0 && distance<=315){
-      scan=Math.min(1,scan+dt/3);
-      if(scan>=1)phase=1;
-    }
     if(!p.hp&&p.wreckAge>.95&&!p.altitude){
       p.vx=p.vz=p.groundSpeed=p.speed=0;
       const outcome=p.crash+' · '+Math.round(peak)+' mph peak wind'+
         (p.maxHeight>1?' · '+Math.round(p.maxHeight)+' m high':'')+(p.debrisHits?' · '+p.debrisHits+' debris hits':'');
       menu('loss',outcome+'\nRecover at the depot to keep chasing in the same county.');return;
     }
-    if(phase===2&&distance>=430&&!p.altitude&&p.hp>0){
-      const reward=380+Math.round(peak)+Math.round(p.hp);
-      profile.credits+=reward;profile.wins++;profile.best=Math.max(profile.best,reward);save();
-      cashMessage='Data saved · +$'+reward;cashUntil=elapsed+6;phase=scan=peak=0;probe=null;probeMesh.visible=false;
-    }
   }
   function updateInstruments(dt){
     const p=player,s=storm,wind=p.wind;
-    const direction=Math.atan2(s.x-p.x,p.z-s.z)-chaseYaw-orbit+(reverseView?Math.PI:0)+(phase===2?Math.PI:0);
+    const direction=Math.atan2(s.x-p.x,p.z-s.z)-chaseYaw-orbit+(reverseView?Math.PI:0);
     const heading=Math.round((p.yaw*180/Math.PI%360+360)%360);
     arrow.style.transform='rotate('+direction+'rad)';
-    label.data=(phase===2?'OUT ':'')+Math.round(distance)+' m';
+    label.data=Math.round(distance)+' m';
     $('bearing').style.color=distance<110?'#ff9374':'white';
     $('mph').textContent=Math.round(p.groundSpeed*2.237);
     $('speed-unit').textContent=!p.altitude&&p.speed<-.3?'R · MPH':'MPH';
-    $('readings').textContent=heading+'° '+(p.altitude>.15?'AIR':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\nBody '+Math.ceil(p.hp)+'%';
+    $('readings').textContent=heading+'° '+(p.altitude>.15?'AIR':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
+    $('integrity').hidden=!p.damageEnabled;
     $('integrity').value=p.hp;
-    $('telemetry').textContent=s.form+'  ·  '+Math.round(1015-(1015-s.pressure)*Math.exp(-distance/(130*s.width)))+' hPa  ·  Peak '+Math.round(peak)+' mph';
-    $('mission').textContent='Cell '+s.name+' · '+team.players.length+'/4 · $'+profile.credits;
-    $('directive').textContent=p.hit>.05?p.impact+' · '+Math.ceil(p.hp)+'% body':
-      !p.hp?'Truck wrecked':p.load<.45?'Losing grip · Get clear!':Math.abs(p.slip)>9?'Skidding · Ease off':wind>98?'High winds · Pull away':
-      elapsed<cashUntil?cashMessage:phase===2?'Escape to 430 m':s.rank<3?(s.developing?s.risk+'% potential · Open radar':'Weakening · Open radar'):
-      phase===0?(distance>315?'Scan within 315 m':'Scanning • stay in range'):
-      distance>180?'Approach within 180 m':'Drop a probe now';
-    $('scan').value=phase===2?distance/430:s.rank<3?s.risk/100:phase===0?scan:Math.min(1,180/distance);
-    $('probe').hidden=phase!==1||s.rank<3||p.altitude>0||p.load<.2;$('probe').disabled=distance>180;
-    $('probe').classList.toggle('ready',!$('probe').disabled);
+    const wx=s.local,tag=s.ef==null?s.form:'Est. EF'+s.ef+' '+s.form;
+    const sky=wx.hail?'Hail '+wx.hail+' mm':wx.rain>.6?'Heavy rain':wx.rain>.1?'Rain':'Dry';
+    $('telemetry').textContent=tag+'  ·  '+wx.pressure+' hPa  ·  '+sky;
+    $('mission').textContent=s.name+' · '+tag+' · $'+profile.credits.toLocaleString();
+    const best=field.probes.reduce((a,b)=>!a||a.rate<b.rate?b:a,null);
+    $('income').hidden=!best;
+    if(best)$('income').textContent='Probes · '+formatRate(field.rate());
+    $('directive').textContent=p.hit>.05?p.impact:
+      !p.hp?'Truck wrecked':p.load<.45?'Losing grip · Get clear!':Math.abs(p.slip)>9?'Skidding · Ease off':
+      wind>98?'High winds · Pull away':best?'P'+best.id+' · '+best.wind+' mph · $'+Math.floor(best.cash):
+      s.rank<3?s.risk+'% tornado potential':'Drop a probe on the track';
+    $('town-alert').hidden=wx.alarm<.015;
+    $('town-alert').textContent='⚠ '+wx.town+' · Tornado warning';
+    $('scan').value=best?Math.min(1,best.wind/200):s.risk/100;
+    $('probe').hidden=p.altitude>0||p.load<.2||!p.hp;
+    $('probe').textContent=field.probes.length===field.capacity()?'Move P'+field.probes[0].id:'Drop probe';
+    $('probe').classList.toggle('ready',true);
     const flying=p.altitude>.15,v=fleet[profile.truck];
     const control=$('hydraulics');
     control.hidden=!v.hydraulics||flying;
     if(v.hydraulics){
       control.classList.toggle('locked',p.ram>=.88);
-      control.classList.toggle('strain',p.stress>.25);
+      control.classList.toggle('strain',p.stress>.25&&!v.dow);
       control.style.setProperty('--stroke',Math.round(p.ram*100)+'%');
       control.textContent=p.hydraulicLock>0?'Reset '+Math.ceil(p.hydraulicLock)+' s':
-        p.ram===1?'Retract · H':p.deploying?'Lowering '+Math.round(p.ram*100)+'%':p.ram>0?'Raising':'Deploy · H';
-      if(p.ram>.88&&p.hit<=.05)$('directive').textContent=p.stress>.01?
+        p.ram===1?(v.lowerOnly?'Raise · H':'Retract · H'):p.deploying?Math.round(p.ram*100)+'% deployed':p.ram>0?'Stowing':v.lowerOnly?'Lower · H':'Deploy · H';
+      if(v.dow){
+        control.textContent=p.deploying?(p.ram===1?'Stow · H':'Leveling '+Math.round(p.ram*100)+'%'):p.ram?'Stowing':'Level · H';
+        if(p.ram===1&&p.deploying&&p.hit<=.05)$('directive').textContent='DOW scanning · Open radar';
+      }else if(p.ram>.88&&p.hit<=.05)$('directive').textContent=v.lowerOnly?'Lowered · '+Math.round(wind)+' mph':p.stress>.01?
         'Anchor strain · '+Math.round(p.stress*100)+'%':'Anchored · '+Math.round(wind)+' mph';
-      if(elapsed<noticeUntil&&p.hit<=.05)$('directive').textContent=notice;
     }
+    if(elapsed<noticeUntil)$('directive').textContent=notice;
+    if(elapsed<cashUntil)$('directive').textContent=cashMessage;
     stage.classList.toggle('airborne',flying);
     stage.classList.toggle('danger',p.load<.45||p.hp<26||p.hit>.25);
     stage.style.setProperty('--shock',String(Math.min(.72,p.shock*.68+Math.max(0,1-p.load)*.28)));
@@ -264,12 +315,12 @@ export function createGame() {
       $('scan').value=p.altitude/50;
     }
     radarTimer-=dt;
-    if(radarTimer<=0){drawMap(clock,cells,cells[tracked],probe);radarTimer=.085;}
-    audio.update(p.speed,p.wind,true,p.altitude);
+    if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);radarTimer=.085;}
+    audio.update(p.speed,p.wind,true,p.altitude,wx);
   }
   function render(dt){
     const p=player;
-    truck.select(profile.truck,p.ram);
+    truck.select(profile.truck,p.ram,clock);
     placeTruck(truck.car,truck.shadow,p);
     truck.rotor.rotation.y=clock*7;
     truck.wheels.forEach(w=>{
@@ -300,22 +351,24 @@ export function createGame() {
     const angle=title?(portrait?-.16:-.54):chaseYaw+orbit+(reverseView?Math.PI:0);
     const f=Math.sin(angle),g=Math.cos(angle);
     const hood=cam===1&&!title&&Math.abs(orbit)<.05&&!reverseView&&airView<.04&&!p.altitude;
-    const range=title?(portrait?10:8.25):hood?-1.06:(cam===2?15:10.45)+airView*5;
-    const high=title?2.56:hood?1.96:(cam===2?7:3.92)+airView*3;
+    const range=title?(portrait?10:8.25):hood?(truck.dow?-2.82:-1.06):(cam===2?15:10.45)+airView*5;
+    const high=(title?2.56:hood?1.96:(cam===2?7:3.92)+airView*3)+(truck.dow?(hood?.47:1.05):0);
     const side=title?(portrait?0:-1.65):0;
     camera.position.set(p.x-f*range+side*g,high+p.altitude+shake,p.z+g*range+side*f);
-    const pitch=title?(portrait?-.14:.082):(hood?.105:cam===2?-.23:-.115)+lift-airView*.32;
+    const pitch=title?(portrait?-.14:truck.dow?.009:.082):(hood?.105:cam===2?-.23:truck.dow?-.17:-.115)+lift-airView*.32;
     camera.lookAt(camera.position.x+f*50,camera.position.y+pitch*50,camera.position.z-g*50);
     storm.night=Number(night);
     weather(storm,camera,clock,dt,audio.thunder,cells,p);
     team.draw(dt,camera);
     lamps.visible=night>.3;
-    land.visibleFrom(p.x,p.z);land.lighting(night);
+    land.visibleFrom(p.x,p.z);land.lighting(night,cells,clock);
     const flash=storm.flash||0;
-    fill.intensity=(1.77-1.24*night)+flash*2;
-    sun.intensity=(2.1-1.71*night)+flash*3;
+    const shade=1-.42*storm.immersion-.2*storm.local.rain;
+    fill.intensity=(1.77-1.24*night)*shade+flash*2;
+    sun.intensity=(2.1-1.71*night)*shade*shade+flash*3;
     scene.fog.color.copy(fogDay).lerp(fogNight,night);
-    scene.fog.density=.00086+Math.max(0,p.wind-55)*.000038;
+    scene.fog.color.multiplyScalar(1-.77*storm.immersion);
+    scene.fog.density=.00086+.0021*storm.local.rain+.019*storm.immersion+Math.max(0,p.wind-55)*.000038;
     sun.color.setHex(0xffdea4).lerp(moonlight,night);
     renderer.render(scene,camera);
   }
@@ -342,7 +395,7 @@ export function createGame() {
       if(worldTime>priorTime)collideFragments(player,fleet[profile.truck],land.damage.pieces,worldTime,Math.min(.25,worldTime-priorTime));
       if(player.debrisHits!==hits)audio.impact(player.shock);
       priorTime=worldTime;
-      updateInstruments(dt);
+      field.tick(worldTime);updateInstruments(dt);
     }
     // The opaque radar only needs occasional background scene updates.
     if($('weather-map').hidden||now-lastScene>250){
@@ -362,7 +415,7 @@ export function createGame() {
     if(player.deploying!==previous)audio.hydraulics(player.deploying,fleet[profile.truck].hydraulics*(player.deploying?1:.72));
     noticeUntil=elapsed+1.35;
   };
-  $('sound').onclick=()=>{$('sound').textContent=audio.toggle()?'Sound on':'Sound off';};
+  $('sound').onclick=()=>{profile.audio=audio.toggle();save();$('sound').textContent=profile.audio?'Sound on':'Sound off';};
   const bindings={KeyW:'go',ArrowUp:'go',KeyS:'back',ArrowDown:'back',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
   let previousOrbit=0,previousLift=0;
   function canLook(){return (mode==='playing'||mode==='photo')&&$('weather-map').hidden;}
@@ -417,7 +470,7 @@ export function createGame() {
     if(mode!=='playing')return;
     if(bindings[e.code]){e.preventDefault();keys.add(bindings[e.code]);}
     if(e.code==='KeyR')reverseView=true;
-    if(e.code==='Space'){e.preventDefault();deploy();}
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)deploy();}
     if(!e.repeat){
       if(e.code==='KeyC')$('camera').click();
       if(e.code==='KeyM')$('scope').click();

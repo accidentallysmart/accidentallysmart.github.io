@@ -1,10 +1,10 @@
 import {coreRadius,debrisStrike} from './dynamics.js';
-import {forecast} from './fronts.js';
+import {forecast,ef} from './fronts.js';
 
 // Breakage is sampled at the same half-second boundaries on every client.
 // Replaying that history also puts late joiners in the same damaged town.
 export function damageField(change){
-  const grid=new Map(),wrecks=new Map(),pieces=[];
+  const grid=new Map(),wrecks=new Map(),reports=new Map(),pieces=[];
   let serial=0,last=null;
   function expose(x,z,kind,height,color,limit){
     const index=Math.floor(x/160)*64+Math.floor(z/160);
@@ -35,12 +35,24 @@ export function damageField(change){
   }
   function sample(c,time,live){
     const i=Math.floor(c.x/160),k=Math.floor(c.z/160),radius=coreRadius(c);
-    for(let x=i-2;x<=i+2;x++)for(let z=k-2;z<=k+2;z++){
+    const span=Math.ceil(radius*Math.max(1,c.peak/70)**(1/.82)/160);
+    if(!reports.has(c.id))reports.set(c.id,{name:c.name,hits:new Set(),evidence:0,peak:0});
+    const report=reports.get(c.id);
+    report.last=time;report.peak=Math.max(report.peak,c.peak);
+    for(let x=i-span;x<=i+span;x++)for(let z=k-span;z<=k+span;z++){
       const block=grid.get(x*64+z);
       if(!block)continue;
       for(const o of block){
         const dist=Math.max(radius,Math.hypot(o.x-c.x,o.z-c.z));
         if(c.peak*Math.pow(radius/dist,.82)<o.limit)continue;
+        // A fallen fence alone can't support a violent survey rating.
+        // Revisit the footprint as winds build against stronger structures.
+        if(!o.down||report.hits.has(o.id)){
+          const proxy=Math.min(o.limit*1.18,c.peak*Math.pow(radius/dist,.82));
+          report.evidence=Math.max(report.evidence,proxy);
+          report.rating=ef(report.evidence);
+          report.hits.add(o.id);
+        }
         if(!o.down){
           if(live)fracture(o,c,time);
           else {o.down=true;change(o,true);}
@@ -51,7 +63,7 @@ export function damageField(change){
   }
   function reset(){
     for(const [o] of wrecks){o.down=false;change(o,false);}
-    wrecks.clear();pieces.length=0;last=null;
+    reports.clear();wrecks.clear();pieces.length=0;last=null;
   }
   function update(time){
     const end=Math.floor(time*2);
@@ -64,9 +76,10 @@ export function damageField(change){
       }
       for(const c of forecast(t))if(c.rank>=3)sample(c,t,t>time-9);
     }
+    for(const [id,report] of reports)if(time-report.last>360)reports.delete(id);
     while(pieces.length>400||pieces.length&&time-pieces[0].time>9)pieces.shift();
   }
-  return {expose,update,reset,wrecks,pieces};
+  return {expose,update,reset,wrecks,reports,pieces};
 }
 
 // The wind carries fragments on an arc before gravity and drag take over.

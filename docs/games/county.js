@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js';
 import {damageField,fragmentAt} from './damage.js';
+import {warned} from './fronts.js';
 import {towns,buildTowns,planting,inTown,localRoad} from './towns.js';
 const tau = Math.PI * 2;
 const road = n => Math.abs(n - Math.round(n / 440) * 440);
@@ -224,10 +225,32 @@ export function county(scene) {
   const pool=new T.PlaneGeometry().rotateX(-Math.PI*.5);
   const shadow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0x0b1217,0,0,shade);
   const glow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0xffc377,0,0,light);
-  const lighting=night=>{light.opacity=.065+night*.62;shade.opacity=.56-night*.26;};
+  const beacons=[];
+  const lighting=(night,cells,time)=>{
+    light.opacity=.065+night*.62;shade.opacity=.56-night*.26;
+    for(const {town,beacon} of beacons){
+      beacon.visible=warned(town,cells)&&time%1<.56;
+    }
+  };
   const tools={box,shape,begin,end,lamps,lit,solid,random,tube,cone,shadow,glow};
   const plant=planting(tools);
   buildTowns(tools,plant,farms);
+  // Stacked omnidirectional warning horns along Main Street.
+  const warningLight=new T.MeshBasicMaterial({color:0xff4728});
+  for(const town of towns){
+    const x=town.x+9.3,z=town.z-48;
+    shape(tube,x,5.53,z,.17,11.06,.17,0x7a7361);
+    box(x,2.4,z,.55,1,.55,0x848886);
+    for(let i=0;i<5;i++){
+      shape(tube,x,10.4+i*.34,z,.79,.14,.79,0xefab26);
+      shape(tube,x,10.56+i*.34,z,.45,.18,.45,0x4e463a);
+    }
+    shape(tube,x,12.03,z,.86,.17,.86,0xe6a52c);
+    const beacon=new T.Mesh(sphere,warningLight);
+    beacon.scale.setScalar(.23);beacon.position.set(x,12.28,z);scene.add(beacon);
+    beacons.push({town,beacon});
+    solid({x,z,w:1.23,d:1.23,h:11.9});
+  }
   for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){
     for(let n=0;n<26;n++){
       const x=i*440+15+random()*410,z=j*440+18+random()*395;

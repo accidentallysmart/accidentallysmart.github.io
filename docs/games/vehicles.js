@@ -57,6 +57,7 @@ function interceptor(id){
   const slope=Math.atan2(h-rear,l-tailStart),length=Math.hypot(h-rear,l-tailStart);
   for(const side of [-1,1]){
     box(body,side*.8,(h+rear)*.5+.032,(tailStart+l)*.5,.065,.068,length,accent).rotation.x=slope;
+    if(version===1)continue;
     const cylinder=box(body,side*1.09,.97,l+.128,.116,.58,.096,steel);
     cylinder.rotation.z=side*.15;
     const rod=box(body,side*1.13,.63,l+.126,.063,.49,.075,0xe3e3dc);
@@ -86,10 +87,12 @@ function interceptor(id){
     }
     const panel=box(body,side*(w+.074),.54,0,.115,.42,4.98,accent);
     skirts.push(panel);
-    for(const z of [-1.04,1.02]){
+    if(version>1)for(const z of [-1.04,1.02]){
       box(body,side*(w+.108),.98,z,.16,.63,.19,black);
       const pin=box(body,side*(w+.113),.58,z,.102,.67,.117,steel);
       const foot=box(body,side*(w+.113),.27,z,.28,.08,.33,0x41474c);
+      const spike=new T.Mesh(new T.ConeGeometry(.061,.22,7),pin.material);
+      spike.rotation.x=Math.PI;spike.position.y=-.15;foot.add(spike);
       pins.push({pin,foot});
     }
     for(let i=0;i<version+1;i++)box(body,side*(w+.143),.58,-.24+i*.21,.02,.21,.1,0xffcf6a,true).rotation.x=-.35;
@@ -120,9 +123,176 @@ function interceptor(id){
   }};
 }
 
+// TIV 1's pivoting side arms and TIV 2's independent flaps operate
+// without moving the camera turret or sinking the wheels.
+function tiv(id){
+  const body=new T.Group(),color=fleet[id].color,long=id===8;
+  const l=long?3.42:2.91,roof=long?2.04:2.22;
+  const arms=[],flaps=[],stakes=[];
+  shell(body,[[-l,1.12,.83,.92],[-1.58,1.27,1.41,1.09],[-.74,1.29,roof,.96],
+    [long?1.37:1.99,1.29,roof,.96],[l,1.2,long?1.46:1.81,1.03]],color);
+  box(body,0,(roof+1.41)/2+.025,-1.16,1.77,.05,Math.hypot(.84,roof-1.41),0x152934).rotation.x=-Math.atan2(roof-1.41,.84);
+  box(body,0,.75,-l,2.56,.26,.32,black);
+  box(body,0,.64,l,2.44,.2,.16,black);
+  // Tailgate ribs, high brake light, roof access hatch and rear bumper.
+  for(const side of [-1,1]){
+    const start=long?1.37:1.99,end=long?1.46:1.81;
+    const tilt=Math.atan2(roof-end,l-start);
+    box(body,side*.87,(roof+end)/2+.041,(start+l)/2,.071,.085,Math.hypot(roof-end,l-start),0x171e21).rotation.x=tilt;
+    box(body,side*.92,end+.03,l-.04,.25,.066,.1,0xfbae3a,true);
+    box(body,side*1.085,.94,l+.06,.087,.36,.071,steel);
+  }
+  box(body,0,roof+.047,long?1.41:1.98,.76,.062,.11,0xf24125,true);
+  if(long){
+    box(body,0,1.81,2.22,1.18,.072,1.22,0x272d33).rotation.x=.276;
+    for(let i=-2;i<=2;i++)box(body,0,1.87-.054*i,2.22+i*.19,1.03,.055,.059,0x666c71).rotation.x=.276;
+  }
+  badge(body,long?'TIV   2':'TIV   1',.98,l+.08);
+  box(body,0,long?1.29:1.56,l+.04,1.6,.2,.08,0x142836);
+  for(const side of [-1,1]){
+    for(const z of [-.37,.45,1.23]){
+      box(body,side*1.067,roof-.33,z,.06,.36,.68,0x192e38).rotation.z=side*.21;
+      box(body,side*1.255,1.11,z,.066,.47,.75,0x54585b).rotation.z=side*.21;
+    }
+    box(body,side*.89,.96,l+.082,.13,.34,.1,0xe94435,true);
+    box(body,side*.84,1,-l+.21,.42,.14,.12,0xfff3ce,true);
+    box(body,side*1.305,1.34,0,.09,.079,2*l-.78,steel);
+    box(body,side*.87,roof+.09,.36,.12,.11,2.26,black);
+    for(const z of long?[-2,1.08,2.32]:[-1.62,1.61]){
+      box(body,side*1.21,1.13,z,.33,.18,1.23,black);
+    }
+    if(id===7)for(const end of [-1,1]){
+      const pivot=new T.Group();pivot.position.set(side*1.38,1.12,end*.73);body.add(pivot);
+      box(pivot,0,-.53,0,.19,1.03,.18,steel);
+      box(pivot,0,-.26,0,.25,.57,.226,black);
+      box(pivot,side*.08,-1.08,0,.36,.18,.39,0x756c59);
+      for(const z of [-.13,.13])box(pivot,side*.19,-1.2,z,.074,.3,.084,steel);
+      arms.push({pivot,end});
+    }
+    if(long){
+      // Flaps hinge down from the sill, exposing the running gear in transit.
+      const sill=new T.Group(),end=new T.Group();
+      sill.position.set(side*1.35,.69,0);end.position.set(0,.69,side*(l+.14));
+      body.add(sill,end);flaps.push({sill,end,side});
+      box(sill,0,-.34,0,.075,.68,6.17,color);
+      box(end,0,-.34,0,2.59,.68,.075,color);
+      box(end,0,-.622,.042*side,2.6,.105,.05,black);
+      for(let i=-5;i<=5;i++){
+        box(end,i*.207,-.375,side*.041,.13,.155,.025,i%2?0xeeb656:0xbc341f,true).rotation.z=.46;
+        box(sill,side*.042,-.34,i*.55,.045,.62,.04,black);
+      }
+      for(const x of [-1.02,-.52,.52,1.02])box(end,x,-.028,0,.26,.103,.11,steel);
+      for(const z of [-1.44,1.44]){
+        box(body,side*1.465,1.2,z,.21,.73,.23,black);
+        stakes.push(box(body,side*1.465,.86,z,.12,1.08,.13,steel));
+      }
+    }
+    // Telescoping sensor mast and warning strobes.
+    box(body,.69*side,roof+.46,1.07,.047,.96,.047,steel);
+    box(body,side*.7,roof+.14,-.46,.28,.14,.18,0xffa532,true);
+  }
+  box(body,0,roof+.93,1.07,1.47,.07,.09,black);
+  const drum=new T.Mesh(new T.CylinderGeometry(.64,.72,.51,12),new T.MeshStandardMaterial({color,metalness:.5}));
+  drum.position.set(0,roof+.26,.15);body.add(drum);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    box(body,.694*Math.sin(a),roof+.3,.15+.694*Math.cos(a),.29,.19,.05,0x102631).rotation.y=a;
+  }
+  box(body,0,roof+.56,.16,1.11,.09,.97,black);
+  box(body,0,roof+.36,-.62,.32,.26,.46,black);
+  return {body,adjust(ram){
+    for(const {pivot,end} of arms)pivot.rotation.x=-end*(1-ram)*1.24;
+    for(const {sill,end,side} of flaps){
+      const angle=side*1.36*(1-Math.min(1,ram/.63));
+      sill.rotation.z=-angle;end.rotation.x=angle;
+    }
+    for(const stake of stakes)stake.position.y=.93-.62*Math.max(0,(ram-.6)/.4);
+  }};
+}
+
+// A mobile radar laboratory. The pedestal rises after the truck levels,
+// then the dish tilts from its travel cradle to a shallow elevation scan.
+function dopplerTruck(){
+  const body=new T.Group(),paint=0xe5ecef,blue=0x236592,windowTint=0x153145;
+  const legs=[];
+  box(body,0,.81,0,2.24,.55,6.96,black);
+  box(body,0,1.24,-2.56,2.39,.81,1.94,paint);
+  box(body,0,1.94,-1.78,2.43,1.62,1.32,paint);
+  box(body,0,2.24,-2.48,2.04,.73,.064,windowTint);
+  box(body,0,2.26,-2.52,.065,.76,.05,black);
+  box(body,0,2.81,-1.79,2.54,.11,1.67,blue);
+  box(body,0,.76,-3.53,2.57,.32,.18,steel);
+  box(body,0,1.26,-3.55,1.31,.63,.08,black);
+  for(let i=-2;i<=2;i++)box(body,0,1.27+i*.124,-3.61,1.32,.038,.05,steel);
+  // Processor bay and service deck
+  box(body,0,1.95,-.61,2.42,1.89,.96,paint);
+  box(body,0,1.23,1.68,2.49,.31,3.7,steel);
+  box(body,0,1.04,3.51,2.5,.64,.13,blue);
+  badge(body,'DOW    /    RADAR',1.045,3.591);
+  for(const side of [-1,1]){
+    box(body,.93*side,1.26,-3.56,.4,.24,.085,0xfff7dd,true);
+    box(body,side*1.225,2.26,-1.8,.047,.7,1,windowTint);
+    box(body,side*1.23,1.64,-1.24,.052,.27,2.112,blue);
+    box(body,side*1.25,2.3,-.61,.04,.82,.68,black);
+    for(let i=0;i<6;i++)box(body,side*1.276,2.01+i*.12,-.61,.043,.027,.65,steel);
+    box(body,side*1.34,2.28,-2.29,.35,.045,.044,black);
+    box(body,side*1.52,2.24,-2.29,.1,.33,.17,steel);
+    box(body,side*1.04,2.96,-1.54,.19,.176,.24,0xffb630,true);
+    box(body,side*1.025,1.04,3.59,.216,.217,.07,0xff492d,true);
+    for(const z of [-2,1.08,2.32])box(body,side*1.06,1.13,z,.49,.17,1.28,black);
+    for(const z of [-.72,3.05]){
+      const leg=new T.Group();body.add(leg);leg.position.z=z;
+      box(leg,-side*.37,1,0,.92,.18,.21,steel);
+      box(leg,0,1.09,0,.22,.77,.24,blue);
+      const piston=box(leg,0,.65,0,.13,.75,.14,steel);
+      const pad=box(leg,0,.35,0,.55,.106,.53,black);
+      legs.push({leg,side,piston,pad});
+    }
+  }
+  for(let i=-5;i<=5;i++)box(body,i*.207,.696,3.55,.177,.108,.066,i%2?0xffc238:0xd03c26,true);
+  const yaw=new T.Group(),dish=new T.Group();
+  body.add(yaw);yaw.add(dish);
+  yaw.position.z=1.73;
+  box(body,0,1.65,1.73,1.44,.53,1.23,blue);
+  box(yaw,0,-.5,0,.37,1.17,.4,steel);
+  // Lathe the parabolic reflector about its focal axis.
+  const profile=Array.from({length:15},(_,i)=>{
+    const r=1.41*i/14;return new T.Vector2(r,.21*r*r);
+  });
+  const bowl=new T.Mesh(new T.LatheGeometry(profile,40),new T.MeshStandardMaterial({
+    color:0xfafaff,roughness:.52,side:T.DoubleSide
+  }));
+  dish.add(bowl);
+  const rim=new T.Mesh(new T.TorusGeometry(1.41,.044,6,48),new T.MeshStandardMaterial({color:blue}));
+  rim.rotation.x=Math.PI/2;rim.position.y=.42;dish.add(rim);
+  for(let i=0;i<8;i++){
+    const rib=new T.Group();rib.rotation.y=i*Math.PI/4;dish.add(rib);
+    box(rib,.66,.134,0,1.37,.051,.05,steel).rotation.z=.285;
+    if(i%2===0)box(rib,.63,.78,0,1.49,.035,.038,black).rotation.z=-.55;
+  }
+  box(dish,0,1.18,0,.25,.25,.25,blue);
+  box(dish,0,-.1,0,.52,.26,.52,blue);
+  return {body,adjust(ram,time){
+    const out=Math.min(1,ram*4),level=Math.max(0,Math.min(1,ram*4-1));
+    const tilt=Math.max(0,ram*2-1);
+    for(const {leg,side,piston,pad} of legs){
+      leg.position.x=side*(1.21+.66*out);
+      piston.position.y=.79-.34*level;pad.position.y=.41-.35*level;
+    }
+    yaw.position.y=2.08+.84*level;
+    dish.rotation.x=1.506*tilt;
+    if(ram>.99)yaw.rotation.y=-time*Math.PI/3;
+    else if(ram===0)yaw.rotation.y=0;
+  }};
+}
+
 export function vehicle(scene){
   const model=buildTruck(scene),{car,wheels}=model;
   const stock=car.children.filter(part=>!wheels.includes(part)&&part.position.y>.54);
+  for(const wheel of wheels.filter(w=>w.position.z>0)){
+    const extra=wheel.clone();extra.position.z=2.32;extra.visible=false;
+    extra.userData.extra=true;wheels.push(extra);car.add(extra);
+  }
   const paint=car.children.filter(m=>m.material?.color?.getHex()===fleet[0].color);
   const variants=new Map();
   const rack=new T.Group();car.add(rack);
@@ -134,24 +304,28 @@ export function vehicle(scene){
   box(rack,0,2.16,1.54,1.84,.13,.14,black);
   box(rack,0,1.62,1.6,1.43,.35,.65,0x22446e);
   let current=-1;
-  model.select=(id,ram=0)=>{
+  model.select=(id,ram=0,time=0)=>{
     const v=fleet[id]||fleet[0];
     if(id!==current){
       if(variants.has(current))variants.get(current).body.visible=false;
-      for(const part of stock)part.visible=!v.hydraulics;
+      for(const part of stock)part.visible=!v.hydraulics&&!v.tiv;
       rack.visible=!!v.trail;
+      model.dow=!!v.dow;
+      const tandem=v.dow||id===8;
       for(const wheel of wheels){
+        if(wheel.userData.extra)wheel.visible=tandem;
+        else wheel.position.z=wheel.position.z<0?(tandem?-2:-1.62):(tandem?1.08:1.61);
         wheel.scale.setScalar(v.trail?1.21:1);
         wheel.position.y=v.trail?.61:.51;
       }
       for(const panel of paint)panel.material.color.setHex(v.color);
-      if(v.hydraulics&&!variants.has(id)){
-        const kit=interceptor(id);car.add(kit.body);variants.set(id,kit);
+      if((v.hydraulics||v.tiv)&&!variants.has(id)){
+        const kit=v.dow?dopplerTruck():v.tiv?tiv(id):interceptor(id);car.add(kit.body);variants.set(id,kit);
       }
-      if(v.hydraulics)variants.get(id).body.visible=true;
+      if(variants.has(id))variants.get(id).body.visible=true;
       current=id;
     }
-    if(v.hydraulics)variants.get(id).adjust(ram);
+    if(variants.has(id))variants.get(id).adjust(ram,time);
   };
   return model;
 }

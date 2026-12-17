@@ -1,6 +1,8 @@
 import * as T from './lib/three.module.min.js';
 import {vehicle} from './vehicles.js';
 import {placeTruck} from './county.js';
+import {roomCoordinates} from './room-coordinates.js';
+import {heightAt} from './elevation.js';
 export const preview=!!window.ASS_CONFIG.preview;
 export function token(){
   try{return localStorage.getItem('ass_api_token')||'';}catch{return '';}
@@ -34,7 +36,7 @@ function makePeer(scene){
     const readings=p?.probes||(p?.probe?[p.probe]:[]);
     pods.forEach((pod,i)=>{
       const q=readings[i];pod.visible=!!q;
-      if(q)pod.position.set(q.x,.72,q.z);
+      if(q)pod.position.set(q.x,heightAt(q.x,q.z)+.72,q.z);
     });
     if(!p){truck.visible=model.shadow.visible=label.visible=false;return;}
     const changed=previous!==p.slot+p.name;
@@ -68,13 +70,14 @@ function makePeer(scene){
   }};
 }
 export function crew(scene,sample,onLost){
-  let lease,slot,mapEdge=preview?3390:2140,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
+  let lease,slot,coords,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
   const peers=[];
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
-    mapEdge=msg.mapEdge||2140;slot=msg.slot;fleetSize=msg.fleetSize||3;
+    coords=roomCoordinates(msg.mapEdge,msg.maxAltitude);slot=msg.slot;fleetSize=msg.fleetSize||3;
     const received=performance.now();
-    players=msg.players.map(p=>{
+    players=msg.players.map(raw=>{
+      const p=coords.decode(raw);
       if(p.vx!==undefined)return {...p,received};
       // Estimate lateral motion on older hosts so an airborne truck
       // doesn't change course every time its nose rotates.
@@ -99,7 +102,7 @@ export function crew(scene,sample,onLost){
     if(version!==revision)return;
     const start=performance.now();
     try{
-      const state=sample();
+      const state=coords.encode(sample());
       if(state.truck>=fleetSize){state.truck=0;state.ram=0;}
       const result=await send('sync',{lease,...state});
       if(version!==revision)return;
@@ -126,7 +129,7 @@ export function crew(scene,sample,onLost){
       return players.find(p=>p.slot===slot);
     },
     now:()=> (performance.now()+serverOffset)/1000,
-    leave,get mapEdge(){return mapEdge;},get slot(){return slot;},get players(){return players;},
+    leave,get slot(){return slot;},get players(){return players;},
     draw(dt,camera){
       const others=players.filter(p=>p.slot!==slot).sort((a,b)=>a.slot-b.slot);
       while(peers.length<others.length)peers.push(makePeer(scene));

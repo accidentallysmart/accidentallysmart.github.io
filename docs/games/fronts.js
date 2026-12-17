@@ -188,6 +188,25 @@ export function precipitation(band,x,z){
   return band.intensity*smooth(1-Math.hypot(dx,dz))*(.91+.09*Math.sin(dx*15+dz*7));
 }
 
+// Shared by the HUD and the projected sky. Small fair-weather windows
+// travel through the region, while each storm carries its own cloud shield.
+export function cloudCover(x,z,time,cells,bands){
+  const a=x*.00112-time*.0043,b=z*.00136+time*.0024;
+  const breaks=smooth((Math.cos(time*.0067+x*.00042-z*.0007)-.61)/.39);
+  let cover=.51+.17*Math.cos(a)+.13*Math.sin(b)+.11*Math.cos(a*.65-b*.88)-.37*breaks;
+  for(const c of cells){
+    const dx=(x-c.x)*(c.sign||1),dz=z-c.z;
+    const r=(dx-210)**2/2560000+(dz+145)**2/1440000;
+    const canopy=smooth(1-r)*Math.min(1,c.life*1.65);
+    cover=Math.max(cover,canopy);
+  }
+  for(const band of bands){
+    const d=((x-band.x)/band.rx)**2+((z-band.z)/band.rz)**2;
+    cover=Math.max(cover,smooth(1-d*.53)*Math.min(1,band.intensity*2.1));
+  }
+  return clamp(cover);
+}
+
 export function localWeather(player,cells,towns=[],time=cells[0]?.time??0,bands=rainBands(time)){
   const {night,sun}=daylight(time);
   let rain=0,hail=0,alarm=0,town='',pressure=1015;
@@ -229,10 +248,12 @@ export function localWeather(player,cells,towns=[],time=cells[0]?.time??0,bands=
   const saturation=t=>17.62*t/(243.12+t);
   const humidity=Math.round(100*Math.exp(saturation(dew)-saturation(air)));
   const fog=smooth((humidity-78)/18)*(.2+.8*night)*(1-rain);
+  const cover=cloudCover(player.x,player.z,time,cells,bands);
   const sky=kind==='hail'?'Hail '+hail+' mm':downburst>.28?'Downburst':
     kind==='snow'?(rain>.44?'Heavy snow':'Snow'):kind==='sleet'?'Sleet':kind==='freezing rain'?'Freezing rain':
     rain>.73?'Downpour':thunder?'Thunderstorm':rain>.44?'Heavy rain':rain>.16?'Rain':rain>.035?'Drizzle':
-    fog>.33?(air<=0?'Freezing fog':'Fog'):outflow>22?'Gust front':inflow>12?'Inflow':night>.7?'Cloudy':'Broken clouds';
-  return {rain,hail,ice,kind,alarm,town,pressure:Math.round(pressure),bands,humidity,fog,sky,dew:Math.round(dew*1.8+32),
+    fog>.33?(air<=0?'Freezing fog':'Fog'):outflow>22?'Gust front':inflow>12?'Inflow':
+    cover<.17?'Clear skies':cover<.38?'Scattered clouds':cover<.72?'Broken clouds':'Overcast';
+  return {rain,hail,ice,kind,alarm,town,cover,pressure:Math.round(pressure),bands,humidity,fog,sky,dew:Math.round(dew*1.8+32),
     temp:Math.round(air*1.8+32),inflow:Math.round(inflow),outflow:Math.round(outflow),flow:{x:flowX,z:flowZ}};
 }

@@ -4,10 +4,14 @@ import {powerFlashes} from './lightning.js';
 import {warned} from './fronts.js';
 import {towns,buildTowns,planting,inTown,localRoad} from './towns.js';
 import {water,creek,creekWidth} from './region.js';
+import {heightAt,grade} from './elevation.js';
+import {pasture,highways,meadow} from './landscape.js';
+import {ranges} from './ranges.js';
+import {workSites} from './recovery.js';
 const tau = Math.PI * 2;
 const road = n => Math.abs(n - Math.round(n / 440) * 440);
 export const paved = (x,z) => Math.min(road(x),road(z)) < 6 || localRoad(x,z);
-export function county(scene) {
+export function county(scene,backdrop,deck) {
   let seed=3764;
   const random=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
   const cube=new T.BoxGeometry(), cone=new T.ConeGeometry(1,1,9), sphere=new T.IcosahedronGeometry(1,1), tube=new T.CylinderGeometry(1,1,1,12);
@@ -25,6 +29,10 @@ export function county(scene) {
   // Index only nearby obstacles for the higher-frequency vehicle simulation.
   const tileId=(i,j)=>i*256+j;
   function solid(o){
+    if(o.structure){
+      o.structure.w=Math.max(o.structure.w||0,Math.abs(o.x-o.structure.x)+o.w);
+      o.structure.d=Math.max(o.structure.d||0,Math.abs(o.z-o.structure.z)+o.d);
+    }
     for(let i=Math.floor((o.x-o.w)/48);i<=Math.floor((o.x+o.w)/48);i++)
       for(let j=Math.floor((o.z-o.d)/48);j<=Math.floor((o.z+o.d)/48);j++){
         const key=tileId(i,j);
@@ -33,14 +41,13 @@ export function county(scene) {
       }
   }
   function blocked(x,z,height){
-    if(height<.1&&road(x)>6&&water(x,z))return {x,z,h:.1};
     const nearby=solids.get(tileId(Math.floor(x/48),Math.floor(z/48)));
     return nearby?.find(o=>height<o.h&&Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d&&
-      !o.structure?.down);
+      (!o.structure?.down||(o.structure.kind==='wall'&&o.structure.repair?.stage>=3)));
   }
   let structure;
   const dirty=new Set();
-  const damage=damageField((object,down)=>{
+  const damage=damageField((object,down,stage=0)=>{
     let i=0;
     for(const [batch,index,rest] of object.parts){
       const mesh=batch.mesh;
@@ -48,12 +55,13 @@ export function county(scene) {
         // Leave rubble where the building stood, removing trim and glazing.
         rest.decompose(dummy.position,dummy.quaternion,dummy.scale);
         const a=object.id*137+(++i)*41;
-        if(i>19||batch.material!==lit)dummy.scale.setScalar(0);
+        if(i>[19,9,3,1,0][stage]||batch.material!==lit)dummy.scale.setScalar(0);
         else {
           const wall=object.kind==='wall',roof=object.kind==='roof';
           const spread=wall?8:roof?6:2;
           const beam=wall&&i%3===1;
           dummy.position.set(object.x+Math.sin(a)*spread,beam?1.1:.22+(i%6)*.13,object.z+Math.cos(a*3)*spread);
+          dummy.position.y+=heightAt(dummy.position.x,dummy.position.z);
           if(beam)dummy.scale.set(.35,2.9,.52);
           else if(wall||roof)dummy.scale.set(2+i%6,.27,1.15+i%4);
           else if(object.kind==='tree')dummy.scale.set(1,.38,object.height*.63);
@@ -64,15 +72,17 @@ export function county(scene) {
       }else mesh.setMatrixAt(index,rest);
       dirty.add(mesh);
     }
-  });
+  },towns);
+  const sites=workSites(scene,damage);
   const begin=(...args)=>structure=damage.expose(...args);
   const end=()=>{structure=null;};
   const fragments=new T.InstancedMesh(cube,lit,400);
   fragments.count=0;fragments.frustumCulled=false;scene.add(fragments);
   const tint=new T.Color(),pos=new T.Vector3();
   const showFaults=powerFlashes(scene);
-  function weathering(time){
-    if(time===null)damage.reset();else damage.update(time);
+  function weathering(time,camera,player,others,covered){
+    if(camera)sites.watch(camera,player,others,covered);
+    if(time===null)damage.reset();else damage.update(time,camera?sites.watching:null);
     for(const mesh of dirty)mesh.instanceMatrix.needsUpdate=true;
     dirty.clear();
     let n=0;
@@ -80,20 +90,27 @@ export function county(scene) {
       if(!fragmentAt(b,time,pos))continue;
       const spin=b.seed+(time-b.time)*3.9;
       dummy.position.copy(pos);dummy.rotation.set(spin,spin*.76,spin*1.43);
+      dummy.position.y+=heightAt(pos.x,pos.z);
       dummy.scale.set(b.length,b.thickness,b.width);dummy.updateMatrix();
       fragments.setMatrixAt(n,dummy.matrix);fragments.setColorAt(n++,tint.setHex(b.color));
     }
     fragments.count=n;fragments.instanceMatrix.needsUpdate=true;
     if(n)fragments.instanceColor.needsUpdate=true;
   }
-  function shape(geo,x,y,z,w,h,d,c,rz=0,ry=0,material=lit) {
-    const center=towns.find(t=>Math.abs(t.x-x)<207&&Math.abs(t.z-z)<207);
+  let foundation;
+  function level(x,z,build){
+    foundation=heightAt(x,z);
+    build();
+    foundation=undefined;
+  }
+  function shape(geo,x,y,z,w,h,d,c,rz=0,ry=0,material=lit,rx=0) {
+    const center=Math.max(w,d)>300?null:towns.find(t=>Math.abs(t.x-x)<207&&Math.abs(t.z-z)<207);
     const detail=center&&Math.max(w,h,d)<5;
     const tile=w>300||d>300?'long':center?center.name+(detail?'-detail':''):Math.floor(x/1100)+':'+Math.floor(z/1100);
     const key=geo.id+'-'+material.id+'-'+tile;
     if(!batches.has(key))batches.set(key,{geo,material,items:[],detail,center});
-    dummy.position.set(x,y,z);
-    dummy.rotation.set(0,ry,rz);
+    dummy.position.set(x,y+(foundation??heightAt(x,z)),z);
+    dummy.rotation.set(rx,ry,rz);
     dummy.scale.set(w,h,d);
     dummy.updateMatrix();
     const batch=batches.get(key), rest=dummy.matrix.clone();
@@ -128,7 +145,8 @@ export function county(scene) {
   const terrain=new T.MeshPhongMaterial({map,bumpMap:detail,bumpScale:.045,specular:0x161710,shininess:5});
   terrain.onBeforeCompile=shader=>{
     shader.uniforms.frost=frost;
-    shader.fragmentShader='uniform float frost;\n'+shader.fragmentShader;
+    shader.uniforms.deck={value:deck};
+    shader.fragmentShader='uniform float frost; uniform sampler2D deck;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 straw=texture2D(bumpMap,vBumpMapUv).rgb;
@@ -137,14 +155,14 @@ export function county(scene) {
       float tracks=sin(lane*6.28+straw.r*.3)*.075*(1.-smoothstep(.08,.45,fwidth(lane)));
       float bands=sin(lane*1.57)*.065*(1.-smoothstep(.3,1.6,fwidth(lane)));
       diffuseColor.rgb*=.39+straw*.91+tracks+bands;
+      vec2 ground=(vMapUv/9.-.5)*vec2(7920.,-7920.);
+      float cover=texture2D(deck,.5+ground/12400.).r;
+      diffuseColor.rgb*=mix(1.19,.74,smoothstep(.23,.94,cover));
       float powder=smoothstep(.25,.94,straw.r+.5*frost+tracks);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.79,.87),powder*frost);
     `);
   };
-  // Keep triangles short. County-wide triangles crossing the camera's
-  // near plane can incorrectly cover the asphalt on mobile GPUs.
-  const ground=new T.Mesh(new T.PlaneGeometry(7920,7920,90,90),terrain);
-  ground.rotation.x=-Math.PI/2;scene.add(ground);
+  pasture(scene,terrain);
   const asphalt=document.createElement('canvas');asphalt.width=512;asphalt.height=512;
   const paint=asphalt.getContext('2d');
   paint.fillStyle='#43474a';paint.fillRect(0,0,512,512);
@@ -176,46 +194,24 @@ export function county(scene) {
     wc.ellipse(x,y,random()*50,random()*24,.13,0,tau);wc.fill();
   }
   const slick=new T.CanvasTexture(wet);slick.wrapT=T.RepeatWrapping;slick.repeat.y=40;
-  const street=new T.InstancedMesh(new T.PlaneGeometry(11.7,428,1,6),new T.MeshPhongMaterial({map:roadMap,specularMap:slick,specular:0xa4b8d0,shininess:9}),544);
-  let lane=0;
-  for(let dir=0;dir<2;dir++){
-    for(let i=-8;i<=8;i++){
-      const pos=i*440;
-      function strip(offset,y,start,width,length,color) {
-        const x=pos+offset;
-        if(dir) box(start,y,x,length,.012,width,color);
-        else box(x,y,start,width,.012,length,color);
+  const street=highways(scene,new T.MeshPhongMaterial({map:roadMap,specularMap:slick,specular:0xa4b8d0,shininess:9}));
+  for(let i=-7;i<=7;i++){
+    const x=i*440-9;
+    for(let z=-3366;z<=3366;z+=44){
+      if(inTown(x+9,z,195))continue;
+      const pole=begin(x,z,'utility',9.4,0x463f35,112);
+      box(x,4.7,z,.24,9.4,.24,0x463f35);
+      solid({x,z,w:1.25,d:1.25,h:9.4,structure:pole});
+      box(x,8.65,z,3,.14,.16,0x463f35);
+      if(z<3366&&!inTown(x+9,z+44,195)){
+        const a=heightAt(x,z),b=heightAt(x,z+44);
+        const y=8.85+(a+b)*.5-heightAt(x,z+22);
+        for(const dx of [-1.25,1.25])box(x+dx,y,z+22,.041,.041,Math.hypot(44,b-a),0x292b2a,0,0,lit,Math.atan2(a-b,44));
       }
-      for(let j=-8;j<8;j++){
-        const mid=j*440+220;
-        for(const dz of [-165,-55,55,165]){
-          strip(0,.01+dir*.006,mid+dz,15,110,0x8e846b);
-        }
-        // Fill the gap between the textured streets at each junction.
-        strip(0,.07+dir*.006,mid-220,11.9,12.2,0x43474a);
-        dummy.position.set(dir?mid:pos,.11,dir?pos:mid);
-        dummy.scale.setScalar(1);dummy.rotation.set(-Math.PI/2,0,dir*Math.PI/2);
-        dummy.updateMatrix();street.setMatrixAt(lane++,dummy.matrix);
-        // Physical paint strips stay legible even on low texture settings.
-        for(const edge of [-1,1]){
-          strip(edge*.15,.122,mid,.091,411,0xefbc52);
-          strip(edge*5.38,.121,mid,.12,410,0xe2dcca);
-        }
-        if(!dir) for(let k=-198;k<=198;k+=44){
-          const z=mid+k;
-          if(inTown(pos,z,195))continue;
-          const pole=begin(pos-9,z,'utility',9.4,0x463f35,112);
-          box(pos-9,4.7,z,.24,9.4,.24,0x463f35);
-          solid({x:pos-9,z,w:1.25,d:1.25,h:9.4,structure:pole});
-          box(pos-9,8.65,z,3,.14,.16,0x463f35);
-          for(const dx of [-1.25,1.25])box(pos-9+dx,8.85,z+22,.041,.041,44,0x292b2a);
-          end();
-        }
-      }
+      end();
     }
   }
-  street.frustumCulled=false;scene.add(street);
-  // Ditches and reflector posts give a better sense of speed along the highway.
+  // Keep verge posts clear of intersections and the shoulder.
   for(let n=-7;n<=7;n++)for(let i=-307;i<308;i++){
     const z=i*11+7;
     if(road(z)<12||inTown(n*440,z,195))continue;
@@ -225,7 +221,6 @@ export function county(scene) {
         box(x,.58,z,.12,1.16,.12,0xcec7ad);
         box(x,1.01,z,.138,.17,.15,0xffca68,0,0,lamps);
       }
-      shape(cone,x+side*(.65+random()),.22,z,.57,.39+random()*.54,2.8,0x747446);
     }
   }
   // Soft contact shadows and pools of reflected light share one plane per
@@ -238,10 +233,13 @@ export function county(scene) {
   const shade=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.61,depthWrite:false});
   const light=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.18,depthWrite:false,blending:T.AdditiveBlending});
   const pool=new T.PlaneGeometry().rotateX(-Math.PI*.5);
-  const shadow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0x0b1217,0,0,shade);
-  const glow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0xffc377,0,0,light);
+  const shadow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0x0b1217,grade(x,z,Math.PI/2,w*.4),0,shade,grade(x,z,0,d*.4));
+  const glow=(x,y,z,w,d)=>shape(pool,x,y,z,w,1,d,0xffc377,grade(x,z,Math.PI/2,w*.4),0,light,grade(x,z,0,d*.4));
   const beacons=[];
-  const lighting=(night,cells,time,wx)=>{
+  const lighting=(night,cells,time,wx,day,flash,viewer)=>{
+    lightRidges(day,flash);
+    sway(viewer,time);
+    current.value=time;
     // Ease the patchy frost in and out at the edges of a snow shower.
     frost.value=wx.kind==='snow'?Math.min(1,(35-wx.temp)/6)*Math.min(1,wx.rain*2.1):0;
     street.material.shininess=9+32*wx.rain;
@@ -251,20 +249,37 @@ export function county(scene) {
       beacon.visible=warned(town,cells)&&time%1<.56;
     }
   };
-  const tools={box,shape,begin,end,lamps,lit,solid,random,tube,cone,shadow,glow};
+  const tools={box,shape,begin,end,lamps,lit,solid,random,tube,cone,shadow,glow,level};
   const plant=planting(tools);
   const cityLights=buildTowns(tools,plant,farms);
   // Shoal Creek crosses the north-south roads beneath low guardrails.
-  const river=new T.BufferGeometry(),banks=[],faces=[];
+  const river=new T.BufferGeometry(),banks=[],faces=[],uv=[];
   for(let i=0;i<=880;i++){
     const x=i*8-3520,z=creek(x),w=creekWidth(x);
     banks.push(x,.054,z-w,x,.054,z+w);
+    uv.push(x,0,x,1);
     const n=i*2;
     if(i)faces.push(n-2,n-1,n,n,n-1,n+1);
   }
   river.setAttribute('position',new T.Float32BufferAttribute(banks,3));
+  river.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   river.setIndex(faces);river.computeVertexNormals();
-  scene.add(new T.Mesh(river,new T.MeshPhongMaterial({color:0x285676,specular:0x9ac4ff,shininess:28})));
+  const current={value:0};
+  const shallows=new T.MeshPhongMaterial({color:0x285676,specular:0x9ac4ff,shininess:28,bumpMap:detail,bumpScale:.035});
+  shallows.onBeforeCompile=shader=>{
+    shader.uniforms.current=current;
+    shader.fragmentShader='uniform float current;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      vec2 flow=vec2(vUv.x-current*.92,vUv.y*34.);
+      float chop=texture2D(bumpMap,flow*vec2(.034,.28)).r;
+      float bank=smoothstep(.33,.51,abs(vUv.y-.5)+chop*.05);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.218,.181),bank)*(.65+chop*.64);
+    `).replace('#include <normal_fragment_maps>',`
+      vec2 ripple=texture2D(bumpMap,flow*.028).rg-.55;
+      normal=normalize(normal+.12*ripple.x*vec3(.34,1.,.3));
+    `);
+  };
+  shallows.defines={USE_UV:''};
+  scene.add(new T.Mesh(river,shallows));
   for(let i=-7;i<=7;i++){
     const x=i*440,z=creek(x),w=creekWidth(x)+10;
     for(const side of [-1,1]){
@@ -317,7 +332,7 @@ export function county(scene) {
     }
     shape(tube,x,12.03,z,.86,.17,.86,0xe6a52c);
     const beacon=new T.Mesh(sphere,warningLight);
-    beacon.scale.setScalar(.23);beacon.position.set(x,12.28,z);scene.add(beacon);
+    beacon.scale.setScalar(.23);beacon.position.set(x,12.28+heightAt(x,z),z);scene.add(beacon);
     beacons.push({town,beacon});
     solid({x,z,w:1.23,d:1.23,h:11.9});
   }
@@ -333,20 +348,17 @@ export function county(scene) {
     if(inTown(x,z,210))continue;
     shape(tube,x,34,z,1.65,68,1.65,0xdce3db);box(x,68,z,4,4,9,0xdce3db);
     solid({x,z,w:3,d:3,h:70});
-    const hub=new T.Group();hub.position.set(x,68,z+5);hub.rotation.z=n;
+    const hub=new T.Group();hub.position.set(x,68+heightAt(x,z),z+5);hub.rotation.z=n;
     for(let k=0;k<3;k++){
       const blade=new T.Mesh(cube,new T.MeshLambertMaterial({color:0xe4ded2}));
       blade.scale.set(1.85,31,.6);blade.rotation.z=k*tau/3;blade.translateY(16);hub.add(blade);
     }
     turbines.push(hub);scene.add(hub);
   }
-  // Keep the distant ridges outside the square county, including the corners.
-  for(let n=0;n<100;n++){
-    const a=n*tau/100,x=Math.cos(a),z=Math.sin(a);
-    const reach=4120/Math.max(Math.abs(x),Math.abs(z));
-    shape(sphere,x*reach,-40,z*reach,440,46+random()*60,450,0x516073);
-  }
+  const lightRidges=ranges(scene,backdrop);
+  const sway=meadow(scene,farms);
   function visibleFrom(x,z,time){
+    sites.draw(x,z);
     showFaults(damage.faults,x,z,time);
     for(const batch of batches.values()){
       const center=batch.center||batch.mesh.boundingSphere.center;
@@ -497,8 +509,12 @@ export function placeTruck(car,shadow,p){
   const pitch=p.pitch||0,roll=p.roll||0;
   const clearance=Math.abs(Math.sin(pitch))*2.5+Math.abs(Math.cos(pitch))*
     (Math.abs(Math.sin(roll))*1.08+Math.abs(Math.cos(roll))*1.12);
-  car.rotation.set(pitch,-p.yaw,roll,'YXZ');
-  const ground=paved(p.x,p.z)?.107:0;
+  const slope=Math.atan(grade(p.x,p.z,p.yaw,2.1));
+  const bank=Math.atan(grade(p.x,p.z,p.yaw+Math.PI/2,1.5));
+  const contact=Math.max(0,1-p.altitude*.5);
+  car.rotation.set(pitch+slope*contact,-p.yaw,roll+bank*contact,'YXZ');
+  const deck=paved(p.x,p.z)?.107:0;
+  const ground=heightAt(p.x,p.z)+deck;
   car.position.set(p.x,ground+Math.max(1.12+p.altitude,clearance-.1),p.z);
   car.translateY(-1.12);
   // Move the suspension relative to the body so grounded wheels stay
@@ -507,14 +523,16 @@ export function placeTruck(car,shadow,p){
   if(car.userData.wheels){
     car.updateMatrix();
     for(const wheel of car.userData.wheels){
-      const rest=wheel.userData.rest;
+      const rest=wheel.userData.rest,{x,z}=wheel.position;
+      const tireY=heightAt(m[12]+x*m[0]+z*m[8],m[14]+x*m[2]+z*m[10])+deck;
       wheel.position.y=p.altitude||Math.abs(roll)>.15||Math.abs(pitch)>.12?rest:
-        (ground+rest-m[13]-wheel.position.x*m[1]-wheel.position.z*m[9])/m[5];
+        (tireY+rest-m[13]-x*m[1]-z*m[9])/m[5];
     }
   }
   if(shadow){
-    shadow.position.set(p.x,.126,p.z);
-    shadow.rotation.set(-Math.PI/2,-p.yaw,0,'YXZ');
+    shadow.position.set(p.x,ground+(!deck&&water(p.x,p.z)?.07:.031),p.z);
+    shadow.rotation.set(slope,-p.yaw,bank,'YXZ');
+    shadow.rotateX(-Math.PI/2);
     shadow.scale.setScalar(1+p.altitude*.032);
     shadow.material.opacity=.78/(1+p.altitude*.31);
   }

@@ -1,6 +1,8 @@
 import * as T from './lib/three.module.min.js';
+import {heightAt} from './elevation.js';
 import {lightning} from './lightning.js';
-import {coreRadius} from './dynamics.js';
+import {coreRadius,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
+import {cloudCover} from './fronts.js';
 // Smooth noise at multiple frequencies gives the clouds and inflow the same texture.
 const noise = `
 uniform sampler2D grains;
@@ -16,41 +18,77 @@ float field(vec2 p){
   return .47*n(p)+.28*n(p*2.3+29.)+.15*n(p*5.7)+.07*n(p*12.3)+.03*n(p*24.);
 }
 `;
-export function atmosphere(scene){
+export function atmosphere(scene,backdrop){
   let seed=5027;
   const pixels=Uint8Array.from({length:65536},()=>((seed=Math.imul(seed,1664525)+1013904223)>>>24));
   const grains=new T.DataTexture(pixels,256,256,T.RedFormat);
   grains.minFilter=grains.magFilter=T.LinearFilter;
   grains.wrapS=grains.wrapT=T.RepeatWrapping;grains.needsUpdate=true;
-  const uniforms={strike:{value:new T.Vector3()},sunDir:{value:new T.Vector3()},dusk:{value:0},grains:{value:grains},clock:{value:0},flash:{value:0},center:{value:new T.Vector3()},night:{value:0},immersion:{value:0}};
+  const uniforms={strike:{value:new T.Vector3()},sunDir:{value:new T.Vector3()},dusk:{value:0},grains:{value:grains},clock:{value:0},flash:{value:0},night:{value:0},immersion:{value:0}};
   uniforms.sheet={value:new T.Vector3()};
   uniforms.pulse={value:0};
+  // Project rays onto a fixed weather map, avoiding a full eight-cell
+  // search for every screen pixel. The texture extends past the cliffs.
+  const size=80,fieldData=new Uint8Array(size*size);
+  const deck=new T.DataTexture(fieldData,size,size,T.RedFormat);
+  deck.magFilter=deck.minFilter=T.LinearFilter;
+  uniforms.deck={value:deck};
+  uniforms.here={value:.55};
+  let lastDeck;
   const sky=new T.Mesh(new T.SphereGeometry(4150,36,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 ray;
       void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:noise+`
     varying vec3 ray;
-    uniform vec3 center,sunDir,strike,sheet;
-    uniform float dusk,pulse;
+    uniform vec3 sunDir,strike,sheet;
+    uniform float dusk,pulse,here;
+    uniform sampler2D deck;
     void main(){
       vec3 r=normalize(ray);
-      vec2 point=r.xz/(max(r.y,0.)+.085);
-      vec2 p=point*1.62+cameraPosition.xz*.003;
+      vec2 point=r.xz/(max(r.y,0.)+.093);
+      vec2 projected=cameraPosition.xz+point*max(100.,635.-cameraPosition.y);
+      vec2 p=projected*.0028;
       float a=field(p+vec2(.03,.07)*clock);
       float b=field(p*1.85+a*2.6-vec2(.09,.03)*clock);
-      float shadow=smoothstep(.23,.87,a*.75+b*.5);
+      float cover=texture2D(deck,.5+projected/12400.).r;
+      float highCover=texture2D(deck,.5+(projected+point*340.)/12400.).r;
+      // A lower shelf and a taller, sheared cloud bank keep a distant
+      // storm connected to its funnel from either side of the region.
+      vec2 shelf=cameraPosition.xz+point*max(75.,440.-cameraPosition.y);
+      float lower=texture2D(deck,.5+shelf/12400.).r;
+      float tower=texture2D(deck,.5+(projected+point*655.)/12400.).r;
+      float anvil=max(highCover*.95,tower*.87);
+      cover=max(cover,smoothstep(.49,.97,lower)*.95);
+      // Keep a blue window over clear towns, without erasing distant
+      // towers. Under a thunderstorm the local deck extends to the horizon.
+      float overhead=smoothstep(.08,.58,r.y);
+      float gap=1.-smoothstep(.14,.31,here);
+      cover*=1.-gap*overhead*.96;
+      cover=max(cover,here*smoothstep(.63,.97,here)*smoothstep(.01,.28,r.y));
+      anvil*=1.-gap*overhead;
+      float body=.66*a+.34*b;
+      float opacity=smoothstep(.68,.85,body+cover*.58)*(1.-gap*overhead);
+      float shadow=smoothstep(.27,.91,body+.23*cover);
       float alignSun=dot(r,sunDir);
       float glow=pow(max(0.,alignSun),7.);
       float rim=pow(1.-min(1.,abs(r.y)),6.);
-      vec3 horizon=mix(vec3(.66,.72,.7),vec3(1.,.765,.46),glow);
-      vec3 clouds=mix(vec3(.43,.56,.58),vec3(.065,.102,.145),shadow);
+      vec3 horizon=mix(vec3(.75,.836,.893),vec3(1.,.765,.46),glow);
+      vec3 azure=mix(horizon,vec3(.108,.37,.697),pow(max(r.y,0.),.51));
+      float veil=smoothstep(.43,.82,b+.19*highCover)*highCover*(1.-gap*overhead);
+      azure=mix(azure,vec3(.83,.888,.94),veil*.68);
+      float rolls=field(r.xz*17.+r.y*14.+vec2(clock*.014,-clock*.031)+b*1.65);
+      float edge=smoothstep(.49,.79,anvil+.39*(rolls-.46));
+      vec3 towers=mix(vec3(.95,.956,.94),vec3(.23,.29,.36),smoothstep(.34,1.,rolls*.56+anvil*.61));
+      azure=mix(azure,towers,edge*smoothstep(.01,.16,r.y));
+      vec3 fair=mix(vec3(.99,.974,.92),vec3(.45,.552,.677),shadow);
+      vec3 thunder=mix(vec3(.49,.59,.62),vec3(.064,.097,.131),shadow);
+      vec3 clouds=mix(fair,thunder,smoothstep(.41,.98,cover));
       clouds+=glow*vec3(.77,.47,.23)*(1.-shadow);
-      float shelf=length(cameraPosition.xz+point*450.-center.xz);
-      clouds*=.55+.45*smoothstep(50.,1150.,shelf);
-      vec3 color=mix(horizon,clouds,smoothstep(-.005,.14+.15*(a-.4),r.y));
+      clouds+=vec3(.29,.245,.18)*(1.-opacity)*(.44+glow);
+      vec3 color=mix(azure,clouds,opacity*smoothstep(.008,.14+.15*(a-.4),r.y));
       color=mix(color,vec3(.59,.21,.25)+vec3(.56,.36,.12)*glow,dusk*rim*.72);
-      color+=vec3(1.,.77,.42)*smoothstep(.99915,.99968,alignSun)*(1.-shadow*.8);
+      color+=vec3(1.,.77,.42)*(smoothstep(.99915,.99968,alignSun)+.26*pow(max(0.,alignSun),74.))*(1.-shadow*opacity)*(1.-edge*.78);
       vec3 dark=vec3(.012,.022,.048)*(.31+1.09*(1.-shadow));
       dark+=vec3(.017,.031,.034)*rim*(.58+.32*sin(r.x*19.+r.z*8.));
       // Distant stars remain fixed while the broken cloud deck moves.
@@ -58,9 +96,9 @@ export function atmosphere(scene){
       float glint=n(floor(stars));
       dark+=vec3(.68,.78,1.)*smoothstep(.986,1.,glint)*
         (1.-smoothstep(.08,.52,length(fract(stars)-.5)))*
-        (1.-smoothstep(.05,.34,shadow))*smoothstep(.04,.24,r.y);
+        (1.-opacity)*(1.-edge)*smoothstep(.04,.24,r.y);
       float moon=max(0.,dot(-sunDir,r));
-      dark+=vec3(.54,.73,.95)*(.3*pow(moon,54.)+smoothstep(.9991,.99965,moon))*(1.-shadow*.78);
+      dark+=vec3(.54,.73,.95)*(.3*pow(moon,54.)+smoothstep(.9991,.99965,moon))*(1.-opacity*.96);
       color=mix(color,dark,night);
       color=mix(color,vec3(.125,.135,.145)*(.9-.6*night),immersion);
       float hit=max(0.,dot(r,normalize(strike-cameraPosition)));
@@ -73,7 +111,7 @@ export function atmosphere(scene){
       gl_FragColor=vec4(color,1.);
     }`
   }));
-  sky.renderOrder=-20;scene.add(sky);
+  sky.renderOrder=-20;backdrop.add(sky);
   const rainSheets=[];
   function cell(){
   const swirl=new T.Group();scene.add(swirl);
@@ -94,10 +132,11 @@ export function atmosphere(scene){
       float band=field(p*11.+vec2(d*8.,clock*.027));
       vec3 wall=mix(vec3(.054,.08,.113),vec3(.42,.5,.52),curl*band*1.35);
       wall*=1.-.95*night;
-      gl_FragColor=vec4(wall+.43*flash*(1.-night*.84),(1.-smoothstep(.33,1.,d+curl*.21))*density*.91);
+      float inCloud=smoothstep(195.,365.,cameraPosition.y);
+      gl_FragColor=vec4(wall+.43*flash*(1.-night*.84),(1.-smoothstep(.33,1.,d+curl*.21))*density*(.91-.73*inCloud));
     }`
   }));
-  base.position.y=382;base.rotation.x=-Math.PI/2;base.renderOrder=-3;swirl.add(base);
+  base.position.y=CLOUD_BASE;base.rotation.x=-Math.PI/2;base.renderOrder=-3;swirl.add(base);
   // Under the rain core a translucent, wind-sheared shaft descends from
   // the shelf cloud. Its position follows the radar precipitation field.
   const shaft=new T.Mesh(new T.CylinderGeometry(375,264,405,26,1,true),new T.ShaderMaterial({
@@ -191,7 +230,7 @@ export function atmosphere(scene){
       varying vec3 surface;
       void main(){
         float h=uv.y;
-        float y=mix(base,520.,h);
+        float y=mix(base,${UPDRAFT_TOP.toFixed(1)},h);
         // A single deforming wall. A warning or intensity change never
         // swaps geometry. Wind radius and visible ground radius agree.
         float lift=base/360.;
@@ -271,7 +310,7 @@ export function atmosphere(scene){
   return function updateStorm(s,t){
     swirl.visible=!!s;
     if(!s)return;
-    swirl.position.set(s.x,0,s.z);
+    swirl.position.set(s.x,heightAt(s.x,s.z),s.z);
     const radius=coreRadius(s);
     // Per-track time never wraps during a funnel's lifetime.
     t=s.age??t;
@@ -284,6 +323,7 @@ export function atmosphere(scene){
     satellites.forEach((m,i)=>{
       const sub=subs[i];m.visible=!!sub;
       if(sub){
+        m.position.y=heightAt(sub.x,sub.z)-swirl.position.y;
         const u=m.material.uniforms;
         u.foot.value.set(sub.x-s.x,sub.z-s.z);u.radius.value=sub.radius;u.strength.value=sub.opacity;
       }
@@ -366,11 +406,19 @@ export function atmosphere(scene){
   fragments.frustumCulled=false;
   scene.add(fragments);
 
-  return function updateWeather(s,camera,t,dt,thunder,cells,p){
+  function updateWeather(s,camera,t,dt,thunder,cells,p){
     uniforms.clock.value=t;
-    const nearest=cells.reduce((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z) <
-      Math.hypot(b.x-camera.position.x,b.z-camera.position.z)?a:b);
-    uniforms.center.value.set(nearest.x,0,nearest.z);
+    const overhead=Math.max(s.local.cover??.55,Math.min(1,s.local.rain*2.4));
+    uniforms.here.value+=(overhead-uniforms.here.value)*(dt?1-Math.exp(-dt*3):1);
+    const stamp=Math.floor(s.time*2);
+    if(lastDeck!==stamp){
+      lastDeck=stamp;
+      for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+        const x=((i+.5)/size-.5)*12400,z=((j+.5)/size-.5)*12400;
+        fieldData[j*size+i]=Math.round(255*cloudCover(x,z,s.time,cells,s.local.bands||[]));
+      }
+      deck.needsUpdate=true;
+    }
     const occupied=new Set();
     let immersion=0;
     for(const front of cells){
@@ -378,7 +426,8 @@ export function atmosphere(scene){
       occupied.add(front.slot);
       columns.get(front.slot)(front,t);
       const r=Math.hypot(front.x-p.x,front.z-p.z)/front.radius;
-      immersion=Math.max(immersion,front.dust*Math.min(1,Math.max(0,1.6-r)));
+      const airborne=Math.min(1,(p.altitude||0)/125);
+      immersion=Math.max(immersion,front.dust*(1-airborne*.86)*Math.min(1,Math.max(0,1.6-r)));
     }
     columns.forEach((fn,i)=>{if(!occupied.has(i))fn(null,t);});
     uniforms.immersion.value=s.immersion=immersion;
@@ -448,5 +497,7 @@ export function atmosphere(scene){
       chip.updateMatrix();hail.setMatrixAt(i,chip.matrix);
     }
     if(hail.visible)hail.instanceMatrix.needsUpdate=true;
-  };
+  }
+  updateWeather.deck=deck;
+  return updateWeather;
 }

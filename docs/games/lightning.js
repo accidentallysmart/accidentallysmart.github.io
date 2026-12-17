@@ -1,4 +1,5 @@
 import * as T from './lib/three.module.min.js';
+import {heightAt} from './elevation.js';
 
 // Electrical arcs are tied to fresh pole fractures. No thunder, and
 // only one nearby source needs a real light on the terrain.
@@ -25,7 +26,7 @@ export function powerFlashes(scene){
       const energy=Math.exp(-age*3.6)+.42*Math.exp(-Math.abs(age-.4)*7);
       flare.material.opacity=energy*(reduced?.16:1)/(1+dist/2800);
       flare.material.color.setHex(f.seed%2?0x8dffd3:0x86bcff);
-      flare.position.set(f.x,Math.max(1,f.y*(1-age)),f.z);
+      flare.position.set(f.x,heightAt(f.x,f.z)+Math.max(1,f.y*(1-age)),f.z);
       flare.scale.setScalar(44+dist*.26);
       if(!i&&dist<280){
         light.position.copy(flare.position);light.color.copy(flare.material.color);
@@ -134,7 +135,7 @@ export function lightning(scene,uniforms){
         const storm=targets[Math.floor(rand()*targets.length)];
         const end=new T.Vector3(storm.x+rand()*560-280,0,storm.z-430+rand()*460);
         const cloud=rand()<.33;
-        if(cloud)end.y=228+rand()*100;
+        end.y=cloud?228+rand()*100:heightAt(end.x,end.z);
         const start=end.clone();start.y=445;
         start.x+=(rand()-.5)*(cloud?1580:375);start.z+=(rand()-.5)*320;
         path(start,end,1,7,rand);

@@ -315,6 +315,16 @@ html.playing-wide{overflow:hidden}
 #game-room #cell-picks button{min-height:34px;font-size:14px;padding:4px 6px;white-space:nowrap}
 #survey,#probe-data{white-space:pre-line;font-size:.9em;margin:8px 0;padding:7px 10px;border-left:2px solid #9aecc7;background:#00141f77;color:#cbf8e6}
 #survey{border-color:#ffa671;color:#ffdbb0}
+#repairs{margin:0 0 12px;font:13px/1.4 system-ui;color:#c5dcd9}
+#repairs strong{font-size:16px;color:#fff}
+#crew-help{margin:3px 0 10px}
+#game-room #weather-map #crew-list button{display:grid;grid-template-columns:1fr auto;width:100%;padding:9px 11px;gap:2px 9px;margin-bottom:6px;text-align:left;background:#15363e;border-color:#86dbbb40;font:600 13px/1.35 system-ui}
+#game-room #weather-map #crew-list button[hidden]{display:none}
+#crew-list button:hover,#crew-list button:focus-visible{outline:2px solid #a6ffcf}
+#crew-list span{color:#a6ffcf;font-size:12px}
+#crew-list em{grid-column:1/-1;font:12px/1.4 system-ui;color:#c6dce2}
+#crew-list [data-alert=true] em{color:#ffbc98}
+#radar-scale.damage b:nth-child(4){color:#54efff}
 #storm #mission{letter-spacing:.02em}
 #storm #radar-scale{letter-spacing:0}
 @media(max-width:650px){

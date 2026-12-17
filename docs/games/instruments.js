@@ -25,7 +25,8 @@ export function radar(canvas,player,land,crew,select){
     $('radar-site').disabled=i>1;
     $('ruler-info').hidden=i===3||!measure;
     if(i===4)$('radar-scale').textContent='✚ Station   ·   ● Radar   ·   Dashed line: state border';
-    if(i===2)$('radar-scale').innerHTML='<b>■ ROOF</b><b>■ TREE</b><b>■ OTHER</b>';
+    $('repairs').hidden=i!==2;
+    if(i===2)$('radar-scale').innerHTML='<b>■ ROOF</b><b>■ TREE</b><b>■ OTHER</b><b>■ CREW</b>';
   }
   tabs.forEach((b,i)=>b.onclick=()=>pickMode(i));pickMode(0);
   // Cache quantized returns. The mobile close-up uses the truck's beam
@@ -79,6 +80,42 @@ export function radar(canvas,player,land,crew,select){
   function magnify(n,x=cx,z=cz){
     scale=Math.max(1,Math.min(6,n));
     cx=scale===1?0:clamp(x);cz=scale===1?0:clamp(z);
+  }
+  const crews=towns.map(town=>{
+    const b=document.createElement('button'),count=document.createElement('span'),note=document.createElement('em');
+    b.hidden=true;b.append(town.name,count,note);
+    b.onclick=()=>{
+      magnify(6,town.x,town.z);
+      if(atlas.getBoundingClientRect().bottom<0)atlas.scrollIntoView({block:'center'});
+    };
+    $('crew-list').append(b);
+    return {town,b,count,note};
+  });
+  let lastRepairRead=-1;
+  function repairList(time){
+    const now=Math.floor(time*2);
+    if(lastRepairRead===now)return;
+    lastRepairRead=now;
+    const work=new Map();
+    for(const job of land.damage.jobs.values()){
+      if(!job.building||!job.town)continue;
+      if(!work.has(job.town))work.set(job.town,[]);
+      work.get(job.town).push(job);
+    }
+    $('crew-help').textContent=work.size?'Select a town to zoom in. Crews work while you look away.':'No town buildings need repairs.';
+    for(const {town,b,count,note} of crews){
+      const sites=work.get(town.name);
+      b.hidden=!sites;
+      if(!sites)continue;
+      const ready=sites.filter(j=>j.active);
+      const seconds=Math.min(...sites.map(j=>Math.ceil(j.remaining)));
+      const alert=sites[0].zone.alert;
+      b.dataset.alert=String(alert);
+      count.textContent=sites.length+(sites.length===1?' site':' sites')+' ↗';
+      note.textContent=alert?'On hold · Tornado nearby':seconds>0?
+        'First crew in '+Math.floor(seconds/60)+'m '+seconds%60+'s':
+        ready.filter(j=>j.stage).length+' rebuilding · '+Math.round(sites.reduce((n,j)=>n+j.elapsed/j.duration,0)*100/sites.length)+'% of current work done';
+    }
   }
   $('radar-site').onchange=e=>{countySite=radars[Number(e.target.value)];};
   $('zoom-in').onclick=()=>magnify(scale*1.6,scale===1?player.x:cx,scale===1?player.z:cz);
@@ -228,7 +265,7 @@ export function radar(canvas,player,land,crew,select){
     }
     if(large&&mode<2)ring(X(countySite.x),Z(countySite.z),5,'#a0fffb',1.5);
     if(mode===2)for(const o of land.damage.wrecks.keys()){
-      ctx.fillStyle=o.kind==='tree'?'#bbeb99':o.kind==='roof'?'#ffb534':'#ff5145';
+      ctx.fillStyle=o.repair?.building&&o.repair.active&&o.repair.stage?'#54efff':o.kind==='tree'?'#bbeb99':o.kind==='roof'?'#ffb534':'#ff5145';
       ctx.fillRect(X(o.x)-1.6,Z(o.z)-1.6,3.2,3.2);
     }
     if(!zoom)for(const town of towns){
@@ -307,6 +344,7 @@ export function radar(canvas,player,land,crew,select){
     $('survey').hidden=layer!==2;
     $('survey').textContent=reports.length?'Survey · Last 6 minutes\n'+reports.sort((a,b)=>b[1].last-a[1].last).map(([,r])=>
       r.name+'  ·  '+(r.hits.size?'EF'+r.rating+' · '+r.hits.size+' damage indicators':'EFU · No damage evidence')).join('\n'):'No completed surveys in the last 6 min.';
+    if(layer===2)repairList(focus.time);
     $('probe-data').textContent=field.report()+'\n'+field.goal();
     const town=towns.reduce((a,b)=>Math.hypot(c.x-a.x,c.z-a.z)<Math.hypot(c.x-b.x,c.z-b.z)?a:b);
     $('radar-town').textContent=layer===2?land.damage.wrecks.size+' damaged structures and trees':

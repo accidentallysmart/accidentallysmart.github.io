@@ -1,6 +1,8 @@
 import * as T from './lib/three.module.min.js';
 
 import {towns,water,radars,routes} from './region.js';
+import {heightAt} from './elevation.js';
+import {MAP_EDGE} from './dynamics.js';
 export {towns};
 export const inTown=(x,z,r=183)=>towns.some(t=>Math.max(Math.abs(t.x-x),Math.abs(t.z-z))<r+(t.city?146:0));
 export function localRoad(x,z){
@@ -60,7 +62,7 @@ export function planting({shape,box,solid,random,begin,end,tube,shadow}){
   };
 }
 
-export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,shadow,glow},tree,farms){
+export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,shadow,glow,level},tree,farms){
   const plane=new T.PlaneGeometry(),signs=new Map();
   const trim=0xe0d7c4,metal=0x364049,glass=0x263d4a;
   function label(text,x,y,z,w,h,ry,bg='#235953',ink='#fff3cc'){
@@ -319,10 +321,18 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
   for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
     const x=i*440+42+random()*36,z=j*440+60+random()*320;
     if(inTown(x,z,220)||water(x,z,60))continue;
-    home(x,z,-1,true);farms.push([x,z]);
-    box(x-21,.075,z,36,.06,7,0x988970);
+    level(x,z,()=>{
+      box(x,-1.4,z,16,3,25,0x635b50);
+      home(x,z,-1,true);
+    });
+    farms.push([x,z]);
+    for(let n=0;n<9;n++){
+      const cx=x-37+4*n,dy=heightAt(cx+2,z)-heightAt(cx-2,z);
+      box(cx,-.34,z,4.1,.86,7,0x988970,Math.atan2(dy,4));
+    }
     for(const dx of [20,32]){
       const structure=begin(x+dx,z,'silo',16,0xb5b7ae,175);
+      shape(tube,x+dx,-.72,z,5.1,1.58,5.1,0x6e6c68);
       shape(tube,x+dx,8,z,5,16,5,0xaaa99c);shape(cone,x+dx,18,z,5.2,4,5.2,0x6e777a);
       for(let k=1;k<8;k++)shape(tube,x+dx,k*2,z,5.1,.11,5.1,metal);
       solid({x:x+dx,z,w:6,d:6,h:19,structure});end();
@@ -337,6 +347,19 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
       const text=road==='66'?'US 66':'I-'+road;
       label(text,x,2.7,z,3.3,1.25,axis==='z'?side*Math.PI/2:side>0?0:Math.PI,road==='66'?'#275945':'#254f98');
     }
+  }
+  for(let i=-7;i<=7;i++)for(const sign of [-1,1])for(const across of [true,false]){
+    const facing=across?-sign*Math.PI/2:sign===1?Math.PI:0;
+    function marker(distance,side,text){
+      const end=sign*(MAP_EDGE-distance);
+      const lane=i*440+side*sign*8.7;
+      const x=across?end:lane,z=across?lane:end;
+      box(x,1.38,z,.105,2.76,.105,metal);
+      box(x,2.64,z,across?.08:3.45,1.12,across?3.45:.08,metal);
+      label(text,x+.09*Math.sin(facing),2.64,z+.09*Math.cos(facing),3.45,1.12,facing,'#ffb538','#231e15');
+    }
+    marker(134,across?1:-1,'ROAD ENDS');
+    for(const side of [-1,1])marker(9,side,'CLIFF');
   }
   for(const site of radars){
     const {x,z}=site;
@@ -431,10 +454,12 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
             }
             tree(hx+s*(outside?-13:13),hz+8,8+random()*5);
           }
-          home(x+s*23,z+t*(130+k*22),-s);
-          box(x+s*10,.083,z+t*(130+k*22),12,.038,4.15,0x96938b);
+          // The fourth lot belongs beyond the 205 m city ring road.
+          const lot=z+t*(city&&k===3?234:130+k*22);
+          home(x+s*23,lot,-s);
+          box(x+s*10,.083,lot,12,.038,4.15,0x96938b);
         }
-        for(let k=0;k<11;k++)tree(x+s*(42+random()*20),z+t*(16+random()*88),8+random()*8);
+        for(let k=0;k<11;k++)tree(x+s*(42+random()*20),z+t*(16+random()*84),8+random()*8);
       }
     }
     tower(x+52,z-64,name);

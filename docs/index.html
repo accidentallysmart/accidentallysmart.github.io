@@ -111,7 +111,13 @@
                 <div id="map-tools"><select id="radar-site" aria-label="Radar site"><option value="0">Joplin · Long range</option><option value="1">Carthage · Local</option></select><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="map-reset">Fit</button><button id="map-measure" aria-pressed="false">Ruler</button></div>
                 <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
               <div id="radar-scale"></div><div id="ruler-info" hidden></div></div>
-              <div class="forecast"><div id="cell-picks"></div><div id="dow-report" hidden></div><div id="wx-data"></div><div id="radar-town"></div>
+              <div class="forecast">
+                <section id="repairs" aria-label="Town repairs" hidden>
+                  <strong>Town repairs</strong>
+                  <p id="crew-help">Select a town to zoom in. Crews work while you look away.</p>
+                  <div id="crew-list"></div>
+                </section>
+                <div id="cell-picks"></div><div id="dow-report" hidden></div><div id="wx-data"></div><div id="radar-town"></div>
                 <div id="survey" hidden></div><div id="probe-data"></div><div id="probe-feeds"></div>
                 <div id="legend"></div><div id="roster"></div></div>
             </div>

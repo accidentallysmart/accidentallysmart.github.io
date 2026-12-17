@@ -46,9 +46,9 @@ export function fieldPanel(field,towns){
       $('transfer').hidden=mode!=='pause';
       $('transfer').disabled=locked;
     },
-    spawn(slot,limit){
+    spawn(slot){
       const town=towns[Number.parseInt(station.value,10)];
-      if(!town||Math.max(Math.abs(town.x)+60,Math.abs(town.z)+140)>limit)
+      if(!town)
         return {x:slot%2?-2.5:2.5,z:-18+9*Math.floor(slot/2),yaw:0};
       return {x:town.x+52+(slot%2?3:-3),z:town.z-133+10*Math.floor(slot/2),yaw:Math.PI};
     },
@@ -59,7 +59,7 @@ export function fieldPanel(field,towns){
       nextReading=now+500;
       const wx=storm.local;
       $('county-time').textContent=storm.day.clock;
-      $('sky-data').textContent=player.altitude>.15?'Lift '+player.rise.toFixed(1)+' m/s · '+player.airtime.toFixed(1)+' s':
+      $('sky-data').textContent=player.altitude>.15?(player.rise>0?'↑ ':'↓ ')+Math.abs(player.rise).toFixed(1)+' m/s · Peak '+Math.round(player.maxHeight)+' m':
         wx.temp+' °F · '+wx.pressure+' hPa · '+wx.sky;
       $('humidity').value=wx.humidity;
       $('rh-value').textContent=wx.humidity+'% RH';

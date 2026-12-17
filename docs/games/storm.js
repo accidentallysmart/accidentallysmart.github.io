@@ -1,5 +1,7 @@
 import * as T from './lib/three.module.min.js';
-import {advanceTruck,resetTruck,fleet,toggleHydraulics} from './dynamics.js';
+import {advanceTruck,resetTruck,fleet,toggleHydraulics,MAP_EDGE,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
+import {heightAt,grade} from './elevation.js';
+import {water} from './region.js';
 import {vehicle} from './vehicles.js';
 import {showroom} from './showroom.js';
 import {weatherDesk} from './outlook.js';
@@ -17,12 +19,14 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const statsKey='ass.twisters.garage.1'+(preview?'.practice':'');
 export function createGame() {
   const stage=$('storm'),screen=$('county'),renderer=new T.WebGLRenderer({canvas:screen,antialias:true,alpha:false});
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.12,5200);
-  scene.background=new T.Color(0x9ba8ad);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.12,13200);
+  // Distant peaks need a different depth range from the cab and wheels.
+  const backdrop=new T.Scene(),horizon=new T.PerspectiveCamera(64,1,30,16500);
+  renderer.autoClear=false;
   scene.fog=new T.FogExp2(0x9ba8ad,.00095);
   const fill=new T.HemisphereLight(0xe0efff,0xa89073,1.77);scene.add(fill);
   const sun=new T.DirectionalLight(0xffdea4,2.1);sun.position.set(-350,290,-110);scene.add(sun);
-  const land=county(scene),truck=vehicle(scene),weather=atmosphere(scene),audio=engine();
+  const weather=atmosphere(scene,backdrop),land=county(scene,backdrop,weather.deck),truck=vehicle(scene),audio=engine();
   const lamps=new T.SpotLight(0xffeabd,1750,96,.51,.65,1.57);
   lamps.position.set(0,1.5,-2.65);lamps.target.position.set(0,.03,-21);
   truck.car.add(lamps,lamps.target);
@@ -45,6 +49,7 @@ export function createGame() {
   const team=crew(scene,()=>({
     x:player.x,z:player.z,yaw:player.yaw%(Math.PI*2),speed:clamp(player.speed,-25,70),altitude:player.altitude,
     vx:player.vx,vz:player.vz,rise:player.rise,roll:player.roll,pitch:player.pitch,
+    ...(player.altitude>0?{vortex:player.vortex,ejected:player.ejected}:{}),
     wind:Math.round(player.wind),truck:profile.truck,ram:player.ram,probe:positions()[0]||null,probes:positions()
   }),notice=>{reset();intro(notice);render(0);});
   let tracked=0,cells=[],encounter='',cashMessage='',cashUntil=0,joining=false;
@@ -108,7 +113,7 @@ export function createGame() {
     const focus=cells.find(c=>c.slot===tracked)||cells.reduce((a,b)=>a.peak>b.peak?a:b);
     tracked=focus.slot;
     storm.local=localWeather(player,cells,land.towns);
-    player.wx=storm.local;player.flow=storm.local.flow;player.mapEdge=team.mapEdge;
+    player.wx=storm.local;player.flow=storm.local.flow;
     player.rain=storm.local.rain;player.hail=storm.local.hail;
     Object.assign(storm,focus);
     if(encounter!==focus.id){
@@ -122,6 +127,7 @@ export function createGame() {
     const w=stage.clientWidth,h=stage.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(1280000/(w*h)),1.65)*renderScale);
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?77:62;camera.updateProjectionMatrix();
+    horizon.aspect=camera.aspect;horizon.fov=camera.fov;horizon.updateProjectionMatrix();
     if(mode!=='playing')render(0);
   }
   function button(root,name,act){
@@ -168,7 +174,7 @@ export function createGame() {
   $('damage-mode').onclick=()=>{profile.damage=!profile.damage;save();loadKit();garage();};
   $('shop-mode').onclick=()=>{shop=!shop;garage();};
   function relocate(repair){
-    const spawn=panel.spawn(team.slot,team.mapEdge),hp=player.hp;
+    const spawn=panel.spawn(team.slot),hp=player.hp;
     resetTruck(player,spawn.x,spawn.z,spawn.yaw);
     if(!repair)player.hp=hp;
     chaseYaw=spawn.yaw;airView=orbit=lift=peak=0;loadKit();
@@ -227,8 +233,15 @@ export function createGame() {
       resetTruck(player,entry.x,entry.z,entry.yaw);
       chaseYaw=entry.yaw;
       if(panel.selected()&&!entry.altitude)relocate(true);
-      if(entry.altitude>0)Object.assign(player,{altitude:entry.altitude,rise:entry.rise||0,
-        vx:entry.vx||0,vz:entry.vz||0,pitch:entry.pitch||0,roll:entry.roll||0});
+      if(entry.altitude>0){
+        // Preserve the captured column during a handoff. Older dashboards
+        // only supply motion, so infer a release if already descending.
+        const released=entry.ejected||entry.rise<0||entry.altitude>=UPDRAFT_TOP;
+        Object.assign(player,{altitude:entry.altitude,maxHeight:entry.altitude,rise:entry.rise||0,
+          vortex:released?null:entry.vortex??null,ejected:released,
+          vx:entry.vx||0,vz:entry.vz||0,pitch:entry.pitch||0,roll:entry.roll||0});
+        airView=1;
+      }
       const now=team.now();
       land.weathering(now);
       tracked=forecast(now).sort((a,b)=>b.rank-a.rank||b.peak-a.peak)[0].slot;
@@ -288,7 +301,7 @@ export function createGame() {
     pods.forEach((pod,i)=>{
       const probe=field.probes[i];pod.visible=!!probe;
       if(probe){
-        pod.position.set(probe.x,.72,probe.z);
+        pod.position.set(probe.x,heightAt(probe.x,probe.z)+.72,probe.z);
         pod.userData.camera.visible=field.hasCamera(probe.id);
       }
     });
@@ -299,6 +312,8 @@ export function createGame() {
     const p=player,s=storm,v=fleet[profile.truck];
     const held=k=>!feed&&p.hp>0&&$('weather-map').hidden&&(keys.has(k)||Array.from(touches.values()).includes(k));
     offroad=!paved(p.x,p.z);
+    p.grade=grade(p.x,p.z,p.yaw);
+    p.fording=offroad&&water(p.x,p.z);
     const throttle=Number(held('go'))-Number(held('back'));
     const steer=Number(held('right'))-Number(held('left'));
     const lastHit=p.hit,wasDeploying=p.deploying;
@@ -331,7 +346,7 @@ export function createGame() {
     $('bearing').style.color=distance<110?'#ff9374':'white';
     $('mph').textContent=Math.round(p.groundSpeed*2.237);
     $('speed-unit').textContent=!p.altitude&&p.speed<-.3?'R · MPH':'MPH';
-    $('readings').textContent=heading+'° '+(p.altitude>.15?'AIR':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
+    $('readings').textContent=heading+'° '+(p.altitude>.15?'AIR':p.fording?'CREEK':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
     $('integrity').hidden=!p.damageEnabled;
     $('integrity').value=p.hp;
     const wx=s.local,tag=s.ef==null?s.form:'Est. EF'+s.ef+' '+s.form;
@@ -367,12 +382,15 @@ export function createGame() {
     }
     if(elapsed<noticeUntil)$('directive').textContent=notice;
     if(elapsed<cashUntil)$('directive').textContent=cashMessage;
+    const rim=MAP_EDGE-Math.max(Math.abs(p.x),Math.abs(p.z));
+    if(rim<110&&p.hp&&p.hit<=.05)$('directive').textContent='Cliffs · '+Math.ceil(rim)+' m to map edge';
     stage.classList.toggle('airborne',flying);
     stage.classList.toggle('danger',p.load<.45||p.hp<26||p.hit>.25);
     stage.style.setProperty('--shock',String(Math.min(.72,p.shock*.68+Math.max(0,1-p.load)*.28)));
     if(flying){
-      $('directive').textContent=(p.rise< -1?'Falling':p.rise>1?'Lifted':'Airborne')+' · '+p.altitude.toFixed(1)+' m';
-      $('scan').value=p.altitude/50;
+      const phase=p.rise< -1?'Descending':p.ejected?'Released':p.vortex==null?'Airborne':p.altitude>CLOUD_BASE?'In cloud':'Updraft';
+      $('directive').textContent=phase+' · '+Math.round(p.altitude)+' m';
+      $('scan').value=Math.min(1,p.altitude/UPDRAFT_TOP);
     }
     radarTimer-=dt;
     if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);radarTimer=.085;}
@@ -414,34 +432,48 @@ export function createGame() {
     const angle=title?(portrait?-.16:-.54):chaseYaw+orbit+(reverseView?Math.PI:0);
     const f=Math.sin(angle),g=Math.cos(angle);
     const hood=cam===1&&!title&&Math.abs(orbit)<.05&&!reverseView&&airView<.04&&!p.altitude;
-    const range=title?(portrait?10:8.25):hood?(truck.dow?-2.82:-1.06):(cam===2?15:10.45)+airView*5;
-    const high=(title?2.56:hood?1.96:(cam===2?7:3.92)+airView*3)+(truck.dow?(hood?.47:1.05):0);
+    const falling=airView*clamp(-p.rise/35,0,1);
+    const range=title?(portrait?10:8.25):hood?(truck.dow?-2.82:-1.06):(cam===2?15:10.45)+airView*4;
+    const high=(title?2.56:hood?1.96:(cam===2?7:3.92)+airView*3+falling*5)+(truck.dow?(hood?.47:1.05):0);
     const side=title?(portrait?0:-1.65):0;
-    camera.position.set(p.x-f*range+side*g,high+p.altitude+shake,p.z+g*range+side*f);
-    const pitch=title?(portrait?-.14:truck.dow?.009:.082):(hood?.105:cam===2?-.23:truck.dow?-.17:-.115)+lift-airView*.32;
-    camera.lookAt(camera.position.x+f*50,camera.position.y+pitch*50,camera.position.z-g*50);
+    const cx=clamp(p.x-f*range+side*g,-MAP_EDGE,MAP_EDGE);
+    const cz=clamp(p.z+g*range+side*f,-MAP_EDGE,MAP_EDGE);
+    // When a cliff is behind the truck, crane over its roof instead of
+    // pushing the chase camera into the rear window or through the rock.
+    const close=range>0?Math.max(0,1-Math.hypot(p.x-cx,p.z-cz)/range):0;
+    camera.position.set(cx,heightAt(cx,cz)+high+p.altitude+shake+close*5,cz);
+    const pitch=title?(portrait?-.14:truck.dow?.009:.082):(hood?.105:cam===2?-.23:truck.dow?-.17:-.115)+lift-airView*.32-falling*.32;
+    const incline=grade(p.x,p.z,angle,hood?8:16)*(1-airView);
+    camera.lookAt(cx+f*50,camera.position.y+(pitch+incline-close*1.04-close**6*.7)*50,cz-g*50);
     storm.night=Number(night);
     const viewer=feed?{vx:0,vz:0,rise:0,windX:0,windZ:0,load:1,...feed}:p;
     const view=feed?{...storm,local:localWeather(feed,cells,land.towns)}:storm;
     if(feed){
-      camera.position.set(feed.x,2.16,feed.z);
-      camera.lookAt(feed.x+Math.sin(feedYaw+orbit),2.16+lift,feed.z-Math.cos(feedYaw+orbit));
+      const eye=heightAt(feed.x,feed.z)+2.16;
+      camera.position.set(feed.x,eye,feed.z);
+      camera.lookAt(feed.x+Math.sin(feedYaw+orbit),eye+lift,feed.z-Math.cos(feedYaw+orbit));
     }
     weather(view,camera,clock,dt,audio.thunder,cells,viewer);
     team.draw(dt,camera);
     lamps.visible=night>.3;
-    land.visibleFrom(viewer.x,viewer.z,storm.time);land.lighting(night,cells,clock,view.local);
+    land.visibleFrom(viewer.x,viewer.z,storm.time);
     const flash=view.flash||0;
-    const shade=1-.42*view.immersion-.2*view.local.rain;
+    const skyCover=view.local.cover??.82;
+    const shade=(1-.42*view.immersion-.2*view.local.rain)*(1.1-.19*skyCover);
     fill.intensity=(1.77-1.746*night)*shade+flash*(1.65-1.55*night);
     sun.intensity=(2.1-2.066*night)*shade*shade+flash*(2.65-2.53*night);
     const phase=storm.day.angle;
     sun.position.set(Math.cos(phase)*450,64+Math.abs(Math.sin(phase))*390,-205);
     scene.fog.color.copy(fogDay).lerp(fogNight,night);
     scene.fog.color.multiplyScalar(1-.77*view.immersion).lerp(moonlight,(.29-.26*night)*flash);
-    scene.fog.density=.00064+.0021*view.local.rain+.0032*(view.local.fog||0)+.019*view.immersion+Math.max(0,viewer.wind-55)*.000038;
+    const groundMist=1-.81*clamp((viewer.altitude||0)/160,0,1);
+    const fog=.00049+.00015*skyCover+groundMist*(.0021*view.local.rain+.0032*(view.local.fog||0)+.019*view.immersion+Math.max(0,viewer.wind-55)*.000038);
+    scene.fog.density+=(fog-scene.fog.density)*(dt?1-Math.exp(-dt*4):1);
     sun.color.setHex(storm.day.dusk>.45?0xffa16a:0xffebca).lerp(moonlight,night);
-    renderer.render(scene,camera);
+    land.lighting(night,cells,clock,view.local,storm.day,flash,viewer);
+    horizon.position.copy(camera.position);horizon.quaternion.copy(camera.quaternion);
+    renderer.clear();renderer.render(backdrop,horizon);
+    renderer.clearDepth();renderer.render(scene,camera);
   }
   function loop(now){
     if(!visible||mode!=='playing')return;
@@ -460,7 +492,7 @@ export function createGame() {
     conditions();
     const steps=Math.max(1,Math.ceil(dt*90));
     for(let i=0;i<steps&&mode==='playing';i++)physics(dt/steps);
-    land.weathering(worldTime);
+    land.weathering(worldTime,camera,player,team.players,!$('weather-map').hidden||document.hidden);
     if(mode==='playing'){
       const hits=player.debrisHits;
       if(worldTime>priorTime)collideFragments(player,fleet[profile.truck],land.damage.pieces,worldTime,Math.min(.25,worldTime-priorTime));

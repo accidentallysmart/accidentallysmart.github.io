@@ -1,4 +1,24 @@
 import {routes,creek,creekWidth,towns,radars} from './region.js';
+import {heightAt,EXTENT,STEP} from './elevation.js';
+import {MAP_EDGE} from './dynamics.js';
+
+function relief(g){
+  const layer=document.createElement('canvas'),n=EXTENT*2/STEP;
+  layer.width=layer.height=n;
+  const ctx=layer.getContext('2d'),image=ctx.createImageData(n,n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i*STEP-EXTENT,z=j*STEP-EXTENT;
+    const y=heightAt(x,z);
+    const light=heightAt(x+40,z)+heightAt(x,z+40)-heightAt(x-40,z)-heightAt(x,z-40);
+    const p=(i+j*n)*4;
+    image.data[p]=light>0?243:3;
+    image.data[p+1]=light>0?229:11;
+    image.data[p+2]=light>0?159:20;
+    image.data[p+3]=light>0?light*2.75+y*.19:-light*7;
+  }
+  ctx.putImageData(image,0,0);
+  g.drawImage(layer,-EXTENT,-EXTENT,EXTENT*2,EXTENT*2);
+}
 
 // One land layer shared by the radar, navigation view and illustrated guide.
 export function atlasTerrain(){
@@ -17,6 +37,7 @@ export function atlasTerrain(){
       for(let k=0;k<210;k+=15)g.fillRect(x+k,z,6,215);
     }
   }
+  relief(g);
   for(let i=-7;i<=7;i++){
     g.fillStyle='#96aab181';
     g.fillRect(i*440-4,-3400,8,6800);g.fillRect(-3400,i*440-4,6800,8);
@@ -42,6 +63,8 @@ export function atlasTerrain(){
       if(axis==='x')g.fillRect(offset-w/2,-3400,w,6800);else g.fillRect(-3400,offset-w/2,6800,w);
     }
   }
+  g.strokeStyle='#d4be92';g.lineWidth=15;
+  g.strokeRect(-MAP_EDGE,-MAP_EDGE,MAP_EDGE*2,MAP_EDGE*2);
   return map;
 }
 

@@ -22,7 +22,7 @@ function expand(on) {
   window.dispatchEvent(new Event('resize'));
 }
 wide.onclick = () => expand(!room.classList.contains('wide'));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') expand(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'&&!room.querySelector('dialog[open]')) expand(false); });
 async function show(name) {
   if (!room.hidden && name===current && active && location.hash==='#games')return;
   try{

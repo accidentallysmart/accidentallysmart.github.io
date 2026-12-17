@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1723">
+  <title>Twisted Wiki · Twisters field guide</title>
+  <meta name="description" content="Learn the Twisters storm chasing game. Explore Joplin, compare trucks, read radar, upgrade probe cameras and interpret damage surveys.">
+  <link rel="icon" href="../../brand.png">
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../product.css">
+  <link rel="stylesheet" href="../wiki.css">
+  <link rel="stylesheet" href="./field.css">
+</head>
+<body class="product-site">
+  <a class="product-skip" href="#guide">Skip to the guide</a>
+  <header class="product-header">
+    <div class="product-shell product-header-inner">
+      <a class="product-brand" href="../../"><img src="../../brand.png" alt="" width="34" height="34"><span>Accidentally<span>Smart</span></span></a>
+      <nav class="product-nav" aria-label="Main"><a href="../../#dashboard">Dashboard</a><a href="../../#games">Games</a><a href="../" aria-current="page">Wiki</a><a href="../../#download">Download</a></nav>
+    </div>
+  </header>
+  <div class="product-shell">
+    <header class="cover">
+      <div><a href="../">Wiki</a> &nbsp; / &nbsp; TWISTERS &nbsp; / &nbsp; FIELD GUIDE</div>
+      <h1>Twisted Wiki</h1>
+      <p>From the first echo over Kansas to the last probe reading in Joplin.</p>
+      <a class="launch" href="../../#games">Play Twisters ↗</a>
+    </header>
+    <div class="wiki-layout">
+      <nav class="wiki-nav" aria-label="Contents">
+        <a href="#start">01 &nbsp; Twisters</a><a href="#map">02 &nbsp; The map</a>
+        <a href="#radar">03 &nbsp; Radar</a><a href="#thermo">04 &nbsp; Thermodynamics</a>
+        <a href="#storms">05 &nbsp; Storms</a><a href="#tornadoes">06 &nbsp; Tornadoes</a>
+        <a href="#damage">07 &nbsp; Damage &amp; EF</a><a href="#terms">08 &nbsp; Terms</a>
+        <a href="#garage">09 &nbsp; Garage</a><a href="#probes">10 &nbsp; Probes &amp; cameras</a>
+        <a href="#controls">11 &nbsp; Controls</a><a href="#faq">12 &nbsp; FAQ</a>
+      </nav>
+      <main id="guide" class="wiki-content">
+        <section id="start">
+          <h2>01 &nbsp; Twisters</h2>
+          <h3>Background</h3>
+          <p>It started with a young man bored in his bedroom and a Christmas idea. Someone he loved was into storm chasing. What if they could both join the same storm, one on a phone and one on a computer, and watch it cross the road together?</p>
+          <p>That idea became <strong>Twisters</strong>, a browser game with one shared weather system, four seats and no chase timer. This wiki covers the AccidentallySmart game. The map, forecasts and warnings here exist for gameplay.</p>
+          <h3>First chase</h3>
+          <ol>
+            <li>Open Games, sign in with Discord and pick a station. The Scout and Ranger are ready to use. Join the region.</li>
+            <li>Tap a storm letter on radar. Follow the dashed line to a road ahead of it. Each dot represents another 15 seconds of projected motion.</li>
+            <li>Close radar and drive to that crossing. Press <kbd>Space</kbd> or tap <strong>Drop probe</strong>. It keeps earning while you drive away.</li>
+            <li>Return to radar to compare wind readings. Open <strong>Chase log</strong> after a close pass to see whether you recorded a confirmed tornado.</li>
+          </ol>
+          <aside>All driving and intercept tips here apply only inside the game. For real weather, use <a href="https://www.weather.gov/">National Weather Service forecasts and warnings</a>.</aside>
+        </section>
+        <section id="map">
+          <h2>02 &nbsp; The map</h2>
+          <p>Joplin sits in the middle of a compressed, 6.78 km-wide region of southwest Missouri and southeast Kansas. The towns follow their broad geographic positions. Streets, bridges, radar sites and station locations are designed for play.</p>
+          <figure><canvas id="region" width="1080" height="1080" aria-label="Joplin at center, Kansas to the west, Carthage northeast and Neosho southeast"></canvas>
+          <figcaption>North is up. Crosses mark stations, cyan dots mark radar sites and the dashed line is the state border.</figcaption></figure>
+          <dl>
+            <dt>West · Galena and Baxter Springs</dt><dd>Start here to watch a storm approach from Kansas. Follow the 66 corridor east into Joplin.</dd>
+            <dt>North · Carl Junction, Webb City and Carthage</dt><dd>Use the Carthage radar for smaller features in the northeast. Switch back to Joplin when a storm leaves its coverage circle.</dd>
+            <dt>Central · Joplin</dt><dd>Main Street is the default start. I-44 crosses south of the city. Use the north–south roads to cross Shoal Creek.</dd>
+            <dt>South · Seneca, Diamond and Neosho</dt><dd>Use the 49 corridor to get south toward Neosho. Pick a station closer to your target using Menu → Relocate. Stow any equipment first.</dd>
+          </dl>
+          <p>The real Joplin experienced an EF5 tornado on May 22, 2011. The game generates its own storms and tracks. Read the <a href="https://www.weather.gov/media/publications/assessments/Joplin_tornado.pdf">NWS assessment</a> or compare the region with the <a href="https://www.modot.org/sites/default/files/documents/County_JASPER.pdf">Jasper County</a> and <a href="https://www.modot.org/sites/default/files/documents/County_L_NEWTON_0.pdf">Newton County</a> highway maps.</p>
+        </section>
+        <section id="radar">
+          <h2>03 &nbsp; Radar</h2>
+          <p>Tap the minimap or press <kbd>M</kbd>. Use + and − to zoom, drag to pan and choose <strong>Fit</strong> to reset. Turn on <strong>Ruler</strong> and tap two points to measure distance and compass bearing. Roads removes storm returns for a clear route view.</p>
+          <h3 id="reflectivity">Reflectivity</h3>
+          <div class="dbz"></div><div class="ticks"><span>−5 dBZ</span><span>Light rain</span><span>Heavy rain</span><span>Hail</span><span>85</span></div>
+          <p>Cool colors show weaker echoes. Green through red shows increasing returns. Bright pink, white or cyan can accompany intense cores. A small white mark near a tornado can appear as buildings or trees break. This is a simplified debris signal.</p>
+          <p>Watch the edge of a cell for a curved hook. Compare the same location on velocity. A hook alone cannot confirm a tornado.</p>
+          <figure class="practice">
+            <strong>Replay a pass over Joplin</strong>
+            <div class="scans">
+              <div>Reflectivity<canvas width="400" height="400" id="reflect" aria-label="Simulated reflectivity near the selected storm"></canvas></div>
+              <div>Velocity<canvas width="400" height="400" id="velocity-scan" aria-label="Simulated winds relative to the Joplin radar"></canvas></div>
+            </div>
+            <label for="pass">Storm time <output id="stamp"></output></label>
+            <input id="pass" type="range" min="1255" max="1585" step="1" value="1368">
+            <div id="sample"></div>
+            <figcaption>Drag through one simulated storm. Tap either scan to compare the same spot on both. Each view follows the storm center, with north at the top.</figcaption>
+          </figure>
+          <h3 id="velocity">Base velocity</h3>
+          <div class="vel"></div><div class="ticks"><span>−100 mph · Toward</span><span>0</span><span>Away · +100 mph</span></div>
+          <p>Green and blue show motion toward the selected radar. Red shows motion away. A tight pair of opposing colors is a <strong>couplet</strong>. Switch between the long-range Joplin scan and the finer Carthage scan to see how the angle changes the reading.</p>
+          <p>For a third angle, park the Doppler on Wheels truck, press <kbd>H</kbd> to level it and wait for the dish to turn. On radar open DOW and select a cell. The beam measures velocity along the line from your truck to the storm. Even a strong crosswind can give a small radial reading. See the <a href="https://www.weather.gov/mlb/Doppler_Dual_Pol_Weather_Radar">NWS radar explainer</a>.</p>
+          <h3>Map key</h3>
+          <p>White marks your truck. Cyan marks teammates. Yellow circles are your probes. Red rings flag towns close to a confirmed tornado. Pink polygons follow tornado tracks ahead. Yellow polygons flag large hail or strong outflow. Dashed tracks curve with the forecast.</p>
+        </section>
+        <section id="thermo">
+          <h2>04 &nbsp; Thermodynamics</h2>
+          <p>Select a storm and open <strong>Outlook</strong>. Now samples the selected cell. Day 1 covers the current game day, including earlier hours. Day 2 and Day 3 cover the following days. Tap a day to see the strongest modeled setup sampled that day.</p>
+          <p><strong>TSTM</strong> thunderstorms · <strong>MRGL</strong> marginal · <strong>SLGT</strong> slight · <strong>ENH</strong> enhanced · <strong>MDT</strong> moderate · <strong>HIGH</strong> high. The game scores instability, shear and the number of rotating cells. Any category can surprise you.</p>
+          <dl>
+            <dt>CAPE · J/kg</dt><dd>Energy available to rising air. Compare it with shear to judge how organized a storm might become.</dd>
+            <dt>Dew point and RH</dt><dd>When dew point approaches air temperature, relative humidity rises. The driving strip samples the air at your truck twice a second. Outlook samples the cell.</dd>
+            <dt>Shear and hodograph</dt><dd>The colored line links modeled wind vectors from ground level to 6 km. Its length and bends show how speed and direction change aloft.</dd>
+            <dt>SRH · m²/s²</dt><dd>Storm-relative helicity describes the potential for rotating updrafts in a sheared environment.</dd>
+            <dt>STP* and VTP*</dt><dd>These game indices combine the simulated measurements. STP favors conditions for significant tornadoes. VTP gives extra weight to high instability and strong shear. Neither predicts the EF rating of a particular funnel.</dd>
+          </dl>
+          <p>For meteorology terminology, see the <a href="https://www.weather.gov/oun/spotterglossary">NWS spotter glossary</a>.</p>
+        </section>
+        <section id="storms">
+          <h2>05 &nbsp; Storms</h2>
+          <p>One real second advances the clock by one simulated minute. A full day lasts 24 minutes. Up to eight tracked cells can coexist. Separate bands bring rain between cells, especially overnight. Cold fronts in the north can bring snow, sleet or freezing rain and reduce tire grip.</p>
+          <p><strong>Inflow</strong> feeds the circulation. <strong>Outflow</strong> spreads away from the rain core. A concentrated downburst can push a truck sideways without a tornado nearby. Radar lists the storm’s flow and the wind near your own vehicle separately.</p>
+          <figure><img loading="lazy" src="power.png" width="1068" height="627" alt="A green flare near a breaking power pole"><figcaption>Look for the green flash near the pole. Sheet lightning, shown at the top of the guide, lights a wider patch of sky.</figcaption></figure>
+          <p>Line faults flash without thunder. Lightning has its own delayed thunder. Read about <a href="https://www.weather.gov/owlie/weird-weather">power flashes</a> and <a href="https://www.weather.gov/gld/WinterWeatherPreparedness">winter precipitation</a>.</p>
+        </section>
+        <section id="tornadoes">
+          <h2>06 &nbsp; Tornadoes</h2>
+          <p>A rotating wall cloud can lower below the storm. The funnel narrows toward the ground as condensation develops. Dust and debris appear as the simulated circulation makes contact. The cell panel changes to <strong>Confirmed</strong> on touchdown.</p>
+          <dl>
+            <dt>○ Rain · △ Rotation · ▽ Funnel</dt><dd>Stages to watch. Some cells fade without ever touching down.</dd>
+            <dt>▼ Weak · ▲ Strong · ◆ Violent</dt><dd>The game groups confirmed tornadoes by current peak wind, below 115 mph, 115–169 mph and 170 mph or more. The survey rating is separate.</dd>
+            <dt>Rope, cone, stovepipe and wedge</dt><dd>These describe the shape. A thin tornado can still produce violent winds. In a multi-vortex tornado, smaller circulations orbit the main funnel and create brief local spikes.</dd>
+          </dl>
+          <p>Rain can obscure a funnel. Compare ground view with radar, especially when a wall cloud disappears behind precipitation. The <a href="https://www.weather.gov/spotterguide/supercell2">NWS supercell guide</a> illustrates these features.</p>
+        </section>
+        <section id="damage">
+          <h2>07 &nbsp; Damage and EF ratings</h2>
+          <p>The live EF estimate uses simulated peak wind. After the tornado lifts, the Damage layer keeps its track and surveys for six minutes. The survey uses the resistance of objects hit. An intense tornado crossing an empty field may receive <strong>EFU</strong> for insufficient evidence.</p>
+          <p>The wind bands below follow the <a href="https://www.weather.gov/oun/efscale">Enhanced Fujita scale</a>. Real surveys estimate wind from damage. The examples describe what to look for in this game.</p>
+          <div class="table-box"><table><thead><tr><th>Rating</th><th>mph</th><th>km/h ≈</th><th>Possible game evidence</th></tr></thead><tbody>
+            <tr id="ef0"><th>EF0</th><td>65–85</td><td>105–137</td><td>Light fencing or vulnerable trees</td></tr>
+            <tr id="ef1"><th>EF1</th><td>86–110</td><td>138–177</td><td>Roof sections, trees and streetlights</td></tr>
+            <tr id="ef2"><th>EF2</th><td>111–135</td><td>179–217</td><td>Power poles and weaker walls</td></tr>
+            <tr id="ef3"><th>EF3</th><td>136–165</td><td>219–266</td><td>Extensive wall and roof losses</td></tr>
+            <tr id="ef4"><th>EF4</th><td>166–200</td><td>267–322</td><td>Major structural failures and silo damage</td></tr>
+            <tr id="ef5"><th>EF5</th><td>&gt;200</td><td>&gt;322</td><td>Destruction of the strongest modeled structures</td></tr>
+          </tbody></table></div>
+          <p>Turning vehicle damage off protects your truck’s body. The wind can still lift you, debris can knock you sideways and you can lose your footing. Anchor limits in the garage are game values. Soft ground reduces holding power.</p>
+        </section>
+        <section id="terms">
+          <h2>08 &nbsp; Terms</h2>
+          <dl>
+            <dt>Mesocyclone</dt><dd>A rotating updraft inside a storm. A wall cloud is a visible lowering that may form underneath.</dd>
+            <dt>Hook echo</dt><dd>Curved reflectivity where precipitation wraps around rotation.</dd>
+            <dt>TD · Touchdown</dt><dd>The circulation reaches the surface. A visible cloud does not need to fill the entire gap in nature.</dd>
+            <dt>TVS · Tornado vortex signature</dt><dd>A compact pattern of rotation on Doppler radar. The game’s cell symbols summarize the simulation state.</dd>
+            <dt>DNI · Do not intercept</dt><dd>Useful shorthand for teammates when conditions exceed the truck’s game limits.</dd>
+            <dt>Condensed · Rain-wrapped</dt><dd>Condensed describes a visible funnel extending to the surface. Rain-wrapped means precipitation surrounds the circulation.</dd>
+            <dt>Slabbed</dt><dd>Chaser shorthand for a building swept down to its foundation.</dd>
+          </dl>
+        </section>
+        <section id="garage">
+          <h2>09 &nbsp; Garage</h2>
+          <p>Tap any truck, including one you cannot afford. Drag the model to rotate it. Use Deploy to inspect its equipment. Only <strong>Buy now</strong> spends vehicle credits. After purchase, use <strong>Select vehicle</strong> to switch trucks. You can close a preview without changing your loadout.</p>
+          <div class="table-box"><table><thead><tr><th>Vehicle</th><th>Credits</th><th>mph</th><th>Equipment</th></tr></thead><tbody id="fleet"></tbody></table></div>
+          <p>Park and press <kbd>H</kbd> to deploy supported gear. Dominator V1 lowers without anchors. V2 and V3 add spikes. TIV 1 Classic has no claws. DOW leveling feet support the dish and provide no intercept anchoring.</p>
+        </section>
+        <section id="probes">
+          <h2>10 &nbsp; Probes and cameras</h2>
+          <p>Probe income rises continuously with wind speed and proximity. A direct pass makes the counter climb faster. Each probe earns independently. When all slots are out, the next drop moves your oldest probe. Leaving the server ends that deployment.</p>
+          <ol>
+            <li>Open <strong>Menu → Field gear</strong>. A second probe costs 3,600 credits. The third costs 9,500 and requires the second.</li>
+            <li>Choose the P1, P2 or P3 camera for 3,200 credits each. The upgrade stays on that slot when you move or redeploy it.</li>
+            <li>After dropping the upgraded probe, open radar. Below the probe readings, tap <strong>View P1 live</strong> or the matching slot. Drag to pan. Tap Return to truck to drive again.</li>
+          </ol>
+          <p>Your truck remains in the weather during the feed. Park before switching. The feed shows current wind, peak wind and earnings. A lift returns you to your truck.</p>
+          <p>Each completed research goal adds 5% to future probe income. The precision logger adds 40%. Your teammates can read your truck wind and strongest active probe on radar.</p>
+          <p><strong>Chase log</strong> combines readings from your truck, probes and DOW for each confirmed tornado. It stores the latest 60 passages in your browser. Use Export CSV to keep a copy.</p>
+        </section>
+        <section id="controls">
+          <h2>11 &nbsp; Controls</h2>
+          <dl>
+            <dt>WASD or arrows · Gas, Brake and steering buttons</dt><dd>Hold Brake after stopping to reverse. Use short taps for small steering corrections at speed.</dd>
+            <dt>Drag · R · C</dt><dd>Drag with touch or either mouse button to look around. The chase camera waits five seconds before centering. Hold R to look back. C cycles views.</dd>
+            <dt>M · Space · H</dt><dd>Toggle radar, place a probe, or operate available equipment.</dd>
+            <dt>F · P</dt><dd>Open photo mode to frame and save a picture. P opens the parked menu. The shared storm clock keeps running.</dd>
+          </dl>
+        </section>
+        <section id="faq">
+          <h2>12 &nbsp; Common questions</h2>
+          <details><summary>Why can I see a truck but cannot drive it?</summary><p>Unowned vehicles are available for inspection. Earn enough credits, choose Buy now, then select the vehicle. Stow deployed equipment before switching.</p></details>
+          <details><summary>Why did my friend see different radar colors?</summary><p>Compare your radar site and layer. Velocity depends on the beam angle. A leveled DOW also changes the viewpoint.</p></details>
+          <details><summary>Where is my camera?</summary><p>Check which probe slot has the upgrade. The live button appears below the readings on the full radar after that specific probe is placed. Scroll down on a phone.</p></details>
+          <details><summary>Does progress follow my Discord account?</summary><p>Discord lets you join the shared world. Credits, purchases and logs live in the current browser. A different device, browser or site can have a separate garage.</p></details>
+          <p><a href="../../#games">Return to Games</a> · <a href="https://discord.gg/HwFQq4Jdpx">Community and support</a> · <a href="../">All guides</a></p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script type="module" src="./field.js"></script>
+</body>
+</html>

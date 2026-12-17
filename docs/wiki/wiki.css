@@ -52,6 +52,8 @@
 .wiki-content dd { margin: 4px 0 18px; }
 .wiki-content a { color: var(--product-accent); text-decoration: underline; text-underline-offset: .16em; }
 .wiki-content code { font-family: var(--mono); font-size: .9em; }
+.wiki-content .storm-link{display:grid;gap:6px;padding:22px;margin-top:24px;border:1px solid #385769;border-radius:12px;color:#d8e7f3;background:linear-gradient(90deg,#0a1e2e 15%,#0a1e2ead),url(./twisted/night.png) center 42% / cover;text-decoration:none}
+.storm-link strong{font-size:22px}
 
 @media (max-width: 760px) {
   .wiki-layout { grid-template-columns: minmax(0, 1fr); }

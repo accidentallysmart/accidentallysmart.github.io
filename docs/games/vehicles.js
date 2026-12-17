@@ -293,6 +293,7 @@ export function vehicle(scene){
     const extra=wheel.clone();extra.position.z=2.32;extra.visible=false;
     extra.userData.extra=true;wheels.push(extra);car.add(extra);
   }
+  car.userData.wheels=wheels;
   const paint=car.children.filter(m=>m.material?.color?.getHex()===fleet[0].color);
   const variants=new Map();
   const rack=new T.Group();car.add(rack);
@@ -316,7 +317,8 @@ export function vehicle(scene){
         if(wheel.userData.extra)wheel.visible=tandem;
         else wheel.position.z=wheel.position.z<0?(tandem?-2:-1.62):(tandem?1.08:1.61);
         wheel.scale.setScalar(v.trail?1.21:1);
-        wheel.position.y=v.trail?.61:.51;
+        wheel.userData.rest=v.trail?.61:.51;
+        wheel.position.y=wheel.userData.rest;
       }
       for(const panel of paint)panel.material.color.setHex(v.color);
       if((v.hydraulics||v.tiv)&&!variants.has(id)){

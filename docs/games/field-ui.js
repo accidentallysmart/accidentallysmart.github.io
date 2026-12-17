@@ -1,0 +1,70 @@
+const $=id=>document.getElementById(id);
+
+export function fieldPanel(field,towns){
+  let nextReading=0;
+  const log=$('chase-log'),station=$('station');
+  station.add(new Option('Joplin · Main Street',''));
+  towns.forEach((town,i)=>station.add(new Option(town.name+' · Station',String(i))));
+  function show(){
+    const stats=$('chase-profile'),p=field.profile;
+    stats.replaceChildren();
+    for(const [key,value] of [['Intercepts',p.intercepts],['Probe record',p.record+' mph'],['Truck gust',p.gust+' mph'],
+      ['Distance',(p.metres/1609.344).toFixed(1)+' mi'],['Largest hail',p.hail+' mm'],['Peak balance','$'+p.wealth.toLocaleString()]]){
+      const label=document.createElement('div'),b=document.createElement('b');
+      b.textContent=value;label.append(key,b);stats.append(label);
+    }
+    const root=$('records');
+    root.replaceChildren();
+    if(!field.journal.length)root.textContent='No intercepts yet. Get a probe or truck near a confirmed tornado, or track one with the leveled DOW.';
+    for(const e of field.journal){
+      const row=document.createElement('article');
+      const title=document.createElement('strong');
+      title.textContent=e.cell+' · Est. EF'+e.ef+' · '+(e.multi?'Multi-vortex':e.form)+' · '+e.width+' m';
+      const readings=document.createElement('p');
+      const lines=[new Date(e.start*1000).toLocaleString()+' · '+e.sources.join(' + ')];
+      if(e.peak){
+        lines.push('Peak '+e.peak+' mph'+(e.peakTime?' at '+e.peakTime+' county time · '+e.weather:''));
+        lines.push('Low '+e.pressure+' hPa · Max '+e.rh+'% RH · Closest '+e.closest+' m');
+      }
+      if(e.radial)lines.push('DOW radial peak '+e.radial+' mph');
+      lines.push('Inflow '+e.inflow+' mph · Outflow '+e.outflow+' mph');
+      readings.textContent=lines.join('\n');row.append(title,readings);root.append(row);
+    }
+    $('log-download').disabled=!field.journal.length;
+    log.showModal();log.scrollTop=0;
+  }
+  $('open-log').onclick=$('menu-log').onclick=show;
+  $('log-close').onclick=()=>log.close();
+  $('log-download').onclick=()=>{
+    const link=document.createElement('a');
+    link.download='Twisters-chase-log.csv';
+    link.href=URL.createObjectURL(new Blob([field.exportLog()],{type:'text/csv'}));
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
+  return {
+    menu(mode,locked){
+      $('transfer').hidden=mode!=='pause';
+      $('transfer').disabled=locked;
+    },
+    spawn(slot,limit){
+      const town=towns[Number.parseInt(station.value,10)];
+      if(!town||Math.max(Math.abs(town.x)+60,Math.abs(town.z)+140)>limit)
+        return {x:slot%2?-2.5:2.5,z:-18+9*Math.floor(slot/2),yaw:0};
+      return {x:town.x+52+(slot%2?3:-3),z:town.z-133+10*Math.floor(slot/2),yaw:Math.PI};
+    },
+    selected(){return station.value!=='';},
+    weather(storm,player){
+      const now=performance.now();
+      if(now<nextReading)return;
+      nextReading=now+500;
+      const wx=storm.local;
+      $('county-time').textContent=storm.day.clock;
+      $('sky-data').textContent=player.altitude>.15?'Lift '+player.rise.toFixed(1)+' m/s · '+player.airtime.toFixed(1)+' s':
+        wx.temp+' °F · '+wx.pressure+' hPa · '+wx.sky;
+      $('humidity').value=wx.humidity;
+      $('rh-value').textContent=wx.humidity+'% RH';
+    },
+    open(){return log.open;},
+    close(){if(log.open)log.close();}
+  };
+}

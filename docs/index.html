@@ -95,22 +95,24 @@
           <canvas id="county" aria-label="3D storm chase"></canvas>
           <div id="storm-info" hidden>
             <div id="intercept"><small id="mission"></small><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
-            <div id="bearing"></div><div id="telemetry"></div>
+            <div id="bearing"></div><div id="telemetry"><time id="county-time"></time><span id="sky-data"></span><span id="air-rh"><meter min="0" max="100" id="humidity" aria-label="Relative humidity"></meter><span id="rh-value"></span></span></div>
             <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><progress id="integrity" max="100"></progress></div>
             <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
             <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="hold">Menu</button></div>
             <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
             <button id="hydraulics" title="Deploy or retract hydraulics (H)" hidden>Deploy · H</button><button id="probe">Drop probe</button>
           </div>
+          <div id="feed-panel" hidden><div><b id="feed-name"></b><span id="feed-data"></span></div><button id="feed-close">Return to truck</button></div>
           <section id="weather-map" hidden aria-label="County radar">
-            <header><strong>Harlow County</strong><span id="headcount"></span><button id="close-map">Back to truck</button></header>
+            <header><strong>Joplin</strong><span id="headcount"></span><button id="open-log">Chase log</button><button id="open-thermo">Outlook</button><button id="close-map">Back to truck</button></header>
             <div class="map-panels">
               <div class="atlas-column">
-                <div id="radar-modes" aria-label="Radar layer"><button>Rain</button><button>Velocity</button><button>Damage</button><button id="dow-mode" hidden>DOW</button></div>
+                <div id="radar-modes" aria-label="Radar layer"><button>Reflectivity</button><button>Velocity</button><button>Damage</button><button id="dow-mode" hidden>DOW</button><button>Roads</button></div>
+                <div id="map-tools"><select id="radar-site" aria-label="Radar site"><option value="0">Joplin · Long range</option><option value="1">Carthage · Local</option></select><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="map-reset">Fit</button><button id="map-measure" aria-pressed="false">Ruler</button></div>
                 <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
-              <div id="radar-scale"></div></div>
+              <div id="radar-scale"></div><div id="ruler-info" hidden></div></div>
               <div class="forecast"><div id="cell-picks"></div><div id="dow-report" hidden></div><div id="wx-data"></div><div id="radar-town"></div>
-                <div id="survey" hidden></div><div id="probe-data"></div>
+                <div id="survey" hidden></div><div id="probe-data"></div><div id="probe-feeds"></div>
                 <div id="legend"></div><div id="roster"></div></div>
             </div>
           </section>
@@ -118,12 +120,32 @@
           <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
             <p id="dispatch">Loading the field station…</p>
             <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
+            <div id="station-row"><select id="station" aria-label="Deployment station"></select><button id="transfer" hidden>Relocate</button><button id="menu-log">Chase log</button></div>
             <div id="storm-actions"></div>
             <div id="field-settings"><button id="damage-mode" aria-pressed="false">Vehicle damage · Off</button><button id="shop-mode">Field gear</button></div>
             <div id="garage"></div><div id="vehicle-info"></div>
           </div>
+          <dialog id="thermo" aria-labelledby="thermo-heading">
+            <header><strong id="thermo-heading">Thermodynamics</strong><button id="thermo-close">Close</button></header>
+            <div id="risk-days"></div><p id="thermo-caption"></p>
+            <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Hodograph · kt · Surface to 6 km</small></div></div>
+            <p id="thermo-tip" aria-live="polite">Choose a reading to learn how to use it.</p>
+          </dialog>
+          <dialog id="showroom" aria-labelledby="truck-name">
+            <header><strong id="truck-name"></strong><button id="truck-close">Close</button></header>
+            <canvas id="truck-model" aria-label="Vehicle preview. Drag to rotate."></canvas>
+            <div class="model-tools"><span>Drag to rotate</span><button id="truck-deploy">Deploy</button></div>
+            <div id="truck-specs"></div><p id="truck-gear"></p>
+            <div class="purchase"><div id="truck-price" aria-live="polite"></div><button id="truck-action"></button></div>
+          </dialog>
+          <dialog id="chase-log" aria-labelledby="log-title">
+            <header><strong id="log-title">Chase log</strong><button id="log-download">Export CSV</button><button id="log-close">Close</button></header>
+            <div id="chase-profile"></div>
+            <p>Confirmed tornadoes recorded on this device · Last 60 passes</p>
+            <section id="records"></section>
+          </dialog>
         </article>
-        <p class="game-notes" id="field-guide"><strong>Field guide</strong> · Drive with WASD, arrows or the touch controls. Tap radar or press M to pick a storm. Green velocity returns move toward the radar, red away. Red rings mark towns under warning. Live EF estimates use simulated wind. The Damage layer shows surveys after lift-off. Drop probes with Space anywhere on the ground. Stronger winds and closer passes earn more every second. Watch the live rate in the corner. Park the Doppler on Wheels truck and tap Level or press H, then open radar for a close-up velocity scan from the truck. When full, the next drop moves your oldest probe. Stop and press H to deploy equipped trucks. Dominator 1 lowers without anchors. Switch vehicle damage on in Menu. Drag to look around, R looks back, C changes cameras, F opens photo mode and P parks. Weather keeps moving.</p>
+        <p class="game-notes" id="field-guide"><a href="./wiki/twisted/" target="_blank" rel="noopener"><strong>Twisted Wiki ↗</strong></a> · Browse for free and use Buy now to purchase a vehicle. Add a probe camera under Field gear, then watch it from radar. Use Outlook to compare three days. Drive with WASD, arrows or the touch controls. Pick a station before joining or relocate while parked. Tap radar or press M to pick a storm. The chase log saves confirmed tornadoes sampled by your truck, probes or deployed radar. RH shows relative humidity. Green velocity returns move toward the radar, red away. Red rings mark towns under warning. Live EF estimates use simulated wind. The Damage layer shows surveys after lift-off. Drop probes with Space anywhere on the ground. Stronger winds and closer passes earn more every second. Watch the live rate in the corner. Park the Doppler on Wheels truck and tap Level or press H, then open radar for a close-up velocity scan from the truck. When full, the next drop moves your oldest probe. Stop and press H to deploy equipped trucks. Dominator 1 lowers without anchors. Switch vehicle damage on in Menu. Drag to look around, R looks back, C changes cameras, F opens photo mode and P parks. Weather keeps moving.</p>
         <article id="space" hidden>
           <div class="orbit-bar">
             <h1>Asteroid <em>Destroyer</em></h1>

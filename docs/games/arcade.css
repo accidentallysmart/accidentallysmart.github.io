@@ -339,3 +339,100 @@ html.playing-wide{overflow:hidden}
 @media(min-width:851px) and (pointer:fine) and (min-height:541px){
  #game-room #storm #hydraulics:not([hidden])~#probe:not([hidden]){bottom:187px;left:163px;transform:none}
 }
+/* County instruments and research log */
+#station-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+#station{background:#0a2231;color:#dcf6ed;min-height:36px;max-width:100%;padding:7px;border:1px solid #87b0bb77;border-radius:8px;font:600 13px system-ui;color-scheme:dark}
+#game-room #station-row button{padding:7px 11px;min-height:36px;font-size:13px}
+#storm #telemetry{display:flex;align-items:center;gap:11px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#county-time{color:#fff4c7;font-weight:800}
+#air-rh{display:inline-flex;align-items:center;gap:5px;color:#9eeaff}
+#humidity{height:10px;width:35px;accent-color:#70e9fd}
+#humidity::-webkit-meter-bar{background:#364c5a;border:0}
+#humidity::-webkit-meter-optimum-value{background:#70e9fd}
+#roster{white-space:pre-line;font-size:.92em}
+#game-room #chase-log{box-sizing:border-box;width:min(540px,94vw);max-height:84dvh;overflow:auto;touch-action:pan-y;padding:18px;background:#0b202d;border:1px solid #42717b;color:#e5f7ff;border-radius:16px;color-scheme:dark}
+#chase-log::backdrop{background:#03101de3}
+#chase-log header{display:flex;gap:6px;align-items:center}
+#log-title{font-size:20px;flex:1}
+#chase-log p{font:13px/1.6 system-ui;color:#c7dde6;margin:7px 0;white-space:pre-line}
+#records article{border-top:1px solid #315565;padding:13px 0 6px}
+#chase-profile{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0;font:11px system-ui;color:#b4d2dd}
+#chase-profile div{padding:9px;background:#142e3e;border-radius:7px;min-width:0;overflow-wrap:anywhere}
+#chase-profile b{display:block;color:#acffdb;margin-top:3px;font-size:14px}
+#records strong{font:700 15px/1.3 system-ui;color:#adf8d3}
+#map-tools,#thermo header,#risk-days{display:flex;align-items:center;gap:6px}
+#game-room #map-tools button,#map-tools select{padding:5px 9px;min-height:32px;font-size:12px;border-radius:7px}
+#map-tools select{flex:1;min-width:0;background:#112c37;color:white;border:1px solid #497384}
+#game-room #map-measure[aria-pressed=true],#game-room #risk-days button[aria-pressed=true]{background:#234655;border-color:#96fcd8;color:#abffe1}
+#weather-map #atlas{touch-action:none}
+#storm #radar-scale.reflect::before{background:linear-gradient(90deg,#264777,#84e2fc,#22da59,#189040,#ffed4b,#fc9324,#a10c21,#fff5fd,#e13df2,#4cdded)}
+#ruler-info{text-align:center;color:#c4f3e6;font:12px/1.4 system-ui}
+#game-room #thermo{box-sizing:border-box;width:min(710px,95vw);max-height:91dvh;overflow:auto;background:#0d202b;color:#ebf9ff;padding:18px;border:1px solid #3b5b70;border-radius:16px;touch-action:pan-y}
+#thermo::backdrop{background:#020911cf}
+#thermo header{justify-content:space-between;font:bold 21px system-ui}
+#risk-days{margin:16px 0 10px}
+#game-room #risk-days button{flex:1;font-size:13px;padding:7px}
+#thermo p,#thermo small{font:13px/1.5 system-ui;color:#bad1e0}
+#thermo-tip{min-height:40px}
+.sounding{display:grid;align-items:center;gap:12px;grid-template-columns:1fr .68fr}
+#hodograph{display:block;width:100%;height:auto;border-radius:12px}
+#thermo-values{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#game-room #thermo-values button{display:grid;justify-items:start;justify-content:start;gap:3px;background:#142e3e;font:12px system-ui;color:#b7cdd6;padding:8px 11px}
+#thermo-values b{font:700 15px monospace;color:#b7ffdc}
+@media(max-width:850px),(pointer:coarse){
+ #storm #weather-map .atlas-column{height:min(55dvh,440px)}
+ #game-room #radar-modes button{font-size:10px;padding:4px}
+ #game-room #map-tools button{min-width:32px;padding:4px}
+ #storm #radar-scale.damage{font-size:9px}
+}
+@media(max-width:590px){
+ #game-room #thermo{padding:12px}
+ #thermo header{font-size:17px}
+ #game-room #risk-days button{padding:5px;font-size:11px}
+ .sounding{grid-template-columns:1fr}
+ .sounding>div:last-child{width:210px;margin:auto}
+ #thermo-tip{position:sticky;bottom:0;background:#0d202b;padding:9px;border-radius:9px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #storm #weather-map .atlas-column{height:100%;width:45%}
+ #game-room #map-tools button,#map-tools select{font-size:10px;padding:3px;min-height:26px}
+}
+#garage>strong{width:100%;font:700 11px/1.35 system-ui;text-transform:uppercase;letter-spacing:.07em;color:#9effd7;margin-top:3px}
+#storm #garage{max-width:min(530px,100%)}
+#game-room #showroom{box-sizing:border-box;width:min(520px,94vw);max-height:92dvh;overflow:auto;background:#081b26;color:#f2fbff;border:1px solid #3d6475;border-radius:18px;padding:16px;color-scheme:dark;touch-action:pan-y}
+#showroom::backdrop{background:#020b13df}
+#showroom :is(header,.purchase,.model-tools){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#truck-name{font:bold 21px system-ui}
+#truck-model{display:block;width:100%;height:clamp(155px,33dvh,270px);background:radial-gradient(ellipse at 48% 66%,#446375,#102c3b 70%);border-radius:12px;margin:10px 0;cursor:grab;touch-action:none}
+#showroom .model-tools,#truck-gear,#truck-price{font:500 13px/1.5 system-ui;color:#c3dae6;white-space:pre-line}
+#truck-specs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:12px;font:bold clamp(11px,3vw,15px) system-ui}
+#truck-specs div{background:#132e3e;border-radius:7px;padding:8px 4px;text-align:center}
+#truck-specs span{display:block;font:500 11px system-ui;color:#a3c7d9;margin-bottom:5px}
+#showroom .purchase{padding-top:13px;border-top:1px solid #335363}
+#game-room #storm #truck-action{background:#a4ffda;color:#092a24;font-weight:750}
+#probe-feeds{display:flex;gap:6px;flex-wrap:wrap}
+#game-room #probe-feeds button{color:#a4ffda;min-height:35px;font-size:12px;padding:7px}
+#feed-panel{position:absolute;inset:12px 12px auto;display:flex;gap:8px;justify-content:space-between;pointer-events:none;align-items:start}
+#feed-panel>div{padding:11px 14px;background:var(--panel);border-radius:10px;color:#eefffb;font:12px/1.6 monospace}
+#feed-panel b{display:block;color:#98facc}
+#feed-panel button{pointer-events:auto}
+#game-room #truck-action:disabled{opacity:.53}
+@media(max-width:850px),(pointer:coarse){
+ #storm #telemetry{top:125px;bottom:auto;font-size:10px;gap:7px;padding:6px 9px}
+ #storm #humidity{width:23px}
+ #game-room #weather-map header{gap:6px}
+ #game-room #weather-map header button{font-size:11px;min-height:35px;padding:5px}
+ #weather-map header strong{font-size:13px}
+ #storm #station-row{gap:4px}
+ #storm #station-row button,#storm #station{font-size:11px;min-height:33px;padding:6px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #storm #telemetry{top:64px;left:auto;right:12px;transform:none;font-size:10px;gap:5px}
+}
+@media(max-width:410px){
+ #storm #telemetry{font-size:9px;letter-spacing:0}
+ #storm #headcount{display:none}
+ #storm #brief{padding:12px}
+ #storm #brief h1{font-size:32px}
+ #game-room #storm #garage button{font-size:10px}
+}

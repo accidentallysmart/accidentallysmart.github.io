@@ -9,7 +9,7 @@ export const fleet=[
   {name:'Scout',speed:44,armor:1,mass:1950,turn:1.65,cost:0,color:0xdc782c},
   {name:'Rally',speed:58,armor:1.18,mass:2190,turn:2,cost:2600,color:0x119a94},
   {name:'Bastion',speed:51,armor:2.25,mass:3540,turn:1.32,cost:7800,color:0xe3d7a1},
-  {name:'Dominator V1',speed:48,armor:1.55,mass:2750,turn:1.55,cost:0,color:0xd82a23,hydraulics:1.8,lowerOnly:true,gear:'Lowering suspension · No anchors'},
+  {name:'Dominator V1',speed:48,armor:1.55,mass:2750,turn:1.55,cost:8500,color:0xd82a23,hydraulics:1.8,lowerOnly:true,gear:'Lowering suspension · No anchors'},
   {name:'Dominator V2',speed:44,armor:2.05,mass:3320,turn:1.44,cost:14500,color:0x363b44,gear:"Lowering suspension + spikes",hydraulics:2.1,holding:181},
   {name:'Dominator V3',speed:42,armor:2.5,mass:5100,turn:1.28,cost:32500,color:0xab171c,gear:"Air suspension + skirts + spikes",hydraulics:2.4,holding:208},
   {name:'Ranger',speed:47,armor:1.25,mass:2450,turn:1.67,cost:0,color:0x3061a2,trail:true},
@@ -20,14 +20,14 @@ export const fleet=[
 ];
 export function resetTruck(p,x,z,yaw=0){
   Object.assign(p,{x,z,yaw,vx:0,vz:0,speed:0,groundSpeed:0,hp:100,altitude:0,rise:0,
-    pitch:0,roll:0,spin:0,tumble:0,nod:0,steer:0,slip:0,wind:0,windX:0,windZ:0,
-    load:1,airtime:0,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0,ram:0,deploying:false,stress:0,hydraulicLock:0,debrisHits:0});
+    rack:0,pitch:0,roll:0,spin:0,tumble:0,nod:0,steer:0,slip:0,wind:0,windX:0,windZ:0,
+    load:1,airtime:0,loft:0,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0,ram:0,deploying:false,stress:0,hydraulicLock:0,debrisHits:0});
 }
 // The shader and the wind field use the same radius. Air spirals inward at
 // ground level, accelerates at the wall and fans out as it rises.
 export const coreRadius=c=>c.radius??(c.rank===5?80:c.rank===4?32:19)*c.width;
 export function sampleWind(p,cells,t){
-  let mph=7,wx=0,wz=0,lift=0,swirl=0;
+  let mph=7,wx=0,wz=0,lift=0,swirl=0,core=null;
   for(const c of cells){
     const dx=p.x-c.x,dz=p.z-c.z,range=Math.hypot(dx,dz);
     const contact=c.contact??Number(c.rank>=3);
@@ -35,20 +35,29 @@ export function sampleWind(p,cells,t){
     const r=range/radius;
     const gust=Math.sin(t*2.8+dx*.043+dz*.039)*.055+Math.cos(t*5.1-dz*.07)*.035;
     const pressure=(c.peak-7)*Math.pow(1/Math.max(1,r),.82);
-    const speed=7+pressure*(.97+gust);
+    let surge=0;
+    for(const sub of c.vortices||[]){
+      const d=Math.hypot(p.x-sub.x,p.z-sub.z)/sub.radius;
+      surge=Math.max(surge,sub.power/(1+d*d));
+    }
+    const speed=7+pressure*(.97+gust)+surge;
     if(speed<=mph)continue;
-    mph=speed;
+    mph=speed;core=contact?c:null;
     // The centre has low tangential speed but a powerful vertical draft.
     const nx=dx/Math.max(.1,range),nz=dz/Math.max(.1,range);
     const tangent=Math.min(1,r*1.45);
-    const radial=-.26+contact*(-.30+.23*tangent+1.13*smooth((p.altitude||0)/32));
+    const radial=-.26+contact*(-.30+.23*tangent+1.13*smooth(((p.altitude||0)-16)/29));
     const eddy=Math.sin(t*1.7+dz*.053);
     wx=mph*MPH*(nz*tangent*.91+nx*radial+.12*eddy);
     wz=mph*MPH*(-nx*tangent*.91+nz*radial+.10*Math.cos(t*1.9+dx*.08));
     swirl=contact*mph/145*smooth((2.25-r)/1.6);
-    lift=contact*(c.peak/99)**2*(1+gust)*smooth((1.95-r)/.95);
+    lift=contact*smooth((c.peak+surge-91)/15)*((c.peak+surge)/99)**2*(1+gust)*smooth((1.95-r)/.95);
   }
-  return {mph,wx,wz,lift,swirl};
+  if(p.flow){
+    wx+=p.flow.x;wz+=p.flow.z;
+    mph=Math.max(mph,Math.hypot(wx,wz)/MPH);
+  }
+  return {mph,wx,wz,lift,swirl,core};
 }
 
 function hit(p,damage,reason,armor){
@@ -95,7 +104,7 @@ function land(p,v){
   p.altitude=0;
   p.rise=fall>6&&p.hp>0?fall*.15:0;
   p.tumble*=.18;p.nod*=.16;
-  p.airtime=0;
+  p.airtime=p.loft=0;
 }
 
 // Keep the horizontal velocity in world space. Turning the body cannot
@@ -121,7 +130,13 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   // Radar jacks level the antenna without anchoring or armoring the truck.
   const protection=v.dow?0:p.ram;
   const fixed=protection>.88&&!!v.holding;
-  const lift=(fixed?0:1-.52*protection)*Math.min(4.4,w.lift*massRatio*(wasFlying?1.14:1))*(1-smooth((p.altitude-5)/32));
+  // Passing through the updraft into divergent air reduces re-capture
+  // on descent. The travelled height depends on wind and vehicle mass.
+  // Strong sustained inflow delays escape. A collapsing circulation
+  // or a downdraft allows the vehicle to fall out sooner.
+  const carry=clamp(1+((w.core?.inflow??22)-22)*.022-(w.core?.burst??0)*.4,.55,1.2);
+  const divergence=smooth((p.loft/carry-16)/27);
+  const lift=(1-divergence*.92)*(fixed?0:1-.52*protection)*Math.min(4.4,w.lift*massRatio*(wasFlying?1.14:1))*(1-smooth((p.altitude-13)/33));
   const load=p.load=wasFlying?0:clamp(1-lift,0,1);
   const s=Math.sin(p.yaw),c=Math.cos(p.yaw);
   const forward=p.vx*s-p.vz*c,side=p.vx*c+p.vz*s;
@@ -132,20 +147,46 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const area=(1+Math.abs(Math.sin(p.roll))*.55)*massRatio;
   const sideForce=cross*Math.abs(cross)*.0039*area;
   const noseForce=along*Math.abs(along)*.00135*area;
-  const grip=load*(offroad&&!v.trail?(p.tires?.85:.6):1)*(1-(p.rain||0)*(p.tires?.07:.19));
-  const speedCap=throttle<0?15:v.speed*(offroad&&!v.trail?.68:1);
+  const wetGrip=1-(p.rain||0)*(p.tires?.07:.19);
+  const grip=load*(offroad&&!v.trail?(p.tires?.85:.6):1)*wetGrip*(1-(p.wx?.ice||0)*(p.tires?.8:1));
+  // A speed-sensitive steering rack. Limit curvature by available tire
+  // grip so the heading and path turn together instead of sliding apart.
+  const speedAbs=Math.abs(forward);
+  const response=steer?8.6:12;
+  p.steer+=(steer-p.steer)*(1-Math.exp(-dt*response));
+  const input=p.steer*(.72+.28*p.steer*p.steer);
+  const wheelbase=v.dow?4.2:v.tiv?3.7:3.2;
+  const tireLimit=grip*13.8;
+  const curvature=Math.min(.116*v.turn,12.4/(speedAbs*speedAbs+18));
+  const turn=input*forward*curvature;
+  p.rack=Math.atan(input*wheelbase*curvature);
+  const top=throttle<0?15:v.speed*(offroad&&!v.trail?.68:1);
   const braking=forward*throttle<0;
-  const motor=braking?13:8.7*clamp((speedCap-Math.abs(forward))*.19,0,1);
-  const resistance=throttle===0?3.5:Math.max(0,Math.abs(forward)-speedCap)*1.8;
+  const corner=Math.abs(input);
+  const approach=clamp((speedAbs-11)/10,0,1);
+  const motor=braking?14:9.2*(1-.49*(speedAbs/top)**2)*clamp((top-speedAbs)/4,0,1);
+  const resistance=throttle===0?3.5:Math.max(0,speedAbs-top)*1.8;
   const drag=clamp(forward/dt+(!throttle?noseForce:0),-resistance,resistance);
-  const drive=throttle?(throttle*motor-drag)*grip:clamp(-drag,-grip*resistance,grip*resistance);
-  p.steer+=(steer-p.steer)*(1-Math.exp(-dt*10));
-  const turn=p.steer*v.turn*clamp(forward/6,-1,1)/(1+Math.abs(forward)*.057);
-  const tireLimit=grip*17;
-  const lateral=clamp(-side*11-sideForce,-tireLimit,tireLimit);
+  const power=throttle*(braking?motor:motor*(1-corner*approach));
+  const slow=Math.sign(forward)*approach*corner*(braking?0:5.6);
+  const drive=throttle?(power-drag-slow)*grip:clamp(-drag-slow,-grip*(resistance+Math.abs(slow)),grip*(resistance+Math.abs(slow)));
+  const lateral=clamp(p.spin*forward-side*12-sideForce,-tireLimit,tireLimit);
   const ax=(drive+noseForce)*s+(lateral+sideForce)*c;
   const az=-(drive+noseForce)*c+(lateral+sideForce)*s;
   p.vx+=ax*dt;p.vz+=az*dt;
+  if(wasFlying&&w.core){
+    // Drag toward the moving updraft in its own reference frame. The
+    // inward component weakens with height and the flow fans outward.
+    const c=w.core,dx=p.x-c.x,dz=p.z-c.z;
+    const radius=coreRadius(c),d=Math.max(1,Math.hypot(dx,dz));
+    const height=Math.max(divergence,smooth((p.altitude-20)/22));
+    const strength=smooth((2.3-d/radius)/1.6)*Math.min(1,w.lift)*Math.sqrt(massRatio);
+    const radial=(height*48-13)*Math.min(1,d/(radius*.65));
+    const tangent=Math.min(w.mph*.105,Math.sqrt(6*d));
+    const follow=1-Math.exp(-dt*strength*.68);
+    p.vx+=((c.vx||0)+(dz*tangent+dx*radial)/d-p.vx)*follow;
+    p.vz+=((c.vz||0)+(-dx*tangent+dz*radial)/d-p.vz)*follow;
+  }
   if(protection>0){
     const brake=fixed?0:Math.exp(-dt*load*(5+p.ram*15));
     p.vx*=brake;p.vz*=brake;
@@ -160,8 +201,8 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   }else{
     const yawKick=-w.swirl*(1-load)*2.3+clamp(sideForce*.022,-.7,.7)*(1-load);
     p.spin+=(turn*grip+yawKick-p.spin)*(1-Math.exp(-dt*(3+7*load)));
-    const bank=clamp(lateral*.009-sideForce*.014,-.43,.43);
-    const pitch=clamp(drive*.006+along*.0007,-.11,.11);
+    const bank=clamp(lateral*.0021-sideForce*.003,-.045,.045);
+    const pitch=clamp((drive+noseForce)*.00155,-.023,.023);
     const restRoll=!p.hp&&Math.cos(p.roll)*Math.cos(p.pitch)<0?Math.PI:bank;
     p.tumble+=dt*(wrap(restRoll-p.roll)*93-13*p.tumble);
     p.nod+=dt*((pitch-p.pitch)*91-14*p.nod);
@@ -179,6 +220,8 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
     else p.altitude=p.rise=0;
   }else{
     p.airtime+=dt;
+    // Count recirculation even while the updraft nearly balances gravity.
+    p.loft+=(Math.max(0,p.rise)+Math.min(2,p.altitude*.18))*dt;
     p.maxHeight=Math.max(p.maxHeight,p.altitude);
   }
   if(!p.hp&&!p.altitude){
@@ -201,10 +244,11 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
     const downhill=p.x<below.x?-1:1;
     p.vx+=downhill*dt*7;
   }
-  if(Math.abs(x)>2140||blocked(x,p.z,p.altitude)){
+  const edge=p.mapEdge??3390;
+  if(Math.abs(x)>edge||blocked(x,p.z,p.altitude)){
     impact=Math.abs(p.vx);p.vx*=-.28;
   }else p.x=x;
-  if(Math.abs(z)>2140||blocked(p.x,z,p.altitude)){
+  if(Math.abs(z)>edge||blocked(p.x,z,p.altitude)){
     impact=Math.max(impact,Math.abs(p.vz));p.vz*=-.28;
   }else p.z=z;
   if(impact>6&&p.hit<.58){

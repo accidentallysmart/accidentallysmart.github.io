@@ -5,6 +5,7 @@ import {forecast,ef} from './fronts.js';
 // Replaying that history also puts late joiners in the same damaged town.
 export function damageField(change){
   const grid=new Map(),wrecks=new Map(),reports=new Map(),pieces=[];
+  const faults=[];
   let serial=0,last=null;
   function expose(x,z,kind,height,color,limit){
     const index=Math.floor(x/160)*64+Math.floor(z/160);
@@ -14,6 +15,7 @@ export function damageField(change){
     return o;
   }
   function fracture(o,c,time){
+    if(o.kind==='pole'||o.kind==='utility')faults.push({x:o.x,z:o.z,y:o.height,time,seed:o.id});
     o.down=true;
     change(o,true);
     const dx=o.x-c.x,dz=o.z-c.z;
@@ -36,24 +38,31 @@ export function damageField(change){
   function sample(c,time,live){
     const i=Math.floor(c.x/160),k=Math.floor(c.z/160),radius=coreRadius(c);
     const span=Math.ceil(radius*Math.max(1,c.peak/70)**(1/.82)/160);
-    if(!reports.has(c.id))reports.set(c.id,{name:c.name,hits:new Set(),evidence:0,peak:0});
+    if(!reports.has(c.id))reports.set(c.id,{name:c.name,hits:new Set(),evidence:0,peak:0,path:[]});
     const report=reports.get(c.id);
+    if(!report.path.length||time%3===0)report.path.push({x:c.x,z:c.z,width:c.radius*2});
     report.last=time;report.peak=Math.max(report.peak,c.peak);
     for(let x=i-span;x<=i+span;x++)for(let z=k-span;z<=k+span;z++){
       const block=grid.get(x*64+z);
       if(!block)continue;
       for(const o of block){
         const dist=Math.max(radius,Math.hypot(o.x-c.x,o.z-c.z));
-        if(c.peak*Math.pow(radius/dist,.82)<o.limit)continue;
+        let local=c.peak*Math.pow(radius/dist,.82);
+        for(const sub of c.vortices){
+          const d=Math.hypot(o.x-sub.x,o.z-sub.z)/sub.radius;
+          local+=sub.power/(1+d*d);
+        }
+        if(local<o.limit)continue;
         // A fallen fence alone can't support a violent survey rating.
         // Revisit the footprint as winds build against stronger structures.
         if(!o.down||report.hits.has(o.id)){
-          const proxy=Math.min(o.limit*1.18,c.peak*Math.pow(radius/dist,.82));
+          const proxy=Math.min(o.limit*1.18,local);
           report.evidence=Math.max(report.evidence,proxy);
           report.rating=ef(report.evidence);
           report.hits.add(o.id);
         }
         if(!o.down){
+          report.lastHit=time;
           if(live)fracture(o,c,time);
           else {o.down=true;change(o,true);}
         }
@@ -63,7 +72,7 @@ export function damageField(change){
   }
   function reset(){
     for(const [o] of wrecks){o.down=false;change(o,false);}
-    reports.clear();wrecks.clear();pieces.length=0;last=null;
+    reports.clear();wrecks.clear();pieces.length=faults.length=0;last=null;
   }
   function update(time){
     const end=Math.floor(time*2);
@@ -78,8 +87,9 @@ export function damageField(change){
     }
     for(const [id,report] of reports)if(time-report.last>360)reports.delete(id);
     while(pieces.length>400||pieces.length&&time-pieces[0].time>9)pieces.shift();
+    while(faults.length&&(faults.length>48||time-faults[0].time>1.5))faults.shift();
   }
-  return {expose,update,reset,wrecks,reports,pieces};
+  return {expose,update,reset,wrecks,reports,pieces,faults};
 }
 
 // The wind carries fragments on an arc before gravity and drag take over.

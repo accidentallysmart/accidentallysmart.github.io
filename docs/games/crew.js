@@ -68,11 +68,11 @@ function makePeer(scene){
   }};
 }
 export function crew(scene,sample,onLost){
-  let lease,slot,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
+  let lease,slot,mapEdge=preview?3390:2140,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
   const peers=[];
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
-    slot=msg.slot;fleetSize=msg.fleetSize||3;
+    mapEdge=msg.mapEdge||2140;slot=msg.slot;fleetSize=msg.fleetSize||3;
     const received=performance.now();
     players=msg.players.map(p=>{
       if(p.vx!==undefined)return {...p,received};
@@ -126,7 +126,7 @@ export function crew(scene,sample,onLost){
       return players.find(p=>p.slot===slot);
     },
     now:()=> (performance.now()+serverOffset)/1000,
-    leave,get slot(){return slot;},get players(){return players;},
+    leave,get mapEdge(){return mapEdge;},get slot(){return slot;},get players(){return players;},
     draw(dt,camera){
       const others=players.filter(p=>p.slot!==slot).sort((a,b)=>a.slot-b.slot);
       while(peers.length<others.length)peers.push(makePeer(scene));

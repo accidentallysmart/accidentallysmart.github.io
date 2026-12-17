@@ -1,16 +1,13 @@
 import * as T from './lib/three.module.min.js';
 
-export const towns=[
-  {name:'Harlow',x:0,z:0},
-  {name:'Red Oak',x:-880,z:-440},
-  {name:'Milton',x:880,z:440},
-  {name:'Harper',x:440,z:-1320},
-  {name:'Willow',x:-440,z:1320}
-];
-export const inTown=(x,z,r=183)=>towns.some(t=>Math.abs(t.x-x)<r&&Math.abs(t.z-z)<r);
+import {towns,water,radars,routes} from './region.js';
+export {towns};
+export const inTown=(x,z,r=183)=>towns.some(t=>Math.max(Math.abs(t.x-x),Math.abs(t.z-z))<r+(t.city?146:0));
 export function localRoad(x,z){
   return towns.some(t=>{
     const a=Math.abs(t.x-x),b=Math.abs(t.z-z);
+    if(Math.abs(x-t.x-52)<17.5&&z>=t.z-154&&z<=t.z-106)return true;
+    if(t.city&&Math.max(a,b)<306&&[205,300].some(n=>Math.min(Math.abs(a-n),Math.abs(b-n))<6.5))return true;
     return (a<113&&Math.abs(b-108)<4.6)||(b<113&&Math.abs(a-108)<4.6);
   });
 }
@@ -244,9 +241,84 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
     end();
   }
 
-  for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){
+  // Share facade textures between blocks. Strips of occupied windows
+  // get their own emissive map so dark floors remain dark after sunset.
+  const facades=[0,1,2].map(style=>{
+    const windows=document.createElement('canvas');windows.width=256;windows.height=512;
+    const light=windows.getContext('2d');light.fillStyle='#000';light.fillRect(0,0,256,512);
+    const mat=surface(256,512,g=>{
+      g.fillStyle=['#5f6c78','#7c6259','#345467'][style];g.fillRect(0,0,256,512);
+      for(let j=0;j<16;j++)for(let k=0;k<8;k++){
+        const left=32*k+3,top=j*32+5;
+        g.fillStyle='#26394c';g.fillRect(left,top,26,21);
+        g.fillStyle='#56778a';g.fillRect(left+1,top+2,24,7);
+        if((j*37+k*13+style*3)%11<4){
+          light.fillStyle=(k+j)%4?'#ffca78':'#addaff';light.fillRect(left+1,top+1,24,18);
+          light.fillStyle='#573f30';light.fillRect(left+12,top,1,20);
+        }
+      }
+    });
+    mat.emissiveMap=new T.CanvasTexture(windows);mat.emissiveMap.colorSpace=T.SRGBColorSpace;
+    mat.emissive.setHex(0xffffff);mat.emissiveIntensity=.12;
+    return mat;
+  });
+  function station(x,z,name){
+    // A four-bay field office. The southern apron opens on the loop road.
+    x+=52;z-=162;
+    box(x,.06,z+24,35,.06,57,0x494f55);
+    for(let n=-2;n<=2;n++)box(x+n*6,.11,z+30,.14,.02,26,0xfce7a3);
+    const hall=begin(x,z,'wall',8,0x376587,164);
+    box(x,4,z,34,8,16,0x345877);
+    solid({x,z,w:18,d:9.4,h:8,structure:hall});
+    for(let k=-1.5;k<=1.5;k++){
+      box(x+k*7,2.83,z+8.08,6.54,5.7,.19,trim);
+      for(let j=-1;j<=1;j++)box(x+k*7+j*1.76,3.77,z+8.23,1.49,.82,.1,glass);
+      box(x+k*7,5.96,z+8.5,1.55,.19,.38,0xffeda1,0,0,lamps);
+      glow(x+k*7,.13,z+13,11,19);
+    }
+    box(x,8.08,z,35,.32,17.4,0x9ab5c7);
+    label(name.toUpperCase()+'  /  STORM RESEARCH',x,7,z+8.3,24,1.65,0);
+    box(x+12,13,z,.22,10,.22,metal);
+    box(x+12,18,z,.36,.4,.36,0xff4747,0,0,lamps);
+    end();
+  }
+  function downtown(x,z,index){
+    const offset=index*17;
+    for(const side of [-1,1]){
+      for(const lane of [205,300]){
+        box(x+side*lane,.064,z,13,.068,611,0x44484c);
+        box(x,.064,z+side*lane,611,.068,13,0x44484c);
+        for(let m=-10;m<=10;m++){
+          box(x+side*lane,.107,z+28*m,.16,.01,12,trim);
+          box(x+28*m,.107,z+side*lane,12,.01,.16,trim);
+        }
+      }
+      for(const row of [-1,1])for(const lane of [169,252]){
+        for(const dz of [46,103,162,252]){
+          const bx=x+lane*side,bz=z+dz*row,n=lane+offset+dz*3+side+2*row;
+          const h=15+(n*13)%39,w=lane===169?33:41,d=34;
+          box(bx,.055,bz,w+17,.089,d+18,0x858688);
+          shadow(bx,.16,bz,w+32,d+34);
+          const block=begin(bx,bz,'wall',h,0x607081,181+n%37);
+          solid({x:bx,z:bz,w:w/2+1.4,d:d/2+1.4,h,structure:block});
+          shape(cube,bx,h*.5,bz,w,h,d,0xffffff,0,0,facades[n%3]);
+          box(bx,2.23,bz,w+.4,4.45,d+.4,0x2b3740);
+          box(bx,4.46,bz,w+1.4,.4,d+1.4,0x8f9ca2);
+          box(bx,h,bz,w+.5,.57,d+.5,metal);
+          box(bx,h+1,bz,11,2.2,9,0x798595);
+          if(n%3===1){
+            box(bx+7,h+4,bz,.23,8,.23,metal);
+            box(bx+7,h+8,bz,.55,.55,.55,0xff4742,0,0,lamps);
+          }
+          for(let k=-2;k<=2;k++)box(bx+k*5.7,2.3,bz-row*17.23,4.8,3,.12,k%2?glass:0xe5ae74,0,0,lamps);
+          end();
+        }
+      }
+    }
+  }
+  for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
     const x=i*440+42+random()*36,z=j*440+60+random()*320;
-    if(inTown(x,z,220))continue;
+    if(inTown(x,z,220)||water(x,z,60))continue;
     home(x,z,-1,true);farms.push([x,z]);
     box(x-21,.075,z,36,.06,7,0x988970);
     for(const dx of [20,32]){
@@ -256,7 +328,34 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
       solid({x:x+dx,z,w:6,d:6,h:19,structure});end();
     }
   }
-  towns.forEach(({name,x,z},index)=>{
+  for(const {axis,offset,road} of routes){
+    for(let i=-7;i<=7;i++)for(const side of [-1,1]){
+      const along=i*440+side*68;
+      const x=axis==='z'?along:offset+side*9,z=axis==='z'?offset-side*9:along;
+      if(inTown(x,z,184)||water(x,z,35))continue;
+      box(x,1.5,z,.14,3,.14,metal);
+      const text=road==='66'?'US 66':'I-'+road;
+      label(text,x,2.7,z,3.3,1.25,axis==='z'?side*Math.PI/2:side>0?0:Math.PI,road==='66'?'#275945':'#254f98');
+    }
+  }
+  for(const site of radars){
+    const {x,z}=site;
+    shape(tube,x,12,z,1.2,24,1.2,metal);
+    for(const side of [-1,1])for(const edge of [-1,1])box(x+side*3,12,z+edge*3,.45,24,.45,trim);
+    for(let n=1;n<=4;n++)box(x,6*n,z,7.3,.33,7.3,metal);
+    shape(new T.IcosahedronGeometry(1,2),x,30,z,6.3,6.3,6.3,0xebf0ec);
+    box(x,36.4,z,.4,.5,.4,0xff5532,0,0,lamps);
+    solid({x,z,w:4,d:4,h:36});
+  }
+  towns.forEach(({name,x,z,city},index)=>{
+    station(x,z,name);
+    if(city)downtown(x,z,index);
+    for(const side of [-1,1]){
+      const dz=side*(city?343:225),sx=x+side*8.8;
+      box(sx,2.75,z+dz,5.3,1.35,.16,0x375448);
+      for(const dx of [-1.8,1.8])box(sx+dx,1.16,z+dz,.14,2.32,.14,metal);
+      label(name.toUpperCase(),sx,2.75,z+dz+side*.095,5.2,1.25,side===1?0:Math.PI,'#155844');
+    }
     // Main street and an outer square of residential side streets.
     box(x,.012,z,362,.012,362,0x626d46);
     for(const s of [-1,1]){
@@ -340,4 +439,5 @@ export function buildTowns({box,shape,begin,end,lamps,solid,random,tube,cone,sha
     }
     tower(x+52,z-64,name);
   });
+  return night=>{for(const mat of facades)mat.emissiveIntensity=.06+night*1.12;};
 }

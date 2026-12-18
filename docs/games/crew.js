@@ -1,13 +1,14 @@
 import * as T from './lib/three.module.min.js';
+import {rbToken,walkers} from './chaser.js';
 import {vehicle} from './vehicles.js';
 import {placeTruck} from './county.js';
 import {roomCoordinates} from './room-coordinates.js';
 import {heightAt} from './elevation.js';
 export const preview=!!window.ASS_CONFIG.preview;
 export function token(){
-  try{return localStorage.getItem('ass_api_token')||'';}catch{return '';}
+  try{return rbToken()||localStorage.getItem('ass_api_token')||'';}catch{return '';}
 }
-async function send(action,body,keepalive=false){
+export async function send(action,body,keepalive=false){
   const auth=token();
   const headers=body?{'Content-Type':'application/json',Authorization:'Bearer '+auth}:{};
   const response=await fetch(window.ASS_CONFIG.apiBase+'/api/twisters/'+action,{
@@ -32,13 +33,14 @@ function makePeer(scene){
   const pods=[probe,probe.clone(),probe.clone()];
   scene.add(truck,label,...pods);
   let previous;
-  return {draw(p,dt,camera){
+  return {draw(p,dt,camera,passengerView=false){
     const readings=p?.probes||(p?.probe?[p.probe]:[]);
     pods.forEach((pod,i)=>{
+      // A passenger's probes remain on the ground while the driver owns the cab.
       const q=readings[i];pod.visible=!!q;
       if(q)pod.position.set(q.x,heightAt(q.x,q.z)+.72,q.z);
     });
-    if(!p){truck.visible=model.shadow.visible=label.visible=false;return;}
+    if(!p||p.ride!=null||passengerView){truck.visible=model.shadow.visible=label.visible=false;return;}
     const changed=previous!==p.slot+p.name;
     if(changed){
       const ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,96);
@@ -70,11 +72,13 @@ function makePeer(scene){
   }};
 }
 export function crew(scene,sample,onLost){
-  let lease,slot,coords,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
+  let balance=0,lease,slot,coords,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
   const peers=[];
+  const walk=walkers(scene,(type,data)=>send(type,{...data,lease}));
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
     coords=roomCoordinates(msg.mapEdge,msg.maxAltitude);slot=msg.slot;fleetSize=msg.fleetSize||3;
+    balance=msg.balance||0;
     const received=performance.now();
     players=msg.players.map(raw=>{
       const p=coords.decode(raw);
@@ -95,7 +99,7 @@ export function crew(scene,sample,onLost){
   function leave(){
     revision++;clearTimeout(timer);
     if(lease)send('leave',{lease},true).catch(()=>{});
-    lease=null;players=[];slot=undefined;
+    lease=null;players=[];balance=0;slot=undefined;
     peers.forEach(p=>p.draw(null));
   }
   async function sync(version,failures=0){
@@ -129,11 +133,13 @@ export function crew(scene,sample,onLost){
       return players.find(p=>p.slot===slot);
     },
     now:()=> (performance.now()+serverOffset)/1000,
-    leave,get slot(){return slot;},get players(){return players;},
+    leave,get balance(){return balance;},get slot(){return slot;},get players(){return players;},
     draw(dt,camera){
+      const self=sample();
+      walk(players.map(p=>p.slot===slot?{...p,foot:self.foot}:p),performance.now()/1000);
       const others=players.filter(p=>p.slot!==slot).sort((a,b)=>a.slot-b.slot);
       while(peers.length<others.length)peers.push(makePeer(scene));
-      peers.forEach((peer,i)=>peer.draw(others[i],dt,camera));
+      peers.forEach((peer,i)=>peer.draw(others[i],dt,camera,!!others[i]&&others[i].slot===self.team.ride));
     }
   };
 }

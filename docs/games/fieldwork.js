@@ -6,7 +6,11 @@ export const equipment=[
   ['Third probe',9500,'Operate three stations at once. Requires the second probe.'],
   ['All-terrain tires',4200,'More grip on wet roads and in the fields.'],
   ['Impact lining',7200,'Reduces body damage by one third when damage is on.'],
-  ['Precision logger',16000,'Earn 40% more from sustained wind readings.']
+  ['Precision logger',16000,'Earn 40% more from sustained wind readings.'],
+  ['Telephoto lens',4200,'Zoom up to 6× in the field camera.'],
+  ['Low-light sensor',6200,'Brighter nights and clearer night photographs.'],
+  ['Lightning trigger',9000,'Arm the shutter in Photo mode to capture a visible strike.'],
+  ['Tripod',1800,'Steadier pictures while parked or on foot.']
 ];
 const goals=[
   ['Log 60 seconds above 25 mph',p=>p.seconds>=60],
@@ -109,6 +113,7 @@ export function fieldwork(profile,save,announce){
           speed=Math.max(speed,Math.abs(radialVelocity(c,c.radius*Math.cos(a),c.radius*Math.sin(a),truck,1)));
         }
         record(c,'DOW',speed,wx,t,d);
+        if(truck.ram===1&&d<1800&&speed>25){profile.credits+=Math.round((1-d/1800)*speed/14);dirty=true;}
       }
     }
     if(second%3===0)flush();
@@ -145,7 +150,11 @@ export function fieldwork(profile,save,announce){
         p.wind=Math.round(wind);p.peak=Math.max(p.peak,p.wind);
         profile.record=Math.max(profile.record,p.peak);
         logging ||= wind>=25;
-        p.rate=probeRate(p,wind,cells)*multiplier;
+        // Reward distinct measurement sites. Co-located probes divide
+        // the data premium and still earn independently at every tick.
+        const overlap=probes.reduce((n,q)=>n+(q===p?0:Math.max(0,1-Math.hypot(q.x-p.x,q.z-p.z)/140)),0);
+        const quality=1+Math.min(.32,Math.max(0,1009-wx.pressure)/125)+Math.min(.14,(t-p.time)/300);
+        p.rate=probeRate(p,wind,cells)*multiplier*quality/(1+.48*overlap);
         const pay=p.rate*Math.min(1/samplesPerSecond,t-p.time);
         p.cash+=pay;total+=pay;
         // Unique crossings are only a statistic. Every probe continues

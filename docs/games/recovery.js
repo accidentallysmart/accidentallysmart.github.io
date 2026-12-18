@@ -32,6 +32,27 @@ export function workSites(scene,damage){
   const geometries=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.5,1,9)];
   const batches=[[],[]];
   const counts=[0,0],capacity=2048;
+  // Cache local rest poses. Animate only arms, hammers and heads near the
+  // camera. Building progress stays frozen while a player watches a lot.
+  const motion=[],rotation=new T.Matrix4(),rest=new T.Matrix4();
+  let pivot,lastTick=-1;
+  function animate(time,x,z){
+    const tick=Math.floor(time*24);
+    if(lastTick===tick)return;
+    lastTick=tick;
+    const dirty=new Set();
+    for(const p of motion){
+      if((p.x-x)**2+(p.z-z)**2>110**2)continue;
+      const phase=time*(3.6+(p.seed%6)*.34)+p.seed*2.72;
+      const stroke=Math.sin(phase+.38*Math.sin(phase));
+      const angle=p.sign*(p.head?.078*stroke:.96*stroke-.18);
+      rotation.makeRotationZ(angle);
+      rotation.setPosition(p.x,p.y,p.z);
+      rest.multiplyMatrices(rotation,p.local);
+      p.mesh.setMatrixAt(p.i,rest);dirty.add(p.mesh);
+    }
+    for(const mesh of dirty)mesh.instanceMatrix.needsUpdate=true;
+  }
   function part(x,y,z,w,h,d,c,rz=0,round=0){
     const n=counts[round]++,chunk=Math.floor(n/capacity),i=n%capacity;
     let mesh=batches[round][chunk];
@@ -41,26 +62,35 @@ export function workSites(scene,damage){
     }
     item.position.set(x,y,z);item.scale.set(w,h,d);item.rotation.set(0,0,rz);
     item.updateMatrix();mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,color.setHex(c));
+    if(pivot){
+      const local=item.matrix.clone();local.setPosition(x-pivot.x,y-pivot.y,z-pivot.z);
+      motion.push({...pivot,mesh,i,local});
+    }
   }
   function worker(x,y,z,pose){
     const coat=pose%2?0xff8126:0xc2da39,boots=0x222731,skin=pose%3?0xc28c66:0x895b44;
     const s=pose%2?1:-1;
+    const wrist={x:x+s*.245,y:y+1.23,z,sign:s,seed:pose};
     for(const side of [-1,1]){
       part(x+side*.12,y+.11,z,.21,.2,.33,boots);
       part(x+side*.12,y+.49,z,.18,.65,.22,0x304358);
-      const raised=side===s;
+      const raised=side===s;pivot=raised?wrist:null;
       part(x+side*(raised?.375:.31),y+(raised?1.36:1.04),z,.139,.55,.18,0x324356,raised?-s*.94:side*.18);
       part(x+side*(raised?.589:.36),y+(raised?1.52:.77),z,.14,.16,.17,0xe3bc73);
+      pivot=null;
     }
     part(x,y+1.07,z,.48,.62,.32,coat);
     part(x,y+.98,z,.49,.077,.34,0xdde6d8);
     for(const a of [-.122,.122])part(x+a,y+1.22,z,.056,.29,.334,0xf3ebc4);
+    pivot={x,y:y+1.4,z,sign:s,seed:pose,head:true};
     part(x,y+1.55,z,.325,.34,.317,skin,0,1);
     part(x,y+1.61,z,.346,.069,.346,boots,0,1);
     part(x,y+1.733,z,.46,.054,.46,0xffa427,0,1);
     part(x,y+1.81,z,.367,.15,.367,0xffce46,0,1);
+    pivot=wrist;
     part(x+s*.59,y+1.62,z,.047,.52,.055,0x855237);
     part(x+s*.59,y+1.91,z,.24,.12,.117,0x627683);
+    pivot=null;
   }
   function build(job){
     const {x,z,stage,id}=job;
@@ -69,7 +99,10 @@ export function workSites(scene,damage){
     const walls=job.objects.some(o=>o.kind==='wall');
     const h=job.wallHeight||Math.max(2.6,job.height-1.6);
     const side=id%2?1:-1,near=z+side*(job.building?d+1.4:1.9);
-    if(job.active)worker(x+(stage-2)*.78,heightAt(x,near),near,stage+id);
+    if(job.active){
+      const front=near+side*1.12;
+      worker(x+(stage-2)*.78,heightAt(x,front),front,stage+id);
+    }
     if(!job.building)return;
     // Cones, a sawhorse and stacked planks stay inside the lot.
     for(const a of [-1,1]){
@@ -111,8 +144,9 @@ export function workSites(scene,damage){
     }
   }
   let version=-1,lastX=Infinity,lastZ=Infinity;
-  function draw(x,z){
-    if(version===damage.revision&&Math.abs(x-lastX)<15&&Math.abs(z-lastZ)<15)return;
+  function draw(x,z,time=0){
+    if(version===damage.revision&&Math.abs(x-lastX)<15&&Math.abs(z-lastZ)<15)return animate(time,x,z);
+    motion.length=0;lastTick=-1;
     version=damage.revision;lastX=x;lastZ=z;counts.fill(0);
     for(const j of damage.jobs.values()){
       if(!j.stage||Math.hypot(j.x-x,j.z-z)>380)continue;
@@ -123,6 +157,7 @@ export function workSites(scene,damage){
       mesh.visible=mesh.count>0;
       mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
     }));
+    animate(time,x,z);
   }
   return {watch,watching,draw};
 }

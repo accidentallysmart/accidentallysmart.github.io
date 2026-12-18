@@ -13,6 +13,7 @@ try {
   if(sessionStorage.getItem('arcade-return')==='space')current='space';
   sessionStorage.removeItem('arcade-return');
 }catch{}
+if(/[?&](twReplay|twTicket)=/.test(location.search))current='storm';
 const games = {};
 function expand(on) {
   room.classList.toggle('wide', on);

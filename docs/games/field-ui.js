@@ -1,3 +1,4 @@
+import {plainWeather} from './fronts.js';
 const $=id=>document.getElementById(id);
 
 export function fieldPanel(field,towns){
@@ -59,10 +60,11 @@ export function fieldPanel(field,towns){
       nextReading=now+500;
       const wx=storm.local;
       $('county-time').textContent=storm.day.clock;
+      const details=$('reading-mode').getAttribute('aria-pressed')==='true';
       $('sky-data').textContent=player.altitude>.15?(player.rise>0?'↑ ':'↓ ')+Math.abs(player.rise).toFixed(1)+' m/s · Peak '+Math.round(player.maxHeight)+' m':
-        wx.temp+' °F · '+wx.pressure+' hPa · '+wx.sky;
+        wx.temp+' °F · '+(details?wx.pressure+' hPa · '+wx.sky:plainWeather(wx.sky));
       $('humidity').value=wx.humidity;
-      $('rh-value').textContent=wx.humidity+'% RH';
+      $('rh-value').textContent=wx.humidity+(details?'% RH':'% humid');
     },
     open(){return log.open;},
     close(){if(log.open)log.close();}

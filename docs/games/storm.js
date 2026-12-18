@@ -1,16 +1,20 @@
+import {cameraKit} from './camera-kit.js';
+import {recorder} from './tape.js';
+import {account,rbToken,forgetRoblox,identityBar} from './chaser.js';
+import {crewDesk} from './crew-desk.js';
 import * as T from './lib/three.module.min.js';
-import {advanceTruck,resetTruck,fleet,toggleHydraulics,MAP_EDGE,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
+import {repairCost,stability,advanceTruck,resetTruck,fleet,toggleHydraulics,MAP_EDGE,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
 import {heightAt,grade} from './elevation.js';
 import {water} from './region.js';
 import {vehicle} from './vehicles.js';
 import {showroom} from './showroom.js';
-import {weatherDesk} from './outlook.js';
+import {weatherDesk,briefing} from './outlook.js';
 import {collideFragments} from './damage.js';
 import {county,placeTruck,paved} from './county.js';
 import {atmosphere} from './weather.js';
 import {radar,engine} from './instruments.js';
 
-import {crew,preview,occupancy,token} from './crew.js';
+import {crew,preview,occupancy,token,send} from './crew.js';
 import {equipment,fieldwork,formatRate,cameraCost} from './fieldwork.js';
 import {fieldPanel} from './field-ui.js';
 import {forecast,localWeather,daylight} from './fronts.js';
@@ -46,16 +50,21 @@ export function createGame() {
     scene.add(pod);pod.visible=false;
   }
   const player={},storm={};
+  let foot=null,creakAt=0;
   const team=crew(scene,()=>({
-    x:player.x,z:player.z,yaw:player.yaw%(Math.PI*2),speed:clamp(player.speed,-25,70),altitude:player.altitude,
+    foot,team:crewPanel.state,x:player.x,z:player.z,yaw:player.yaw%(Math.PI*2),speed:clamp(player.speed,-25,70),altitude:player.altitude,
     vx:player.vx,vz:player.vz,rise:player.rise,roll:player.roll,pitch:player.pitch,
     ...(player.altitude>0?{vortex:player.vortex,ejected:player.ejected}:{}),
-    wind:Math.round(player.wind),truck:profile.truck,ram:player.ram,probe:positions()[0]||null,probes:positions()
-  }),notice=>{reset();intro(notice);render(0);});
+    wind:Math.round(player.wind),truck:crewPanel.driver()?.truck??profile.truck,ram:crewPanel.state.ride!=null&&!crewPanel.driver()?0:player.ram,probe:positions()[0]||null,probes:positions()
+  }),notice=>{tape.finish(false);reset();intro(notice);render(0);});
   let tracked=0,cells=[],encounter='',cashMessage='',cashUntil=0,joining=false;
+  function flashNote(text){notice=text;noticeUntil=elapsed+4;}
+  const crewPanel=crewDesk(team,player,flashNote,amount=>{
+    profile.credits=Math.max(0,profile.credits+amount);tape.pay(amount,'team');save();
+  });
   const drawMap=radar($('radar'),player,land,team,index=>{
     tracked=index;radarTimer=0;
-  });
+  },crewPanel);
   let profile={credits:0,wins:0,truck:0,unlocked:1,best:0};
   try { Object.assign(profile,JSON.parse(localStorage.getItem(statsKey))); } catch {}
   const save=()=>{try{localStorage.setItem(statsKey,JSON.stringify(profile));}catch{}};
@@ -71,11 +80,15 @@ export function createGame() {
   profile.unlocked|=1|64;
   const field=fieldwork(profile,save,message=>{cashMessage=message;cashUntil=elapsed+6;});
   const panel=fieldPanel(field,land.towns);
+  const tape=recorder({player,field,room:team,crew:crewPanel,profile,review,towns:land.towns});
+  const lens=cameraKit(screen,camera,field,(label,n,src,t)=>{
+    profile.credits+=n;profile.photos=(profile.photos||0)+1;tape.photo(label,n,src,t);save();
+  });
   const positions=()=>field.probes.map(({x,z,wind})=>({x,z,wind}));
   function loadKit(){
     player.damageEnabled=profile.damage===true;
     player.tires=field.owned(2);player.reinforced=field.owned(3);
-    if(!player.damageEnabled){player.hp=100;player.crash='';}
+    if(!player.damageEnabled){player.hp=100;player.crash='';if(player.wear)for(const k in player.wear)player.wear[k]=0;}
   }
   let shop=false;
   if(!fleet[profile.truck]||!(profile.unlocked&(1<<profile.truck)))profile.truck=0;
@@ -91,7 +104,9 @@ export function createGame() {
   let recenterAt=0,feed=null,feedYaw=0;
   let lastScene=0,renderScale=1,frameSamples=0,frameTime=0;
   function reset(){
+    if(mode==='photo')lens.end();
     desk.close();
+    foot=null;crewPanel.reset();
     feed=null;$('feed-panel').hidden=true;
     panel.close();land.weathering(null);priorTime=noticeUntil=0;
     endLook();orbit=lift=0;reverseView=false;night=false;
@@ -105,11 +120,22 @@ export function createGame() {
     field.clear();pods.forEach(p=>p.visible=false);chaseYaw=airView=0;
     $('weather-map').hidden=$('photo-panel').hidden=true;
   }
+  let forecastDay;
+  $('dismiss-brief').onclick=()=>$('briefing').hidden=true;
   function conditions(){
     const t=team.now();
     worldTime=t;storm.time=t;clock=t%3600;
     storm.day=daylight(t);night=storm.day.night;
     cells=forecast(t);
+    const day=Math.floor((t+360)/1440);
+    if(day!==forecastDay){
+      const f=briefing(t,land.towns);
+      $('outlook-title').textContent='06:00 · '+f.risk+' risk · '+f.confidence+'% confidence';
+      $('outlook-body').textContent=f.detail;
+      $('briefing').hidden=false;
+      if(forecastDay!=null){notice='New outlook · '+f.place;noticeUntil=elapsed+8;}
+      forecastDay=day;
+    }
     const focus=cells.find(c=>c.slot===tracked)||cells.reduce((a,b)=>a.peak>b.peak?a:b);
     tracked=focus.slot;
     storm.local=localWeather(player,cells,land.towns);
@@ -163,48 +189,66 @@ export function createGame() {
       $('vehicle-info').textContent=field.goal();
       return;
     }
-    const locked=mode==='pause'&&(player.altitude>0||player.ram>0||player.deploying);
+    const locked=mode==='pause'&&(!!crewPanel.driver()||player.altitude>0||player.ram>0||player.deploying);
     panel.menu(mode,locked);
     dealer.list(locked);
     const v=fleet[profile.truck];
-    $('vehicle-info').textContent=locked?'Stow equipment and park before switching trucks.':
+    $('vehicle-info').textContent=crewPanel.driver()?'Leave the passenger seat on radar to switch vehicles.':locked?'Stow equipment and park before switching trucks.':
       v.gear?v.gear+(v.hydraulics?' · Stop + H':''):
       v.trail?'All-terrain tires · No field speed penalty':['Scout · Balanced handling','Rally · Fastest on roads','Bastion · Heavy armor'][profile.truck];
   }
   $('damage-mode').onclick=()=>{profile.damage=!profile.damage;save();loadKit();garage();};
   $('shop-mode').onclick=()=>{shop=!shop;garage();};
   function relocate(repair){
-    const spawn=panel.spawn(team.slot),hp=player.hp;
+    foot=null;
+    const spawn=panel.spawn(team.slot),hp=player.hp,wear=player.wear;
     resetTruck(player,spawn.x,spawn.z,spawn.yaw);
-    if(!repair)player.hp=hp;
+    if(!repair){player.hp=hp;player.wear=wear;}
     chaseYaw=spawn.yaw;airView=orbit=lift=peak=0;loadKit();
   }
   $('transfer').onclick=()=>{
-    if(mode!=='pause'||player.altitude||player.ram||player.deploying)return;
+    if(mode!=='pause'||crewPanel.driver()||player.altitude||player.ram||player.deploying)return;
     relocate(false);start();toggleMap(true);
   };
   function leave(){
-    team.leave();reset();intro();render(0);
+    crewPanel.settle();tape.finish(false);team.leave();reset();intro();render(0);
   }
   function menu(next,message){
     if(feed)closeFeed();
+    if(mode==='photo')lens.end();
     field.flush();shop=false;cancelAnimationFrame(frame);mode=next;clear();audio.update(0,1,false);
     $('brief').hidden=false;$('storm-info').hidden=$('weather-map').hidden=$('photo-panel').hidden=true;
     $('storm-actions').replaceChildren();$('garage').replaceChildren();
     $('brief').querySelector('h1').textContent=mode==='intro'?'Twisters':mode==='loss'?'Truck down':'Parked';
     $('dispatch').textContent=message;
+    $('chase-account').hidden=mode!=='intro';
     $('join-discord').hidden=mode!=='intro'||preview||!!token();
     if(mode==='intro'){
       if(preview||token())button('storm-actions',preview?'Drive locally →':'Join county →',join);
       garage();
     }else{
-      button('storm-actions',mode==='loss'?'Recover truck':'Resume',()=>{
+      const fee=repairCost(player,profile.credits);
+      const costs=Object.entries(player.wear).filter(([,v])=>v>.05).map(([k,v])=>k+' '+Math.round(v*100)+'%');
+      if(costs.length)$('dispatch').textContent+=' · Wear '+costs.join(', ');
+      function service(cost){
+        tape.pay(cost,'cost');profile.credits-=cost;save();
+        player.hp=100;player.crash='';for(const key in player.wear)player.wear[key]=0;
+        flashNote(cost?'Repairs −$'+cost:'Back in service');
+      }
+      button('storm-actions',mode==='loss'?'Tow & repair · $'+fee:'Resume',()=>{
         if(mode==='loss'){
-          relocate(true);
+          service(fee);relocate(true);
         }
         start();
       });
-      button('storm-actions','Leave county',leave);garage();
+      if(mode==='pause'&&player.hp<100&&!player.altitude&&!crewPanel.driver()){
+        button('storm-actions','Roadside repair · $'+fee,()=>{service(fee);start();});
+        if(player.wear.tires>.02){
+          const cost=repairCost(player,profile.credits,100);
+          button('storm-actions','New tires · $'+cost,()=>{tape.pay(cost,'cost');profile.credits-=cost;player.wear.tires=0;save();start();});
+        }
+      }
+      button('storm-actions','End chase',()=>{crewPanel.settle();tape.finish();leave();});garage();
     }
   }
   async function intro(notice=''){
@@ -215,8 +259,9 @@ export function createGame() {
     try {
       const status=await occupancy();
       if(mode!=='intro'||joining)return;
+      identityBar(send,status.roblox,token(),intro);
       title.textContent='Joplin region   /   '+status.online+' of 4 online   /   $'+profile.credits;
-      if(!notice)$('dispatch').textContent=message+(token()?' Your Discord name is visible to the other drivers.':' Sign in to join.');
+      if(!notice)$('dispatch').textContent=message+(token()?' Your display name is visible to the other drivers.':' Sign in to join.');
     }catch{
       if(mode==='intro'&&!joining&&!notice)$('dispatch').textContent='The county server is unavailable. Try again shortly.';
     }
@@ -243,12 +288,12 @@ export function createGame() {
         airView=1;
       }
       const now=team.now();
-      land.weathering(now);
+      land.weathering(now);forecastDay=undefined;
       tracked=forecast(now).sort((a,b)=>b.rank-a.rank||b.peak-a.peak)[0].slot;
-      conditions();start();toggleMap(true);
+      conditions();tape.start(worldTime);tape.record(worldTime,cells,storm);start();toggleMap(true);
     }catch(error){
       team.leave();
-      if(error.status===401){localStorage.removeItem('ass_api_token');$('join-discord').classList.remove('hidden');}
+      if(error.status===401){if(rbToken())forgetRoblox();else localStorage.removeItem('ass_api_token');$('join-discord').classList.remove('hidden');}
       intro(error.status?error.message:'Cannot reach the county. Check your connection and try again.');
     }finally{joining=false;}
   }
@@ -259,7 +304,7 @@ export function createGame() {
     field.resume(worldTime);priorTime=worldTime;last=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(loop);
   }
   function pause(){
-    if(mode==='playing'){
+    if(live()){
       if(!player.altitude)player.speed=player.groundSpeed=player.vx=player.vz=0;
       menu('pause','The county stays live while you’re parked. Resume, switch trucks or leave to free your seat.');
     }
@@ -297,7 +342,13 @@ export function createGame() {
   }
   function deploy(){
     if(mode!=='playing'||!$('weather-map').hidden)return;
-    notice=field.drop(player,worldTime);noticeUntil=elapsed+2;
+    if(foot)foot.busy=true;
+    const drop=foot?{...foot,x:foot.x+1.55*Math.sin(foot.yaw),z:foot.z-1.55*Math.cos(foot.yaw),hp:player.hp,load:1,altitude:0}:player;
+    if(foot&&(Math.max(Math.abs(drop.x),Math.abs(drop.z))>=MAP_EDGE||land.blocked(drop.x,drop.z,0))){
+      notice='Face an open space';noticeUntil=elapsed+2;return;
+    }
+    notice=field.drop(drop,worldTime);noticeUntil=elapsed+2;
+    if(notice.includes('online'))tape.note('Probe',worldTime);
     pods.forEach((pod,i)=>{
       const probe=field.probes[i];pod.visible=!!probe;
       if(probe){
@@ -307,10 +358,24 @@ export function createGame() {
     });
     radarTimer=0;
   }
+  $('exit-cab').onclick=()=>{
+    if(mode!=='playing'||feed)return;
+    const p=player;
+    if(crewPanel.driver()){flashNote('Return to your truck on radar first');return;}
+    if(foot){foot=null;clear();return;}
+    if(p.groundSpeed>1||p.altitude||p.deploying){notice='Park and stow equipment first';noticeUntil=elapsed+3;return;}
+    for(const s of [-1,1]){
+      const x=p.x+s*2.4*Math.cos(p.yaw),z=p.z+s*2.4*Math.sin(p.yaw);
+      if(Math.max(Math.abs(x),Math.abs(z))>=MAP_EDGE||land.blocked(x,z,0))continue;
+      foot={x,z,yaw:p.yaw,speed:0};clear();return;
+    }
+    notice='No space beside the truck';noticeUntil=elapsed+3;
+  };
   function physics(dt){
     elapsed+=dt;
     const p=player,s=storm,v=fleet[profile.truck];
-    const held=k=>!feed&&p.hp>0&&$('weather-map').hidden&&(keys.has(k)||Array.from(touches.values()).includes(k));
+    if(crewPanel.follow(dt)){distance=Math.hypot(s.x-p.x,s.z-p.z);return;}
+    const held=k=>mode==='playing'&&!feed&&p.hp>0&&$('weather-map').hidden&&(keys.has(k)||Array.from(touches.values()).includes(k));
     offroad=!paved(p.x,p.z);
     p.grade=grade(p.x,p.z,p.yaw);
     p.fording=offroad&&water(p.x,p.z);
@@ -318,7 +383,18 @@ export function createGame() {
     const steer=Number(held('right'))-Number(held('left'));
     const lastHit=p.hit,wasDeploying=p.deploying;
     const x=p.x,z=p.z;
-    advanceTruck(p,v,cells,clock,dt,throttle,steer,offroad,land.blocked);
+    if(foot){
+      foot.yaw+=steer*dt*2.6;foot.yaw=Math.atan2(Math.sin(foot.yaw),Math.cos(foot.yaw));
+      foot.speed=Math.abs(throttle)*4;
+      if(elapsed>=noticeUntil)foot.busy=false;
+      const fx=foot.x+Math.sin(foot.yaw)*4*throttle*dt,fz=foot.z-Math.cos(foot.yaw)*4*throttle*dt;
+      const r=Math.hypot(fx-x,fz-z);
+      if(r<65&&r>1.75&&Math.max(Math.abs(fx),Math.abs(fz))<MAP_EDGE&&!land.blocked(fx,fz,0)){
+        foot.x=fx;foot.z=fz;
+      }else foot.speed=0;
+    }
+    advanceTruck(p,v,cells,clock,dt,foot?0:throttle,foot?0:steer,offroad,land.blocked);
+    if(foot&&(p.altitude||p.groundSpeed>3||!p.hp||Math.hypot(p.x-foot.x,p.z-foot.z)>68))foot=null;
     if(!p.altitude)field.mileage(Math.hypot(p.x-x,p.z-z));
     if(wasDeploying&&!p.deploying&&p.hydraulicLock===0){
       notice='Deployment interrupted · Stop first';noticeUntil=elapsed+2;
@@ -340,16 +416,17 @@ export function createGame() {
     if(feed)$('feed-data').textContent=feed.wind+' mph · Peak '+feed.peak+' mph · $'+Math.floor(feed.cash);
     const p=player,s=storm,wind=p.wind;
     const direction=Math.atan2(s.x-p.x,p.z-s.z)-chaseYaw-orbit+(reverseView?Math.PI:0);
-    const heading=Math.round((p.yaw*180/Math.PI%360+360)%360);
+    const heading=Math.round(((foot?.yaw??p.yaw)*180/Math.PI%360+360)%360);
     arrow.style.transform='rotate('+direction+'rad)';
     label.data=Math.round(distance)+' m';
     $('bearing').style.color=distance<110?'#ff9374':'white';
+    $('exit-cab').textContent=foot?'Return':'Exit cab';
     $('mph').textContent=Math.round(p.groundSpeed*2.237);
     $('speed-unit').textContent=!p.altitude&&p.speed<-.3?'R · MPH':'MPH';
-    $('readings').textContent=heading+'° '+(p.altitude>.15?'AIR':p.fording?'CREEK':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
+    $('readings').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+heading+'° '+(p.altitude>.15?'AIR':p.fording?'CREEK':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
     $('integrity').hidden=!p.damageEnabled;
     $('integrity').value=p.hp;
-    const wx=s.local,tag=s.ef==null?s.form:'Est. EF'+s.ef+' '+s.form;
+    const wx=s.local,tag=s.split>.63?'Dead man walking':s.ef==null?s.form:'Est. EF'+s.ef+' '+s.form;
     panel.weather(s,p);
     $('mission').textContent=s.name+' · '+tag+' · $'+profile.credits.toLocaleString();
     const best=field.probes.reduce((a,b)=>!a||a.rate<b.rate?b:a,null);
@@ -367,8 +444,8 @@ export function createGame() {
     $('probe').classList.toggle('ready',true);
     const flying=p.altitude>.15,v=fleet[profile.truck];
     const control=$('hydraulics');
-    control.hidden=!v.hydraulics||flying;
-    if(v.hydraulics){
+    control.hidden=!v.hydraulics||flying||!!foot||!!crewPanel.driver();
+    if(!control.hidden){
       control.classList.toggle('locked',p.ram>=.88);
       control.classList.toggle('strain',p.stress>.25&&!v.dow);
       control.style.setProperty('--stroke',Math.round(p.ram*100)+'%');
@@ -376,7 +453,7 @@ export function createGame() {
         p.ram===1?(v.lowerOnly?'Raise · H':'Retract · H'):p.deploying?Math.round(p.ram*100)+'% deployed':p.ram>0?'Stowing':v.lowerOnly?'Lower · H':'Deploy · H';
       if(v.dow){
         control.textContent=p.deploying?(p.ram===1?'Stow · H':'Leveling '+Math.round(p.ram*100)+'%'):p.ram?'Stowing':'Level · H';
-        if(p.ram===1&&p.deploying&&p.hit<=.05)$('directive').textContent='DOW scanning · Open radar';
+        if(p.ram===1&&p.deploying&&p.hit<=.05)$('directive').textContent=p.wear.radar>=.95?'Radar offline · Repair in Menu':'DOW scanning · Open radar';
       }else if(p.ram>.88&&p.hit<=.05)$('directive').textContent=v.lowerOnly?'Lowered · '+Math.round(wind)+' mph':p.stress>.01?
         'Anchor strain · '+Math.round(p.stress*100)+'%':'Anchored · '+Math.round(wind)+' mph';
     }
@@ -384,6 +461,15 @@ export function createGame() {
     if(elapsed<cashUntil)$('directive').textContent=cashMessage;
     const rim=MAP_EDGE-Math.max(Math.abs(p.x),Math.abs(p.z));
     if(rim<110&&p.hp&&p.hit<=.05)$('directive').textContent='Cliffs · '+Math.ceil(rim)+' m to map edge';
+    const grip=stability(p,v);
+    const risk=grip<20?'Lift risk':grip<40?'Critical':grip<60?'Sliding risk':grip<80?'Loaded':'Stable';
+    $('stability').textContent=flying?'Airborne':risk+' · '+grip+'%';
+    $('stability').style.color=grip<40?'#ff8b74':grip<80?'#ffe181':'#89edc1';
+    if(grip<40&&!flying&&elapsed>creakAt){
+      audio.strain();creakAt=elapsed+1.6;
+    }
+    if(!flying&&grip<38&&p.hp>0&&!crewPanel.driver()&&p.hit<.05)
+      $('directive').textContent=p.stress>.12?'Anchor strain · '+Math.round(p.stress*100)+'%':v.hydraulics&&!v.dow&&!p.deploying&&p.groundSpeed<1.4?'Deploy now · H':'Lift risk · Move away';
     stage.classList.toggle('airborne',flying);
     stage.classList.toggle('danger',p.load<.45||p.hp<26||p.hit>.25);
     stage.style.setProperty('--shock',String(Math.min(.72,p.shock*.68+Math.max(0,1-p.load)*.28)));
@@ -393,15 +479,39 @@ export function createGame() {
       $('scan').value=Math.min(1,p.altitude/UPDRAFT_TOP);
     }
     radarTimer-=dt;
-    if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);radarTimer=.085;}
+    if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);radarTimer=.085+.75*player.wear.radar;}
     audio.update(p.speed,p.wind,true,p.altitude,wx);
   }
-  function render(dt){
-    const p=player;
+  // Render recorded poses in the same WebGL context, without advancing the live truck or county.
+  function review(row,view,angle){
+    if(!row){if(visible)render(0);return;}
+    const [time,x,z,yaw,altitude,roll,pitch,slot,wind,hp,index,probes,peers]=row;
+    const batch=forecast(time),day=daylight(time),focus=batch.find(c=>c.slot===slot)||batch[0];
+    const pose={...player,x,z,yaw,altitude,roll,pitch,wind,hp,ram:0,speed:0,shock:0};
+    const local=localWeather(pose,batch,land.towns);
+    const sky={...focus,time,day,local,immersion:0};
+    renderWorld(0,{view,angle,index,probes,peers},pose,sky,batch,time%3600,day.night);
+    return screen;
+  }
+  function playbackLens({view,angle,probes,peers},p,s){
+    let x=p.x,z=p.z,h=p.altitude+1,r=10,a=p.yaw+angle;
+    if(view==='Funnel'){x=s.x;z=s.z;h=165;r=Math.max(500,s.radius*4);a=angle;}
+    if(view==='Orbit'){r=26;a+=s.time*.26;}
+    if(view==='Teammate'&&peers.length){[,x,z,a]=peers[0];a+=angle;h=1;}
+    camera.position.set(x-r*Math.sin(a),heightAt(x,z)+h+r*.32,z+r*Math.cos(a));
+    camera.lookAt(x,heightAt(x,z)+h,z);
+    if(view==='Probe'&&probes.length){
+      [x,z]=probes[0];a=angle+Math.atan2(s.x-x,z-s.z);
+      camera.position.set(x,heightAt(x,z)+2.16,z);
+      camera.lookAt(x+Math.sin(a),camera.position.y+.12,z-Math.cos(a));
+    }
+  }
+  function render(dt){renderWorld(dt,null,player,storm,cells,clock,night,feed,foot);}
+  function renderWorld(dt,replay,p,storm,cells,clock,night,feed,foot){
     // A probe is dropped at the truck coordinates. Hide the local truck
     // until it clears the lens, including the tall DOW and rear rack.
     truck.car.visible=truck.shadow.visible=!feed||Math.hypot(p.x-feed.x,p.z-feed.z)>3.9;
-    truck.select(profile.truck,p.ram,clock);
+    truck.select(replay?.index??crewPanel.driver()?.truck??profile.truck,p.ram,clock);
     placeTruck(truck.car,truck.shadow,p);
     truck.rotor.rotation.y=clock*7;
     truck.wheels.forEach(w=>{
@@ -448,14 +558,23 @@ export function createGame() {
     storm.night=Number(night);
     const viewer=feed?{vx:0,vz:0,rise:0,windX:0,windZ:0,load:1,...feed}:p;
     const view=feed?{...storm,local:localWeather(feed,cells,land.towns)}:storm;
+    if(foot&&!feed){
+      const a=foot.yaw+orbit,fx=foot.x-4.6*Math.sin(a),fz=foot.z+4.6*Math.cos(a);
+      camera.position.set(fx,heightAt(fx,fz)+2.46,fz);
+      camera.lookAt(foot.x,heightAt(foot.x,foot.z)+1.43+lift*5,foot.z);
+    }
     if(feed){
       const eye=heightAt(feed.x,feed.z)+2.16;
       camera.position.set(feed.x,eye,feed.z);
       camera.lookAt(feed.x+Math.sin(feedYaw+orbit),eye+lift,feed.z-Math.cos(feedYaw+orbit));
     }
-    weather(view,camera,clock,dt,audio.thunder,cells,viewer);
-    team.draw(dt,camera);
+    if(replay)playbackLens(replay,p,storm);
+    weather(view,camera,clock,dt,replay?()=>{}:audio.thunder,cells,viewer);
+    if(!replay)team.draw(dt,camera);
     lamps.visible=night>.3;
+    lamps.intensity=1750*(1-.97*p.wear.lights)*(1-.75*p.wear.battery);
+    $('glass-wear').hidden=!hood||p.wear.glass<.05||!!feed;
+    $('glass-wear').style.opacity=String(p.wear.glass*.8);
     land.visibleFrom(viewer.x,viewer.z,storm.time);
     const flash=view.flash||0;
     const skyCover=view.local.cover??.82;
@@ -474,9 +593,11 @@ export function createGame() {
     horizon.position.copy(camera.position);horizon.quaternion.copy(camera.quaternion);
     renderer.clear();renderer.render(backdrop,horizon);
     renderer.clearDepth();renderer.render(scene,camera);
+    if(!replay&&mode==='photo')lens.frame(storm,cells,p);
   }
+  const live=()=>mode==='playing'||mode==='photo';
   function loop(now){
-    if(!visible||mode!=='playing')return;
+    if(!visible||!live())return;
     const sample=(now-last)/1000;
     if(sample>0&&sample<.5){
       frameTime+=sample;
@@ -489,24 +610,26 @@ export function createGame() {
     }
     if(sample<=0){frame=requestAnimationFrame(loop);return;}
     const dt=Math.min(sample,.18);last=now;
-    conditions();
+    conditions();player.onFoot=!!foot;crewPanel.tick();
     const steps=Math.max(1,Math.ceil(dt*90));
-    for(let i=0;i<steps&&mode==='playing';i++)physics(dt/steps);
+    for(let i=0;i<steps&&live();i++)physics(dt/steps);
     land.weathering(worldTime,camera,player,team.players,!$('weather-map').hidden||document.hidden);
-    if(mode==='playing'){
+    if(live()){
       const hits=player.debrisHits;
       if(worldTime>priorTime)collideFragments(player,fleet[profile.truck],land.damage.pieces,worldTime,Math.min(.25,worldTime-priorTime));
       if(player.debrisHits!==hits)audio.impact(player.shock);
       priorTime=worldTime;
+      const previousCash=profile.credits;
       field.tick(worldTime);
-      field.observe(worldTime,player,cells,storm,fleet[profile.truck].dow&&player.deploying&&player.ram===1,storm.local);
+      field.observe(worldTime,player,cells,storm,fleet[profile.truck].dow&&player.deploying&&player.wear.radar<.95&&player.ram===1,storm.local);
+      tape.pay(profile.credits-previousCash);tape.record(worldTime,cells,storm);
       updateInstruments(dt);
     }
     // The opaque radar only needs occasional background scene updates.
     if($('weather-map').hidden||now-lastScene>250){
       render(Math.min(.26,(now-lastScene)/1000));lastScene=now;
     }
-    if(mode==='playing')frame=requestAnimationFrame(loop);
+    if(live())frame=requestAnimationFrame(loop);
   }
   $('scope').onclick=()=>toggleMap($('weather-map').hidden);
   $('close-map').onclick=()=>toggleMap(false);
@@ -514,7 +637,7 @@ export function createGame() {
   $('camera').onclick=()=>cam=(cam+1)%3;
   $('probe').onclick=deploy;
   $('hydraulics').onclick=()=>{
-    if(mode!=='playing'||!$('weather-map').hidden)return;
+    if(mode!=='playing'||!$('weather-map').hidden||foot||crewPanel.driver())return;
     const previous=player.deploying;
     notice=toggleHydraulics(player,fleet[profile.truck]);
     if(player.deploying!==previous)audio.hydraulics(player.deploying,fleet[profile.truck].hydraulics*(player.deploying?1:.72));
@@ -548,35 +671,29 @@ export function createGame() {
   };
   screen.onpointerup=screen.onpointercancel=screen.onlostpointercapture=endLook;
   function photo(){
-    if(mode==='photo'){start(false);return;}
-    if(mode!=='playing')return;
-    cancelAnimationFrame(frame);clear();audio.update(0,1,false);mode='photo';
-    $('storm-info').hidden=true;$('photo-panel').hidden=false;
-    $('exposure').textContent=storm.form+'   /   '+Math.round(distance)+' m   /   Drag to frame';
-    render(0);
+    if(mode==='photo'){
+      lens.end();mode='playing';$('photo-panel').hidden=true;$('storm-info').hidden=false;recenterAt=performance.now()+5000;return;
+    }
+    if(mode!=='playing'||feed)return;
+    clear();mode='photo';lens.start();
+    $('storm-info').hidden=true;$('photo-panel').hidden=false;render(0);
   }
   $('photo').onclick=$('exit-photo').onclick=photo;
-  $('snap').onclick=()=>{
-    render(0);
-    screen.toBlob(blob=>{
-      if(!blob)return;
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(blob);a.download='Twisters-'+storm.form+'-'+Date.now()+'.png';
-      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
-    });
-  };
+  $('snap').onclick=()=>{render(0);lens.snap();};
+  $('photo-save').onclick=()=>{render(0);lens.download();};
   window.addEventListener('keydown',e=>{
-    if(dealer.open()||desk.open||panel.open()||!visible||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(tape.open||dealer.open()||desk.open||panel.open()||!visible||e.altKey||e.ctrlKey||e.metaKey)return;
     if(feed){if(e.code==='Escape'||e.code==='KeyM')closeFeed();return;}
     if(!$('weather-map').hidden){
       if(!e.repeat&&['KeyM','Escape'].includes(e.code))toggleMap(false);
       return;
     }
-    if(!e.repeat&&e.code==='KeyF'){photo();return;}
+    if(!e.repeat&&(e.code==='KeyF'||mode==='photo'&&e.code==='Escape')){photo();return;}
     if(e.code==='KeyP'&&!e.repeat&&mode==='pause'){start(false);return;}
     if(mode!=='playing')return;
     if(bindings[e.code]){e.preventDefault();keys.add(bindings[e.code]);}
     if(e.code==='KeyR')reverseView=true;
+    if(e.code==='KeyE'&&!e.repeat)$('exit-cab').click();
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)deploy();}
     if(!e.repeat){
       if(e.code==='KeyC')$('camera').click();
@@ -591,9 +708,9 @@ export function createGame() {
     b.onlostpointercapture=e=>{touches.delete(e.pointerId);b.classList.remove('down');};
   }
   window.addEventListener('blur',pause);
-  window.addEventListener('pagehide',field.flush);
+  window.addEventListener('pagehide',e=>{field.flush();if(!e.persisted)tape.finish(false);});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   new ResizeObserver(resize).observe(stage);
-  reset();intro();
+  reset();if(preview)intro();else account(send).then(()=>intro(),e=>intro(e.message));
   return {show(){visible=true;resize();},hide(){dealer.close();visible=false;leave();}};
 }

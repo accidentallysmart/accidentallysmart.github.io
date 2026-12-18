@@ -358,7 +358,7 @@ export function county(scene,backdrop,deck) {
   const lightRidges=ranges(scene,backdrop);
   const sway=meadow(scene,farms);
   function visibleFrom(x,z,time){
-    sites.draw(x,z);
+    sites.draw(x,z,time);
     showFaults(damage.faults,x,z,time);
     for(const batch of batches.values()){
       const center=batch.center||batch.mesh.boundingSphere.center;

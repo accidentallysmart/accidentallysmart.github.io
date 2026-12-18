@@ -1,14 +1,15 @@
+import {compass} from './outlook.js';
 import {radars} from './region.js';
 import {atlasTerrain,routeLabels} from './atlas.js';
 
-import {scale as legend,reflectivity,slotCount,track,warned,radialVelocity,rainBands,daylight} from './fronts.js';
+import {plainWeather,scale as legend,reflectivity,slotCount,track,warned,radialVelocity,rainBands,daylight} from './fronts.js';
 const $=id=>document.getElementById(id);
 const tau=Math.PI*2;
 const palette=['#264777','#4b9dd7','#84e2fc','#22da59','#189040','#ffed4b','#fc9324','#f83228','#a10c21','#fff5fd','#e13df2','#4cdded'];
 const vel=['#7bfaef','#38e59d','#18ac66','#247559','#345a55','#4e565f','#734054','#ba3845','#f34451','#ff9199','#ffd5a9'];
 export const windTint=radial=>vel[Math.max(0,Math.min(10,Math.round(5+radial/20)))];
 export const rainTint=value=>palette[Math.min(11,Math.floor(value*12))];
-export function radar(canvas,player,land,crew,select){
+export function radar(canvas,player,land,crew,select,desk){
   const {towns,farms}=land;
   const atlas=$('atlas'),keys=$('cell-picks');
   let layer=0,scanning=false;
@@ -153,6 +154,7 @@ export function radar(canvas,player,land,crew,select){
     const moved=drag.moved;drag=null;
     if(moved)return;
     const pt=locate(e),x=pt.x+cx,z=pt.z+cz;
+    if(desk?.mark(x,z))return;
     if(measure){
       if(marks.length===2)marks=[];
       marks.push({x,z});
@@ -304,11 +306,24 @@ export function radar(canvas,player,land,crew,select){
       if(!self){ctx.fillStyle='#8bfeff';ctx.font='bold 16px monospace';ctx.fillText(p.slot+1,X(q.x)+12,Z(q.z));}
     }
     ctx.textAlign='left';ctx.fillStyle='#d6fff8';ctx.font='bold '+(large?13:23)+'px monospace';
-    if(!zoom)ctx.fillText('N ↑',13,26);
+    if(!zoom){
+      const pins=[desk?.pin,...(desk?.state.on?crew.players.filter(p=>p.slot!==crew.slot).map(p=>p.mark):[])];
+      for(const m of pins)if(m){
+        line(X(player.x),Z(player.z),X(m.x),Z(m.z),'#ffcd66aa',2);
+        caption('◆',X(m.x),Z(m.z)+5,'#ffcd66','bold 22px monospace');
+      }
+    }
+    // Both maps are north up, including the truck-centred scope.
+    ctx.save();
+    for(const [dir,x,z] of [['N',210,19],['E',401,210],['S',210,401],['W',19,210]]){
+      const r=large?11:18;
+      ctx.beginPath();ctx.arc(x,z,r,0,tau);ctx.fillStyle='#03101ee0';ctx.fill();
+      caption(dir,x,z+(large?5:10),dir==='N'?'#7affc4':'#fff','bold '+(large?16:29)+'px monospace');
+    }
+    ctx.restore();
     if(zoom){
-      caption('CELL '+focus.name+'   /   DOW VELOCITY',286,25,'#c9ffed','bold 17px monospace');
+      caption('CELL '+focus.name+'   /   DOW VELOCITY',286,51,'#c9ffed','bold 17px monospace');
       caption(interval+' m rings',79,402,'white','bold 16px monospace');
-      caption('N ↑',27,26,'white','bold 16px monospace');
       return;
     }
     if(large&&marks.length){
@@ -321,7 +336,7 @@ export function radar(canvas,player,land,crew,select){
   }
   return (t,all,focus,field,dow)=>{
     cells=all;bands=rainBands(focus.time);
-    const ready=dow&&player.deploying&&player.ram===1&&!player.altitude;
+    const ready=dow&&player.wear.radar<.95&&player.deploying&&player.ram===1&&!player.altitude;
     if(ready!==scanning){
       scanning=ready;
       tabs[3].hidden=!ready;
@@ -350,12 +365,24 @@ export function radar(canvas,player,land,crew,select){
     $('radar-town').textContent=layer===2?land.damage.wrecks.size+' damaged structures and trees':
       'Nearest town · '+town.name+' · '+Math.round(Math.hypot(c.x-town.x,c.z-town.z))+' m';
     $('headcount').textContent=crew.players.length+' / 4';
-    $('wx-data').textContent=c.name+'  ·  '+(c.rank>=3?c.form+' on ground':legend[c.rank][1])+'  ·  '+c.peak+' mph\n'+
+    const simple=$('reading-mode').getAttribute('aria-pressed')!=='true';
+    const dir=compass(c.vx,c.vz),toward=compass(c.x-player.x,c.z-player.z);
+    const miles=(Math.hypot(c.x-player.x,c.z-player.z)/1609).toFixed(1);
+    const level=c.rank>=3?(c.split>.63?'Paired funnels':c.form+' tornado'):(c.rank===2?'Funnel above ground':c.rank===1?'Rotating cloud':'Rain');
+    $('wx-data').textContent=simple?[
+      'Storm '+c.name+' · '+level,
+      miles+' mi '+toward+' of you · Moving '+dir+' at '+Math.round(Math.hypot(c.vx,c.vz)*2.237)+' mph',
+      c.rank>=3?'On the ground · '+c.peak+' mph near the center':c.developing?'Chance of a tornado · '+c.risk+'%':'Fading · Tornado unlikely',
+      c.type+(c.hail?' · '+(c.hail>=25?'Large hail':'Hail'):''),
+      'Air feeding the storm · '+Math.round(c.inflow)+' mph',
+      'Gusts blowing out · '+Math.round(c.outflow)+' mph',
+      'At your truck · '+plainWeather(player.wx.sky)+' · '+player.wx.temp+' °F'
+    ].join('\n'):c.name+'  ·  '+(c.rank>=3?c.form+' on ground':legend[c.rank][1])+'  ·  '+c.peak+' mph\n'+
       (c.rank>=3?'Confirmed · Est. EF'+c.ef+' · '+Math.round(c.radius*2)+' m wide':c.developing?'Tornado potential · '+c.risk+'%':'Weakening · Tornado unlikely')+'\n'+
       c.type+(c.hail?' · Hail up to '+c.hail+' mm':'')+'\n'+
       (c.wall>.35?'Wall cloud · ':'')+(c.vortices.length>=2?c.vortices.length+' vortices · ':'')+
       'Inflow '+Math.round(c.inflow)+' / Outflow '+Math.round(c.outflow)+' mph\n'+
-      'CAPE '+c.cape+' J/kg   ·   Shear '+c.shear+' kt\nDew '+c.dew+' °F   ·   '+c.pressure+' hPa\n'+
+      'Rising air '+(c.cape>2600?'strong':'limited')+' · Wind change '+(c.shear>35?'strong':'weak')+'\nDew point '+c.dew+' °F   ·   '+c.pressure+' hPa\n'+
       'Moving '+['N','NE','E','SE','S','SW','W','NW'][Math.round(Math.atan2(c.trackX-c.x,c.z-c.trackZ)*4/Math.PI+8)%8]+
       ' '+Math.round(Math.hypot(c.vx,c.vz)*2.237)+' mph  ·  '+Math.round(Math.hypot(c.x-player.x,c.z-player.z))+' m from you\n'+
       'Truck '+daylight(c.time).clock+' · '+player.wx.sky+' · '+player.wx.temp+' °F · '+player.wx.humidity+'% RH\n'+
@@ -414,6 +441,13 @@ export function engine() {
       osc.frequency.setTargetAtTime(42+Math.abs(speed)*2,ctx.currentTime,.12);
       gain.gain.setTargetAtTime(live?(altitude?.018:.075):0,ctx.currentTime,.04);
       wind.gain.setTargetAtTime(live?Math.min(.68,.016+Math.pow(windSpeed/195,2)*.61):0,ctx.currentTime,.12);
+    },
+    strain(){
+      if(!enabled||!ctx)return;
+      const t=ctx.currentTime,grain=ctx.createOscillator(),level=ctx.createGain();
+      grain.type='sawtooth';grain.frequency.setValueAtTime(98,t);grain.frequency.exponentialRampToValueAtTime(41,t+.32);
+      grain.connect(level).connect(master);level.gain.setValueAtTime(.057,t);
+      level.gain.exponentialRampToValueAtTime(.001,t+.35);grain.start();grain.stop(t+.36);
     },
     hydraulics(opening,duration){
       if(!enabled)return;

@@ -116,7 +116,7 @@ export function atmosphere(scene,backdrop){
   function cell(){
   const swirl=new T.Group();scene.add(swirl);
   const params={...uniforms,lowering:{value:0},clock:{value:0},core:{value:30},rope:{value:0},cone:{value:0},broad:{value:0},
-    base:{value:0},density:{value:1},funnel:{value:1},dust:{value:1}};
+    split:{value:0},base:{value:0},density:{value:1},funnel:{value:1},dust:{value:1}};
   // A soft rotating cloud shelf joins each funnel to the overcast.
   const base=new T.Mesh(new T.PlaneGeometry(1750,1750),new T.ShaderMaterial({
     uniforms:params,transparent:true,depthWrite:false,side:T.DoubleSide,
@@ -196,14 +196,15 @@ export function atmosphere(scene,backdrop){
       side:T.FrontSide,transparent:true,depthWrite:false,
       vertexShader:noise+`
         uniform vec2 foot;
-        uniform float radius;
+        uniform float radius,split;
         varying vec3 tex;
         void main(){
           float h=uv.y;
           vec2 swirl=vec2(sin(clock*.84+h*7.),cos(clock*.84+h*7.));
-          vec2 p=foot*(1.-h*h*.82)+swirl*h*17.+position.xz*radius*(.7+1.7*h*h);
+          vec2 p=foot*(1.-h*h*.82)+swirl*h*17.+position.xz*radius*(.7+1.7*h*h+split*.31);
+          p.x+=split*h*26.;
           tex=vec3(position.xz,h);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,h*(84.+radius*3.6),p.y,1.);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x,h*mix(84.+radius*3.6,285.,split),p.y,1.);
         }`,
       fragmentShader:noise+`
         uniform float strength;
@@ -222,7 +223,7 @@ export function atmosphere(scene,backdrop){
     const material=new T.ShaderMaterial({
       uniforms:{...params,layer:{value:layer}},transparent:true,depthWrite:false,side:T.FrontSide,
       vertexShader:noise+`
-      uniform float layer,core,base,rope,cone,broad;
+      uniform float layer,core,base,rope,cone,broad,split;
       uniform vec3 strike;
       varying vec2 toLight;
       varying vec2 coord;
@@ -241,6 +242,7 @@ export function atmosphere(scene,backdrop){
         vec2 norm=position.xz;
         float turbulence=n(6.*norm+vec2(h*8.+clock*.6,h*11.-clock*.4));
         radius*=.90+.2*turbulence;
+        radius*=1.-.45*split*(1.-smoothstep(.14,.42,h));
         vec2 bend=vec2(sin(y*.009+clock*.2)-sin(clock*.2),sin(y*.015))*21.+vec2(y*.16,0.);
         bend+=vec2(sin(h*10.+clock*.43)-sin(clock*.43),sin(h*8.))*(1.-cone+rope)*27.;
         bend*=1.-.56*broad;
@@ -254,7 +256,7 @@ export function atmosphere(scene,backdrop){
       varying vec2 coord;
       varying vec3 surface;
       varying float proximity;
-      uniform float layer,funnel,dust,base;
+      uniform float layer,funnel,dust,base,split;
       varying vec2 toLight;
       void main(){
         float h=coord.y;
@@ -280,6 +282,8 @@ export function atmosphere(scene,backdrop){
         // solid to ground level once it merges with the debris cloud.
         float tip=mix(1.,smoothstep(0.,.085,h+.04*(f-.5)),smoothstep(0.,32.,base));
         alpha*=layer>1.5?dust*.92:funnel*tip;
+        float gap=1.-smoothstep(.185,.37,h+.08*(f-.5));
+        alpha*=1.-smoothstep(.03,.78,split)*(layer>1.5?.83:gap*.99);
         alpha*=smoothstep(.12,2.5,proximity);
         color*=.66+.34*smoothstep(0.,.22,h);
         color=mix(color,color*vec3(.006,.011,.021),night);
@@ -315,7 +319,7 @@ export function atmosphere(scene,backdrop){
     // Per-track time never wraps during a funnel's lifetime.
     t=s.age??t;
     params.clock.value=t;
-    params.core.value=radius;
+    params.core.value=radius;params.split.value=s.split||0;
     params.density.value=s.life;params.lowering.value=s.wall??.8;
     wall.visible=params.lowering.value>.01;
     const subs=s.vortices||[];
@@ -446,6 +450,7 @@ export function atmosphere(scene,backdrop){
     sky.position.copy(camera.position);rain.position.copy(camera.position);
     strike(s.time||0,cells,s.local,p,thunder);
     s.flash=uniforms.flash.value;
+    s.strike=s.flash>.02?uniforms.strike.value:null;
     const snow=s.local.kind==='snow',sleet=s.local.kind==='sleet';
     const wx=p.windX-p.vx+4,wz=p.windZ-p.vz;
     const wy=Math.min(24,(1-p.load)*31)-(snow?2:sleet?11:25)-p.rise;

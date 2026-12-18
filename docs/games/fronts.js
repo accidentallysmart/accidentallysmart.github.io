@@ -13,6 +13,7 @@ export const scale=[
 ];
 export const ef=mph=>[86,111,136,166,201].filter(limit=>mph>=limit).length;
 export const slotCount=8;
+export const plainWeather=sky=>({'Gust front':'Sudden gusts',Inflow:'Wind toward storm',Downburst:'Strong wind from above'}[sky]||sky);
 // Every third night, a shallow cold air mass pushes down from the north.
 // Its depth and the warm layer aloft determine what reaches the ground.
 function coldFront(time,z){
@@ -40,7 +41,12 @@ export function forecast(time) {
     // Seed convective potential at mid-passage so a cold front cannot
     // switch off an existing tornado in a single frame.
     const cold=coldFront(time+(.5-u)*duration,lane);
-    const strength=slot===0?.8+.2*rand(4):rand(4)*(1-cold);
+    // Some forecast days are capped. Keep the cap fixed for each cell's
+    // lifetime so crossing midnight never cuts an active funnel in half.
+    const start=time-u*duration;
+    const capped=t=>hash(Math.floor((t+720)/1440)*137+912)>.92;
+    const cap=capped(start)||capped(start+duration);
+    const strength=(slot===0?.8+.2*rand(4):rand(4)*(1-cold))*(cap?.53:1);
     const born=(slot<2?.17:.08)+.15*rand(9),gone=(slot<2?.66:.72)+.17*rand(10);
     const life=smooth(u/.35)*smooth((1-u)/.32);
     const tornado=strength>.55;
@@ -86,17 +92,25 @@ export function forecast(time) {
     // Short-lived orbiting suction vortices share their positions with
     // the wind, debris, radar and rendering systems.
     const vortices=[];
+    let split=0;
     if(grounded&&rand(15)>.42&&radius>25){
       const count=2+Math.floor(rand(18)*3);
+      // A rare pair shares a longer condensation cycle. Their orbital
+      // separation, cloud moisture and viewing angle produce the silhouette.
+      const paired=count===2&&rand(24)>.61;
+      const moisture=smooth((life-.53)/.39)*smooth((peak-119)/48)*growth;
+      const cycleWeight=paired?moisture*smooth((Math.sin(u*duration*.116+phi)+.18)/1.06):0;
       for(let i=0;i<count;i++){
         const a=i*6.283/count+u*duration*(.26+rand(19)*.17);
-        const power=smooth((radius-25)/30)*growth*smooth((peak-100)/60)*smooth(.55+.55*Math.sin(a*.64+2*i));
+        const local=smooth(.55+.55*Math.sin(a*.64+2*i));
+        const power=smooth((radius-25)/30)*growth*smooth((peak-100)/60)*(local+(1-local)*cycleWeight);
         if(power<.002)continue;
-        const r=radius*(1.06+.16*Math.sin(a*.48));
-        vortices.push({x:x+r*Math.cos(a),z:z+r*Math.sin(a),radius:Math.max(3,radius*.13),power:power*51,opacity:power});
+        const r=radius*(1.06+.16*Math.sin(a*.48)-.44*cycleWeight);
+        vortices.push({x:x+r*Math.cos(a),z:z+r*Math.sin(a),radius:Math.max(3,radius*(.13+.18*cycleWeight)),power:power*51,opacity:power});
       }
+      if(paired&&vortices.length===2)split=cycleWeight*Math.min(...vortices.map(v=>v.opacity));
     }
-    cells.push({name,time,wall,burst,inflow,outflow,vortices,rainScale,wrapped,slot,id:name+cycle,age:u*duration,lane,curve,angle:phi+u*6.283,omega:6.283/duration,x,z,trackX,trackZ,sign,ahead,
+    cells.push({name,time,split,wall,burst,inflow,outflow,vortices,rainScale,wrapped,slot,id:name+cycle,age:u*duration,lane,curve,angle:phi+u*6.283,omega:6.283/duration,x,z,trackX,trackZ,sign,ahead,
       vx:sign*pathLength/duration,vz:curve*6.283*Math.cos(phi+u*6.283)/duration,
       cape,dew,shear,risk,rank,contact,peak,radius,rope,cone,broad,form,rotation,life,rain,hail,thunder,
       base:tornado?360*(1-down):360-185*smooth((rotation-.4)/.17),
@@ -106,7 +120,7 @@ export function forecast(time) {
       width:.48+.52*life,developing:u<.5,
       // A live game estimate. Survey evidence is tracked separately in damage.js.
       ef:grounded?ef(stage<.5?peak:high):null,
-      type:burst>.5?'Downburst':vortices.length>1?'Multi-vortex':wrapped>.65&&grounded?'Rain-wrapped':hail>=25?'Hailstorm':thunder?'Thunderstorm':rain>.25?'Rain':'Showers'});
+      type:split>.63?'Dead man walking':burst>.5?'Downburst':vortices.length>1?'Multi-vortex':wrapped>.65&&grounded?'Rain-wrapped':hail>=25?'Hailstorm':thunder?'Thunderstorm':rain>.25?'Rain':'Showers'});
   }
   return cells;
 }

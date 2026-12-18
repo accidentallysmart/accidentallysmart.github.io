@@ -20,6 +20,33 @@ export function sounding(c,wx){
   const stp=c.cape/1500*Math.min(1.5,c.shear/39)*srh/150*Math.max(0,1-(wx.temp-wx.dew)/32);
   return {winds,srh,stp,vtp:stp*c.cape/3500*Math.max(0,(c.shear-25)/35)};
 }
+export function compass(dx,dz){
+  return ['N','NE','E','SE','S','SW','W','NW'][(Math.round(Math.atan2(dx,-dz)*4/Math.PI)+8)%8];
+}
+// Compare broad target areas, using available energy and shear. Never
+// resolve the forecast from a future touchdown or survey result.
+export function briefing(t,towns){
+  const dawn=t-daylight(t).minute+(daylight(t).minute<360?-1080:360);
+  const day=Math.round((dawn+360)/1440);
+  let best=null,high=-1,second=-1;
+  for(let j=0;j<24;j++){
+    const at=dawn+j*60+30;
+    for(const c of forecast(at)){
+      const score=c.cape/3900*(c.shear/48)*(.88+.24*Math.cos(day*37+j*.74+c.slot));
+      if(score>high){second=high;high=score;best=c;}
+      else second=Math.max(second,score);
+    }
+  }
+  const x=best.x+380*Math.sin(day*16),z=best.z+345*Math.cos(day*7);
+  const dist=p=>Math.hypot(p.x-x,p.z-z);
+  const town=towns.reduce((a,b)=>dist(a)<dist(b)?a:b);
+  const risk=labels[[.16,.32,.55,.88,1.16].filter(n=>high>n).length];
+  const confidence=Math.min(94,Math.round(54+Math.max(0,high-second)*88+14*Math.sin(day*2)**2));
+  const place=dist(town)<250?town.name:compass(x-town.x,z-town.z)+' of '+town.name;
+  return {day,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(best.time-60).clock+'–'+daylight(best.time+60).clock+
+    '. Storms could move '+compass(best.vx,best.vz)+' at '+Math.round(Math.hypot(best.vx,best.vz)*2.237)+' mph. '+
+    (high>.65?'Check for wind turning with height.':'Hail and lightning photos can still pay.')};
+}
 export function outlook(time){
   const midnight=time-daylight(time).minute;
   return [0,1,2].map(day=>{
@@ -59,6 +86,14 @@ function drawWinds(points){
 }
 export function weatherDesk(now,selected){
   const $=id=>document.getElementById(id),modal=$('thermo');
+  let advanced=false;
+  const mode=$('reading-mode');
+  try{advanced=localStorage.getItem('twisters.details')==='1';}catch{}
+  function set(v){
+    advanced=v;mode.setAttribute('aria-pressed',v);mode.textContent=v?'Use plain English':'Show measurements';
+    try{localStorage.setItem('twisters.details',v?'1':'0');}catch{}
+  }
+  mode.onclick=()=>set(!advanced);set(advanced);
   function show(){
     const t=now(),days=outlook(t),cell=selected();
     const tabs=$('risk-days');
@@ -68,11 +103,30 @@ export function weatherDesk(now,selected){
       const {winds,srh,stp,vtp}=sounding(c,wx);
       const phase=i<0?'Selected cell':days[i].label+' · Peak setup';
       $('thermo-caption').textContent=phase+' '+c.name+' · '+daylight(c.time).clock+' · Game forecast';
-      $('thermo-tip').textContent='Select a measurement for an explanation. Indices and winds aloft are modeled for play.';
+      const cap=Math.round(15+(1-c.life)*190+(1-c.rotation)*38);
+      const base=Math.max(70,Math.round((wx.temp-wx.dew)*69.4));
+      const moisture=Math.round((wx.humidity*.018+c.rain*.53)*10)/10;
+      const plain=[
+        ['Storm energy',c.cape>2800?'Very high':c.cape>1400?'High':'Limited','Warmer rising air can build a taller, stronger storm.'],
+        ['Wind changes',c.shear>40?'Strong':c.shear>25?'Moderate':'Weak','When wind changes with height, a storm can stay organized.'],
+        ['Spin available',srh>150?'High':srh>75?'Moderate':'Low','Turning winds can feed rotation into the cloud.'],
+        ['Cloud base',base<850?'Low':base<1600?'Medium':'High','A low base puts the bottom of the cloud closer to the ground.'],
+        ['Storm lid',cap<45?'Weak':cap<110?'Moderate':'Strong','A strong lid keeps warm air from rising. It can stop storms from starting.'],
+        ['Rain potential',moisture>1.6?'Heavy':moisture>1?'Moderate':'Light','Deep moisture can hide a funnel behind rain.'],
+        ['Air moving in',Math.round(c.inflow)+' mph','Air rushing toward the storm feeds it.'],
+        ['Air rushing out',Math.round(c.outflow)+' mph','Cold wind spreading away from the storm can push your vehicle around.']
+      ];
+      $('thermo-tip').textContent=advanced?'Select a measurement to see what it means. All values are simulated.':
+        'Longer lines on the wind chart mean bigger changes in wind. A curved line means the wind turns as it rises.';
+      $('thermo-toggle').textContent=advanced?'Plain English':'Show numbers';
+      $('thermo-toggle').onclick=()=>{set(!advanced);pick(i);};
       Array.from(tabs.children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i+1));
       drawWinds(winds);
       const values=$('thermo-values');values.replaceChildren();
-      for(const [key,value,tip] of [
+      for(const [key,value,tip] of advanced?[
+        ['CIN','−'+cap+' J/kg','A stronger cap prevents surface air rising. Values farther from zero make new storms less likely.'],
+        ['LCL',base+' m','Estimated cloud base from temperature and dew point. Lower means closer to the ground.'],
+        ['PWAT',moisture+' in','Estimated water through the air column. Higher values support heavier rain.'],
         ['Temp',wx.temp+' °F','Air temperature at the center of this cell.'],
         ['Dew point',wx.dew+' °F','The temperature at which this air would become saturated.'],
         ['Humidity',wx.humidity+'%','Surface relative humidity at the storm. Your truck may be in drier air.'],
@@ -83,7 +137,7 @@ export function weatherDesk(now,selected){
         ['VTP*',vtp.toFixed(1),'Game index emphasizing high instability and strong shear. Neither index predicts an EF rating.'],
         ['Inflow',Math.round(c.inflow)+' mph','Air feeding the circulation.'],
         ['Outflow',Math.round(c.outflow)+' mph','Wind spreading out below precipitation. Watch for sudden gusts.']
-      ]){
+      ]:plain){
         const b=document.createElement('button'),v=document.createElement('b');
         v.textContent=value;b.append(key,v);b.title=tip;
         b.onfocus=b.onclick=b.onmouseenter=()=>$('thermo-tip').textContent=tip;values.append(b);
@@ -91,7 +145,7 @@ export function weatherDesk(now,selected){
     }
     for(let i=-1;i<3;i++){
       const b=document.createElement('button');
-      b.textContent=i<0?'Now · '+cell.name:'Day '+(i+1)+' · '+days[i].code;
+      b.textContent=i<0?'Now · '+cell.name:'Day '+(i+1)+' · '+days[i].label;
       if(i>=0)b.style.color=days[i].color;
       b.onclick=()=>pick(i);tabs.append(b);
     }

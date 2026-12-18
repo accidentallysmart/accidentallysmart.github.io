@@ -92,13 +92,13 @@
           <button id="game-wide" aria-label="Expand game" title="Expand game"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
         </div>
         <article id="storm" class="game-frame" tabindex="0" aria-label="Twisters storm chasing">
-          <canvas id="county" aria-label="3D storm chase"></canvas>
+          <div id="glass-wear" hidden></div><canvas id="county" aria-label="3D storm chase"></canvas>
           <div id="storm-info" hidden>
-            <div id="intercept"><small id="mission"></small><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
+            <div id="intercept"><small id="mission"></small><span id="nav-line"></span><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
             <div id="bearing"></div><div id="telemetry"><time id="county-time"></time><span id="sky-data"></span><span id="air-rh"><meter min="0" max="100" id="humidity" aria-label="Relative humidity"></meter><span id="rh-value"></span></span></div>
-            <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><progress id="integrity" max="100"></progress></div>
+            <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><span id="stability"></span><progress id="integrity" max="100"></progress></div>
             <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
-            <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="hold">Menu</button></div>
+            <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="exit-cab" title="Step outside or return (E)">Exit cab</button><button id="hold">Menu</button></div>
             <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
             <button id="hydraulics" title="Deploy or retract hydraulics (H)" hidden>Deploy · H</button><button id="probe">Drop probe</button>
           </div>
@@ -112,29 +112,55 @@
                 <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
               <div id="radar-scale"></div><div id="ruler-info" hidden></div></div>
               <div class="forecast">
+                <section id="briefing" class="chase-card"><strong id="outlook-title"></strong><p id="outlook-body"></p><button id="dismiss-brief">Dismiss</button></section>
+                <details class="chase-card" id="crew-desk"><summary>Chase team &amp; waypoints</summary>
+                  <p id="crew-tip" aria-live="polite"></p><div id="crew-controls"></div>
+                </details>
                 <section id="repairs" aria-label="Town repairs" hidden>
                   <strong>Town repairs</strong>
                   <p id="crew-help">Select a town to zoom in. Crews work while you look away.</p>
                   <div id="crew-list"></div>
                 </section>
-                <div id="cell-picks"></div><div id="dow-report" hidden></div><div id="wx-data"></div><div id="radar-town"></div>
+                <div id="cell-picks"></div><div id="dow-report" hidden></div><button id="reading-mode" aria-pressed="false">Show measurements</button><div id="wx-data"></div><div id="radar-town"></div>
                 <div id="survey" hidden></div><div id="probe-data"></div><div id="probe-feeds"></div>
                 <div id="legend"></div><div id="roster"></div></div>
             </div>
           </section>
-          <div id="photo-panel" hidden><div><small>FIELD CAMERA</small><span id="exposure"></span></div><div><button id="snap">Save photo</button><button id="exit-photo">Resume</button></div></div>
+          <div id="photo-panel" hidden><div><small>FIELD CAMERA</small><span id="exposure"></span></div><div><button id="photo-zoom">Zoom 1×</button><button id="night-lens" hidden>Night</button><button id="trigger" hidden>Arm shutter</button><button id="movie">Record clip</button><button id="photo-save">Download PNG</button><button id="snap">Take photo</button><button id="exit-photo">Back</button></div></div>
           <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
             <p id="dispatch">Loading the field station…</p>
             <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
-            <div id="station-row"><select id="station" aria-label="Deployment station"></select><button id="transfer" hidden>Relocate</button><button id="menu-log">Chase log</button></div>
+            <div id="chase-account"></div>
+            <div id="station-row"><select id="station" aria-label="Deployment station"></select><button id="transfer" hidden>Relocate</button><button id="menu-log">Chase log</button><button id="tape-open">Replays</button></div>
             <div id="storm-actions"></div>
             <div id="field-settings"><button id="damage-mode" aria-pressed="false">Vehicle damage · Off</button><button id="shop-mode">Field gear</button></div>
             <div id="garage"></div><div id="vehicle-info"></div>
           </div>
+          <dialog id="tape" aria-labelledby="tape-title">
+            <header><strong id="tape-title">Chase replay</strong><button id="tape-close">Close</button></header>
+            <p id="tape-note" role="status"></p>
+            <div id="tape-body">
+              <div class="tape-row"><select id="tape-picker" aria-label="Chase history"></select><button id="tape-star"></button><button id="tape-share">Share to Discord</button></div>
+              <div class="tape-grid">
+                <canvas id="route" width="640" height="640" aria-label="Recorded chase route"></canvas>
+                <div><strong id="tape-total"></strong><p id="tape-stats"></p>
+                  <button id="highlight" title="Next photo"><img id="best-shot" alt="Chase photograph"><span id="best-label"></span></button>
+                  <p><span style="color:#4cf0ff">Your route</span> · <span style="color:#ff6079">Tornado tracks</span> · <span style="color:#ffdb64">Probes</span> · <span style="color:#bd90ff">Team</span></p>
+                  <small>Drag to orbit a 3D view. Storms are reconstructed from the chase time. Damage to towns may differ.</small>
+                </div>
+              </div>
+              <div class="tape-row"><select id="perspective" aria-label="Replay view"><option>Map</option><option>Truck</option><option>Funnel</option><option>Orbit</option><option>Probe</option><option>Teammate</option></select>
+                <select id="tape-events" aria-label="Skip to event"></select><span id="tape-clock"></span></div>
+              <input id="timebar" aria-label="Chase time" type="range" min="0" step=".05">
+              <div class="tape-row"><button id="step-back">−0.25 s</button><button id="play-tape">Play</button><button id="step-next">+0.25 s</button>
+                <select id="tape-rate" aria-label="Replay speed"><option value=".25">¼×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select>
+              </div>
+            </div>
+          </dialog>
           <dialog id="thermo" aria-labelledby="thermo-heading">
-            <header><strong id="thermo-heading">Thermodynamics</strong><button id="thermo-close">Close</button></header>
-            <div id="risk-days"></div><p id="thermo-caption"></p>
-            <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Hodograph · kt · Surface to 6 km</small></div></div>
+            <header><strong id="thermo-heading">Storm outlook</strong><button id="thermo-close">Close</button></header>
+            <div id="risk-days"></div><button id="thermo-toggle">Show numbers</button><p id="thermo-caption"></p>
+            <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Wind by height · Surface to 6 km</small></div></div>
             <p id="thermo-tip" aria-live="polite">Choose a reading to learn how to use it.</p>
           </dialog>
           <dialog id="showroom" aria-labelledby="truck-name">

@@ -446,3 +446,71 @@ html.playing-wide{overflow:hidden}
  #storm #brief h1{font-size:32px}
  #game-room #storm #garage button{font-size:10px}
 }
+/* Field tools and local chase reports */
+#storm #glass-wear{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-conic-gradient(from 15deg at 14% 73%,transparent 0 27deg,#d4eafa88 27.1deg 27.35deg,transparent 27.4deg 44deg);mask-image:radial-gradient(ellipse at 14% 73%,black,transparent 43%)}
+#storm .chase-card{font-size:13px;line-height:1.42;background:#152d38;border-radius:12px;padding:12px;text-align:left;margin:9px 0}
+#storm .chase-card p{margin:6px 0;color:#cfe2ed}
+#storm #crew-tip,#storm #nav-line,#storm #outlook-title,#storm .chase-card summary{color:#8ff0da;font-weight:bold}
+#storm .chase-card summary{cursor:pointer}
+#storm #crew-controls,#storm #chase-account,#photo-panel>div:last-child,.tape-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#storm #chase-account:not(:empty){margin-bottom:8px;font-size:13px}
+#chase-account img{width:36px;height:36px;object-fit:cover;border-radius:50%}
+#storm #crew-controls p{flex:1 0 100%}
+#storm #crew-controls button,#game-room #storm .chase-card button,#game-room #storm #chase-account button,#game-room #thermo-toggle{font-size:12px;padding:7px;min-height:33px}
+#game-room #storm #crew-controls button[aria-pressed=true],#game-room #storm #photo-panel button[aria-pressed=true],#game-room #storm #snap,#game-room #storm #play-tape{background:#7ae6cd!important;color:#071f29;border-color:transparent}
+#game-room #tape{box-sizing:border-box;width:min(890px,96vw);max-height:92dvh;overflow:auto;background:#0b1c26;color:#edf9ff;border:1px solid #314858;padding:clamp(10px,2vw,20px);border-radius:16px;text-align:left;line-height:1.45;font:14px/1.5 system-ui}
+#tape::backdrop{background:#030a12e0}
+#tape header{display:flex;justify-content:space-between;align-items:center;font-size:21px}
+#tape #tape-note:empty{display:none}
+#tape .tape-row{margin:9px 0}
+#tape #tape-picker{flex:1}
+#tape select{color:#e2f6fc;background:#132e3c;border-radius:8px;border:1px solid #ffffff32;min-width:0;max-width:100%;padding:8px;font:inherit}
+#storm #tape button{font-size:13px;min-height:36px;padding:6px 10px}
+#tape .tape-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:center}
+#tape #route{width:100%;max-height:44dvh;object-fit:contain;touch-action:none;border-radius:10px;background:#06141d}
+#tape #tape-total{color:#88ead8;font-size:16px}
+#tape #tape-stats{white-space:pre-line}
+#tape small,#tape p{font-size:13px;line-height:1.5;color:#bed1e1;margin:6px 0}
+#storm #tape #highlight{display:grid;gap:4px;width:100%;background:#102a35}
+#best-shot{max-height:18dvh;max-width:100%;margin:auto;border-radius:5px}
+#tape #timebar{width:100%;padding:0;accent-color:#85e4d3}
+#tape-clock{font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ #tape .tape-grid{grid-template-columns:1fr;gap:8px}
+ #tape #route{max-height:33dvh}
+ #storm #tape button,#storm #photo-panel button{font-size:12px;padding:6px;min-height:34px}
+ #storm #tape #highlight{grid-template-columns:1fr 1fr}
+ #best-shot{max-height:90px}
+}
+
+
+#storm #reading-mode{font-size:12px;padding:7px 10px;margin-top:6px}
+#storm #chase-account code{overflow-wrap:anywhere;text-transform:none}
+#storm #chase-account summary{font-size:11px;cursor:pointer;color:#9efce2}
+#storm #nav-line:not(:empty){display:block;font-size:12px;letter-spacing:0}
+#storm #telemetry{text-transform:none}
+#storm #telemetry #sky-data{font-weight:600}
+#storm #storm-tools #hold{grid-column:2}
+@media(max-width:510px){
+ #storm #bearing{top:89px;right:73px;left:auto;transform:none;padding:4px 6px}
+ #storm #bearing i{font-size:15px;margin-right:3px}
+ #storm #intercept{width:calc(100% - 155px)}
+ #storm #directive{font-size:12px;margin:4px 0}
+ #storm #telemetry{top:130px}
+ #storm #nav-line:not(:empty),#storm #mission,#storm #town-alert,#storm #income{font-size:10px}
+}
+@media(min-width:511px) and (max-width:1140px){
+ #game-room #storm #storm-tools button{padding:5px;font-size:11px}
+ #storm #intercept{max-width:36%}
+ #storm #bearing{right:13px;left:auto;top:64px;transform:none;padding:6px 10px;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:511px){
+ #game-room.wide #storm #bearing{left:auto;right:12px;transform:none;top:52px}
+ #storm #telemetry{top:93px}
+}
+@media(max-width:510px){
+ #storm #instruments{box-sizing:border-box;width:min(30%,115px);min-width:0;padding:8px;letter-spacing:0}
+ #storm #stability{display:block;white-space:normal;font-size:10px;letter-spacing:0;line-height:1.18}
+ #storm #readings{white-space:pre-line;letter-spacing:0}
+ #game-room #storm #scope{width:min(30%,108px)}
+}

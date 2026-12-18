@@ -1,3 +1,4 @@
+import {windKmh,kilometres,celsius} from './units.js';
 import {plainWeather} from './fronts.js';
 const $=id=>document.getElementById(id);
 
@@ -9,8 +10,8 @@ export function fieldPanel(field,towns){
   function show(){
     const stats=$('chase-profile'),p=field.profile;
     stats.replaceChildren();
-    for(const [key,value] of [['Intercepts',p.intercepts],['Probe record',p.record+' mph'],['Truck gust',p.gust+' mph'],
-      ['Distance',(p.metres/1609.344).toFixed(1)+' mi'],['Largest hail',p.hail+' mm'],['Peak balance','$'+p.wealth.toLocaleString()]]){
+    for(const [key,value] of [['Intercepts',p.intercepts],['Probe record',windKmh(p.record)+' km/h'],['Truck gust',windKmh(p.gust)+' km/h'],
+      ['Distance',kilometres(p.metres)+' km'],['Largest hail',p.hail+' mm'],['Peak balance','$'+p.wealth.toLocaleString()]]){
       const label=document.createElement('div'),b=document.createElement('b');
       b.textContent=value;label.append(key,b);stats.append(label);
     }
@@ -24,12 +25,12 @@ export function fieldPanel(field,towns){
       const readings=document.createElement('p');
       const lines=[new Date(e.start*1000).toLocaleString()+' · '+e.sources.join(' + ')];
       if(e.peak){
-        lines.push('Peak '+e.peak+' mph'+(e.peakTime?' at '+e.peakTime+' county time · '+e.weather:''));
+        lines.push('Peak '+windKmh(e.peak)+' km/h'+(e.peakTime?' at '+e.peakTime+' county time · '+e.weather:''));
         lines.push('Low '+e.pressure+' hPa · Max '+e.rh+'% RH · Closest '+e.closest+' m');
       }
       if(e.lifecycle)lines.push('Lifecycle observed · Touchdown through rope-out');
-      if(e.radial)lines.push('DOW radial peak '+e.radial+' mph');
-      lines.push('Inflow '+e.inflow+' mph · Outflow '+e.outflow+' mph');
+      if(e.radial)lines.push('DOW radial peak '+windKmh(e.radial)+' km/h');
+      lines.push('Inflow '+windKmh(e.inflow)+' km/h · Outflow '+windKmh(e.outflow)+' km/h');
       readings.textContent=lines.join('\n');row.append(title,readings);root.append(row);
     }
     $('log-download').disabled=!field.journal.length;
@@ -63,7 +64,7 @@ export function fieldPanel(field,towns){
       $('county-time').textContent=storm.day.clock;
       const details=$('reading-mode').getAttribute('aria-pressed')==='true';
       $('sky-data').textContent=player.altitude>.15?(player.rise>0?'↑ ':'↓ ')+Math.abs(player.rise).toFixed(1)+' m/s · Peak '+Math.round(player.maxHeight)+' m':
-        wx.temp+' °F · '+(details?wx.pressure+' hPa · '+wx.sky:plainWeather(wx.sky));
+        celsius(wx.temp)+' °C · '+(details?wx.pressure+' hPa · '+wx.sky:plainWeather(wx.sky));
       $('humidity').value=wx.humidity;
       $('rh-value').textContent=wx.humidity+(details?'% RH':'% humid');
     },

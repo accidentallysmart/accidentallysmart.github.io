@@ -1,3 +1,4 @@
+import {windKmh,speedKmh,knotsKmh,celsius,millimetres} from './units.js';
 import {forecast,daylight,localWeather,season} from './fronts.js';
 
 const ranks=['TSTM','MRGL','SLGT','ENH','MDT','HIGH'];
@@ -70,7 +71,7 @@ export function briefing(t,towns,daily=false){
   const visibility=best.rain>.7?'Poor in rain':best.dew>62?'Haze after sunset':'Generally good';
   const seasonName=season(issue).name;
   return {day,issue,season:seasonName,tornado,hail,visibility,issued:daylight(issue).clock,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(Math.max(issue,best.time-60)).clock+'–'+daylight(best.time+60).clock+
-    '. Storms could move '+compass(best.vx,best.vz)+' at '+Math.round(Math.hypot(best.vx,best.vz)*2.237)+' mph. '+
+    '. Storms could move '+compass(best.vx,best.vz)+' at '+speedKmh(Math.hypot(best.vx,best.vz))+' km/h. '+
     'Tornado potential '+tornado.toLowerCase()+' · Large hail '+hail.toLowerCase()+' · '+visibility+'. '+
     (confidence<55?'Low confidence. Check nearby storms too.':high>.65?'Watch for wind turning with height.':'Hail and lightning photos can still pay.')+(daily?'':' Next update '+daylight(issue+90).clock+'.')};
 }
@@ -97,7 +98,7 @@ function drawWinds(points){
   g.lineWidth=1;g.strokeStyle='#375564';g.fillStyle='#adc6d2';g.font='14px monospace';
   for(let i=1;i<=4;i++){
     g.beginPath();g.arc(0,0,42*i,0,Math.PI*2);g.stroke();
-    g.fillText(20*i,42*i-19,15);
+    g.fillText(knotsKmh(20*i),42*i-26,15);
   }
   g.beginPath();g.moveTo(-180,0);g.lineTo(180,0);g.moveTo(0,-180);g.lineTo(0,180);g.stroke();
   g.fillText('N',6,-155);g.fillText('E',159,-8);
@@ -147,8 +148,8 @@ export function weatherDesk(now,selected,towns){
         ['Cloud base',base<850?'Low':base<1600?'Medium':'High','A low base puts the bottom of the cloud closer to the ground.'],
         ['Storm lid',cap<45?'Weak':cap<110?'Moderate':'Strong','A strong lid keeps warm air from rising. It can stop storms from starting.'],
         ['Rain potential',moisture>1.6?'Heavy':moisture>1?'Moderate':'Light','Deep moisture can hide a funnel behind rain.'],
-        ['Air moving in',Math.round(c.inflow)+' mph','Air rushing toward the storm feeds it.'],
-        ['Air rushing out',Math.round(c.outflow)+' mph','Cold wind spreading away from the storm can push your vehicle around.']
+        ['Air moving in',windKmh(c.inflow)+' km/h','Air rushing toward the storm feeds it.'],
+        ['Air rushing out',windKmh(c.outflow)+' km/h','Cold wind spreading away from the storm can push your vehicle around.']
       ];
       $('thermo-tip').textContent=advanced?'Select a measurement to see what it means. All values are simulated.':
         'Longer lines on the wind chart mean bigger changes in wind. A curved line means the wind turns as it rises.';
@@ -160,17 +161,17 @@ export function weatherDesk(now,selected,towns){
       for(const [key,value,tip] of advanced?[
         ['CIN','−'+cap+' J/kg','A stronger cap prevents surface air rising. Values farther from zero make new storms less likely.'],
         ['LCL',base+' m','Estimated cloud base from temperature and dew point. Lower means closer to the ground.'],
-        ['PWAT',moisture+' in','Estimated water through the air column. Higher values support heavier rain.'],
-        ['Temp',wx.temp+' °F','Air temperature at this location.'],
-        ['Dew point',wx.dew+' °F','The temperature at which this air would become saturated.'],
+        ['PWAT',millimetres(moisture)+' mm','Estimated water through the air column. Higher values support heavier rain.'],
+        ['Temp',celsius(wx.temp)+' °C','Air temperature at this location.'],
+        ['Dew point',celsius(wx.dew)+' °C','The temperature at which this air would become saturated.'],
         ['Humidity',wx.humidity+'%','Surface relative humidity at the storm. Your truck may be in drier air.'],
         ['CAPE',c.cape+' J/kg','Energy available for rising air. High values favor stronger updrafts.'],
-        ['Shear',c.shear+' kt','Change in the wind with height. Compare the colored points on the hodograph.'],
+        ['Shear',knotsKmh(c.shear)+' km/h','Change in the wind with height. Compare the colored points on the hodograph.'],
         ['0–3 km SRH',srh+' m²/s²','Storm-relative helicity estimates how much spin could feed into the updraft.'],
         ['STP*',stp.toFixed(1),'Game index combining instability, shear, helicity and moisture. A larger score favors significant tornadoes.'],
         ['VTP*',vtp.toFixed(1),'Game index emphasizing high instability and strong shear. Neither index predicts an EF rating.'],
-        ['Inflow',Math.round(c.inflow)+' mph','Air feeding the circulation.'],
-        ['Outflow',Math.round(c.outflow)+' mph','Wind spreading out below precipitation. Watch for sudden gusts.']
+        ['Inflow',windKmh(c.inflow)+' km/h','Air feeding the circulation.'],
+        ['Outflow',windKmh(c.outflow)+' km/h','Wind spreading out below precipitation. Watch for sudden gusts.']
       ]:plain){
         const b=document.createElement('button'),v=document.createElement('b');
         v.textContent=value;b.append(key,v);b.title=tip;

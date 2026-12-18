@@ -1,3 +1,4 @@
+import {windKmh} from './units.js';
 import {forecast,localWeather,rainBands,radialVelocity,daylight} from './fronts.js';
 import {sampleWind} from './dynamics.js';
 
@@ -15,10 +16,10 @@ export const equipment=[
   ['Roof mount',3800,'Pan independently from the roof of your chase vehicle.']
 ];
 export const goals=[
-  ['Log 60 seconds above 25 mph',p=>p.seconds>=60],
-  ['Record a 90 mph gust',p=>p.record>=90],
+  ['Log 60 seconds at 40 km/h or more',p=>p.seconds>=60],
+  ['Record a 145 km/h gust',p=>p.record>=90],
   ['Catch a direct crossing',p=>p.intercepts>0],
-  ['Record a 165 mph gust',p=>p.record>=165],
+  ['Record a 266 km/h gust',p=>p.record>=165],
   ['Intercept 5 different tornadoes',p=>p.intercepts>=5]
 ];
 const samplesPerSecond=10;
@@ -137,10 +138,11 @@ export function fieldwork(profile,save,announce){
     if(second%3===0)flush();
   }
   function exportLog(){
-    const data=['UTC,Cell,Estimated EF,Shape,Width m,Instruments,Peak mph,Radial mph,Min hPa,Max RH %,Inflow mph,Outflow mph,Closest m,Last UTC,Peak county time,Weather at peak'];
+    const data=['UTC,Cell,Estimated EF,Shape,Width m,Instruments,Peak km/h,Radial km/h,Min hPa,Max RH %,Inflow km/h,Outflow km/h,Closest m,Last UTC,Peak county time,Weather at peak'];
     for(const e of journal){
       data.push([new Date(e.start*1000).toISOString(),e.cell,e.ef,e.multi?'Multi-vortex':e.form,e.width,
-        e.sources.join(' + '),e.peak||'',e.radial||'',e.peak?e.pressure:'',e.rh||'',e.inflow,e.outflow,e.closest??'',
+        e.sources.join(' + '),e.peak?windKmh(e.peak):'',e.radial?windKmh(e.radial):'',e.peak?e.pressure:'',e.rh||'',
+        windKmh(e.inflow),windKmh(e.outflow),e.closest??'',
         new Date(e.last*1000).toISOString(),e.peakTime||'',e.weather||''].join(','));
     }
     return data.join('\r\n');
@@ -252,7 +254,7 @@ export function fieldwork(profile,save,announce){
     report(){
       if(!probes.length)return 'Drop a probe anywhere on the ground. Aim for the dashed track.';
       return '$'+profile.credits.toLocaleString()+' · '+formatRate(rate())+' total\n'+
-        probes.map(p=>'P'+p.id+' · '+p.wind+' mph (peak '+p.peak+') · '+formatRate(p.rate)+' · $'+Math.floor(p.cash).toLocaleString()+' earned').join('\n');
+        probes.map(p=>'P'+p.id+' · '+windKmh(p.wind)+' km/h (peak '+windKmh(p.peak)+') · '+formatRate(p.rate)+' · $'+Math.floor(p.cash).toLocaleString()+' earned').join('\n');
     }
   };
 }

@@ -1,3 +1,4 @@
+import {speedKmh,windKmh} from './units.js';
 import {archive,gallery} from './archive.js';
 import {fieldDesk} from './field-desk.js';
 import {roadKit} from './road-kit.js';
@@ -9,7 +10,7 @@ import {account,rbToken,forgetRoblox,identityBar} from './chaser.js';
 import {crewDesk} from './crew-desk.js';
 import {characterLocker} from './locker.js';
 import {walkStep,walkCamera,walkRadius,besideTruck} from './on-foot.js';
-import {bearing} from './guidance.js';
+import {bearing,metres} from './guidance.js';
 import {probeModel} from './probe-model.js';
 import * as T from './lib/three.module.min.js';
 import {sampleWind,repairCost,stability,advanceTruck,resetTruck,fleet,toggleHydraulics,MAP_EDGE,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
@@ -387,7 +388,7 @@ export function createGame() {
   }
   $('feed-close').onclick=closeFeed;
   function updateFeed(){
-    $('feed-data').textContent=feed.wind+' mph · Peak '+feed.peak+' mph · '+formatRate(feed.rate)+' · $'+Math.floor(feed.cash);
+    $('feed-data').textContent=windKmh(feed.wind)+' km/h · Peak '+windKmh(feed.peak)+' km/h · '+formatRate(feed.rate)+' · $'+Math.floor(feed.cash);
   }
   function refreshFeeds(){
     $('probe-feeds').replaceChildren();
@@ -514,7 +515,7 @@ export function createGame() {
     distance=Math.hypot(dx,dz);
     if(!p.hp&&p.wreckAge>.95&&!p.altitude){
       p.vx=p.vz=p.groundSpeed=p.speed=0;
-      const outcome=p.crash+' · '+Math.round(peak)+' mph peak wind'+
+      const outcome=p.crash+' · '+windKmh(peak)+' km/h peak wind'+
         (p.maxHeight>1?' · '+Math.round(p.maxHeight)+' m high':'')+(p.debrisHits?' · '+p.debrisHits+' debris hits':'');
       menu('loss',outcome+'\nRecover at the depot to keep chasing in the same county.');return;
     }
@@ -527,15 +528,15 @@ export function createGame() {
     const heading=Math.round(((foot?.yaw??p.yaw)*180/Math.PI%360+360)%360)%360;
     arrow.style.transform='rotate('+direction+'rad)';
     const range=foot?Math.hypot(s.x-foot.x,s.z-foot.z):distance;
-    label.data=Math.round(range)+' m';
+    label.data=metres(range);
     $('bearing').style.color=range<110?'#ff9374':'white';
     if(footControls!==!!foot)updateControls();
-    $('mph').textContent=Math.round((foot?foot.speed:p.groundSpeed)*2.237);
-    $('speed-unit').textContent=!foot&&!p.altitude&&p.speed<-.3?'R · MPH':'MPH';
+    $('ground-speed').textContent=speedKmh(foot?foot.speed:p.groundSpeed);
+    $('speed-unit').textContent=!foot&&!p.altitude&&p.speed<-.3?'R · km/h':'km/h';
     const towardCab=foot&&bearing(foot,p);
     const headingText=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+heading+'°';
-    $('readings').textContent=foot?headingText+' · WALK\nWind '+Math.round(foot.wind)+' mph\nCab '+Math.round(towardCab.distance)+' m '+towardCab.direction:
-      headingText+' '+(p.altitude>.15?'AIR':p.fording?'CREEK':offroad?'FIELD':'ROAD')+'\nWind '+Math.round(wind)+' mph\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
+    $('readings').textContent=foot?headingText+' · WALK\nWind '+windKmh(foot.wind)+' km/h\nCab '+Math.round(towardCab.distance)+' m '+towardCab.direction:
+      headingText+' '+(p.altitude>.15?'AIR':p.fording?'CREEK':offroad?'FIELD':'ROAD')+'\nWind '+windKmh(wind)+' km/h\n'+(p.damageEnabled?'Body '+Math.ceil(p.hp)+'%':'Damage off');
     $('integrity').hidden=!p.damageEnabled;
     $('integrity').value=p.hp;
     const wx=s.local,tag=s.split>.63?'Dead man walking':s.ef==null?s.form:'Est. EF'+s.ef+' '+s.form;
@@ -548,7 +549,7 @@ export function createGame() {
     if(best)$('income').textContent=opts.manual?'Probe logging paused':'Probes · '+formatRate(field.rate());
     $('directive').textContent=p.hit>.05?p.impact:
       !p.hp?'Truck wrecked':p.load<.45?'Losing grip · Get clear!':Math.abs(p.slip)>9?'Skidding · Ease off':
-      wind>98?'High winds · Pull away':best?'P'+best.id+' · '+best.wind+' mph · $'+Math.floor(best.cash):
+      wind>98?'High winds · Pull away':best?'P'+best.id+' · '+windKmh(best.wind)+' km/h · $'+Math.floor(best.cash):
       s.rank<3?s.risk+'% tornado potential':'Drop a probe on the track';
     const hq=nearestStation(),near=Math.hypot(p.x-hq.x-52,p.z-hq.z+133)<25;
     $('visit-hq').hidden=!$('weather-map').hidden||!near||p.groundSpeed>1.4||!!p.altitude||!!feed||!!foot;
@@ -577,8 +578,8 @@ export function createGame() {
       if(v.dow){
         control.textContent=p.deploying?(p.ram===1?'Stow · H':'Leveling '+Math.round(p.ram*100)+'%'):p.ram?'Stowing':'Level · H';
         if(p.ram===1&&p.deploying&&p.hit<=.05)$('directive').textContent=(p.wear.radar>=.95||p.wear.battery>=.95)?'Radar offline · Repair in Menu':'DOW scanning · Open radar';
-      }else if(p.ram>.88&&p.hit<=.05)$('directive').textContent=v.lowerOnly?'Lowered · '+Math.round(wind)+' mph':p.stress>.01?
-        'Anchor strain · '+Math.round(p.stress*100)+'%':'Anchored · '+Math.round(wind)+' mph';
+      }else if(p.ram>.88&&p.hit<=.05)$('directive').textContent=v.lowerOnly?'Lowered · '+windKmh(wind)+' km/h':p.stress>.01?
+        'Anchor strain · '+Math.round(p.stress*100)+'%':'Anchored · '+windKmh(wind)+' km/h';
     }
     if(elapsed<noticeUntil)$('directive').textContent=notice;
     if(elapsed<cashUntil)$('directive').textContent=cashMessage;

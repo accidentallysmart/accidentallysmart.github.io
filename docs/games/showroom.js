@@ -1,3 +1,4 @@
+import {speedKmh,windKmh} from './units.js';
 import * as T from './lib/three.module.min.js';
 import {vehicle} from './vehicles.js';
 import {fleet} from './dynamics.js';
@@ -46,12 +47,12 @@ export function showroom(profile,commit){
     const v=fleet[id],price=$('truck-price');
     $('truck-name').textContent=v.name;
     $('truck-specs').replaceChildren();
-    for(const [key,value] of [['Top speed',Math.round(v.speed*2.237)+' mph'],['Mass',v.mass.toLocaleString()+' kg'],['Armor',v.armor+'×'],['Deploy',v.hydraulics?v.hydraulics+' s':'—']]){
+    for(const [key,value] of [['Top speed',speedKmh(v.speed)+' km/h'],['Mass',v.mass.toLocaleString()+' kg'],['Armor',v.armor+'×'],['Deploy',v.hydraulics?v.hydraulics+' s':'—']]){
       const stat=document.createElement('div'),caption=document.createElement('span');
       caption.textContent=key;stat.append(caption,value);$('truck-specs').append(stat);
     }
     $('truck-gear').textContent=(v.gear||(v.trail?'All-terrain tires':['Balanced handling','Road speed specialist','Heavy armor'][id]))+
-      (v.holding?' · Anchor limit '+v.holding+' mph on pavement':'');
+      (v.holding?' · Anchor limit '+windKmh(v.holding)+' km/h on pavement':'');
     deploy.hidden=!v.hydraulics;
     const have=owned(id),active=id===profile.truck,deficit=v.cost-profile.credits;
     action.textContent=have?(active?'Selected':'Select vehicle'):'Buy now';

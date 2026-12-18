@@ -1,3 +1,4 @@
+import {windKmh} from './units.js';
 import {forecast,daylight} from './fronts.js';
 import {towns} from './region.js';
 
@@ -51,7 +52,7 @@ export function surveyDesk(clock){
       ctx.stroke();const [x,z]=r.track.at(-1);ctx.fillStyle='#ffcd66';ctx.fillRect(s(x)-3,s(z)-3,6,6);
       const desc=document.createElement('div'),title=document.createElement('b'),text=document.createElement('div');
       title.textContent=r.town+' · EF'+r.ef+' · Cell '+r.name;
-      text.textContent=daylight(r.start).clock+' – '+daylight(r.end).clock+' · '+r.peak+' mph · '+r.width+' m wide'+
+      text.textContent=daylight(r.start).clock+' – '+daylight(r.end).clock+' · '+windKmh(r.peak)+' km/h · '+r.width+' m wide'+
         (r.multi?' · Multi-vortex':'')+(r.wrapped?' · Rain-wrapped':'')+(r.satellite?' · Satellite':'');
       desc.append(title,text);card.append(canvas,desc);list.append(card);
     }

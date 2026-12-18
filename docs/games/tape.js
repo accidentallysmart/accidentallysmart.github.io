@@ -1,3 +1,4 @@
+import {windKmh,kilometres} from './units.js';
 import {atlasTerrain} from './atlas.js';
 import {daylight,forecast} from './fronts.js';
 import {goals} from './fieldwork.js';
@@ -151,13 +152,13 @@ export function recorder({vault,save,damage,player,field,room,crew,profile,revie
     const picker=$('tape-picker'),query=$('tape-filter').value.trim().toLowerCase(),sort=$('tape-order').value;
     const rows=list.map((item,i)=>({item,i})).filter(({item:r})=>{
       if(sort==='Favorites'&&!r.star||sort==='Records'&&!r.records?.length)return false;
-      const search=[day(r.start),new Date(r.at).toISOString().slice(0,10),r.location,'EF'+(r.ef??'U'),r.wind,net(r),fleet[r.truck].name,...r.peers||[],...r.records||[]].join(' ').toLowerCase();
+      const search=[day(r.start),new Date(r.at).toISOString().slice(0,10),r.location,'EF'+(r.ef??'U'),windKmh(r.wind)+' km/h',net(r),fleet[r.truck].name,...r.peers||[],...r.records||[]].join(' ').toLowerCase();
       return query.split(/\s+/).every(term=>search.includes(term));
     });
     if(sort==='Peak wind')rows.sort((a,b)=>b.item.wind-a.item.wind);
     if(sort==='Profit')rows.sort((a,b)=>net(b.item)-net(a.item));
     picker.replaceChildren();
-    for(const {item:r,i} of rows)picker.add(new Option((r.star?'★ ':'')+day(r.start)+' · '+(r.location||'County')+' · '+fleet[r.truck].name+' · '+r.wind+' mph · '+cash(net(r)),i));
+    for(const {item:r,i} of rows)picker.add(new Option((r.star?'★ ':'')+day(r.start)+' · '+(r.location||'County')+' · '+fleet[r.truck].name+' · '+windKmh(r.wind)+' km/h · '+cash(net(r)),i));
     picker.value=list.findIndex(r=>r.at===current?.at);
     if(picker.selectedIndex<0)picker.add(new Option(rows.length?'Choose a chase':'No matching chases','',true,true),0);
     picker.disabled=!rows.length;
@@ -189,11 +190,11 @@ export function recorder({vault,save,damage,player,field,room,crew,profile,revie
     source.hidden=options.length<2;
     free.unit=Math.max(0,source.selectedIndex);
     $('fly-lower').hidden=$('fly-higher').hidden=mode!=='Free camera';
-    $('tape-clock').textContent=daylight(t).clock+' · '+duration(cursor)+' / '+duration(+bar.max)+' · '+b[8]+' mph · '+b[9]+'% body';
+    $('tape-clock').textContent=daylight(t).clock+' · '+duration(cursor)+' / '+duration(+bar.max)+' · '+windKmh(b[8])+' km/h · '+b[9]+'% body';
     const mark=shown.marks?.find(q=>q[0]>=t)||shown.marks?.at(-1);
     if(mark)$('tape-clock').textContent+=' · Rain '+mark[1]+'% · Hail '+mark[2]+' mm · '+cash(mark[3]);
     if(mode==='Probe'){
-      const q=b[11][free.unit];$('tape-clock').textContent+=' · '+options[free.unit]+' · '+q[2]+' mph'+(q[4]?' · '+q[4]+' hPa':'');
+      const q=b[11][free.unit];$('tape-clock').textContent+=' · '+options[free.unit]+' · '+windKmh(q[2])+' km/h'+(q[4]?' · '+q[4]+' hPa':'');
     }
     if(mode==='Free camera')$('tape-clock').textContent+=' · Drag to pan · Scroll to climb';
     if(mode!=='Map'){
@@ -253,7 +254,7 @@ export function recorder({vault,save,damage,player,field,room,crew,profile,revie
     $('tape-star').textContent=r.star?'★ Saved':'☆ Save';
     $('tape-star').hidden=!!r.shared;
     $('tape-share').hidden=preview||!!rbToken()||!!r.shared;
-    $('tape-total').textContent=cash(net(r))+' net · '+r.wind+' mph peak · '+(r.metres/1609.344).toFixed(1)+' miles';
+    $('tape-total').textContent=cash(net(r))+' net · '+windKmh(r.wind)+' km/h peak · '+kilometres(r.metres)+' km';
     $('tape-stats').textContent='Research '+cash(r.research)+' · Photos '+cash(r.photos)+' · Team '+cash(r.team)+' · Contracts '+cash(r.contracts||0)+' · Repairs '+cash(r.cost)+
       '\n'+r.intercepts+' intercepts · '+r.hail+' mm hail · '+r.peak+' m highest lift · '+r.count+' photos'+
       '\n'+duration(r.frames.at(-1)[0]-r.frames[0][0])+' · '+(r.tracks?.length??r.observed??'—')+((r.tracks?.length??r.observed)===1?' tornado':' tornadoes')+' · Est. EF'+(r.ef??'U')+(r.closest!=null?' · Closest '+r.closest+' m':'')+

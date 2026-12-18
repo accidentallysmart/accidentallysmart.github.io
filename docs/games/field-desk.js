@@ -1,13 +1,14 @@
+import {windKmh} from './units.js';
 import {repairCost,stability} from './dynamics.js';
 const $=id=>document.getElementById(id);
 const contracts=[
-  ['Wind watch','seconds',90,600,'Log 90 seconds above 25 mph'],
+  ['Wind watch','seconds',90,600,'Log 90 seconds at 40 km/h or more'],
   ['Find the core','intercepts',1,1150,'Record a new direct crossing'],
   ['Storm portfolio','paidPhotos',5,750,'Earn credits on five pictures'],
   ['Road survey','metres',6000,450,'Drive six kilometres'],
   ['Lightning week','bolts',3,3500,'Photograph three different lightning strikes'],
   ['Intercept week','intercepts',6,6000,'Sample six different tornado cores'],
-  ['Instrument week','seconds',600,4200,'Log ten minutes above 25 mph']
+  ['Instrument week','seconds',600,4200,'Log ten minutes at 40 km/h or more']
 ];
 export function assignments(profile,now){
   const day=Math.floor((now+360)/1440);
@@ -99,7 +100,7 @@ export function fieldDesk({profile,p,rig,save,clock,tape,notice,rescue,team,driv
       for(const [k,v] of [['alerts','Storm alerts'],['manual','Pause automatic probe logging'],['gps','Pin directions'],['best','Track strongest nearby cell'],['deploy','Auto deploy when parked in high wind'],['voice','Spoken alerts'],['clean','Compact driver display'],['private','Hide me from new teammate replays']]){
         if(k!=='voice'||'speechSynthesis' in window)switcher(k,v);
       }
-      text('Probes normally record while deployed. Pausing logs suspends probe earnings. Arm the lightning shutter in Photo after purchasing it. Auto deployment triggers at 65 mph wind for a stopped interceptor. Moving resets the trigger.');
+      text('Probes normally record while deployed. Pausing logs suspends probe earnings. Arm the lightning shutter in Photo after purchasing it. Auto deployment triggers at 105 km/h wind for a stopped interceptor. Moving resets the trigger.');
     }else{
       text('Recovery · $'+profile.credits.toLocaleString(),'h3');
       text('Park and stow equipment first. Recovery costs at most 10% of your balance and is free before your first intercept. A tow keeps your vehicle and upgrades.');
@@ -123,7 +124,7 @@ export function fieldDesk({profile,p,rig,save,clock,tape,notice,rescue,team,driv
     const bite=v.name==='TIV 1'?p.ram:Math.max(0,(p.ram-(v.tiv?.60:.66))/(v.tiv?.40:.34));
     const clearance=Math.round(v.clearance*100*(1-.94*lowering));
     const grip=Math.max(0,Math.min(1,p.anchorGrip??1));
-    out.textContent='Stability '+stability(p,v)+'% · '+(p.surface||'Road')+' · '+Math.round(p.wind)+' mph wind\n'+
+    out.textContent='Stability '+stability(p,v)+'% · '+(p.surface||'Road')+' · '+windKmh(p.wind)+' km/h wind\n'+
       'Ground clearance '+clearance+' cm · Travel '+Math.round(v.travel*100)+' cm · '+Math.round(v.mass).toLocaleString()+' kg\n'+
       (v.hydraulics?'Deployment '+percent(p.ram)+' · Pressure '+percent((1-p.wear.hydraulics)*Math.min(1,p.ram*2))+
       ' · Stress '+percent(p.stress)+'\n'+(v.holding?'Anchor stroke '+percent(bite)+' · Grip '+percent(bite*grip)+' · '+(grip<.8?'Poor ground or worn gear':'Good footing')+'\n':'')+(v.gear||'')+'\n':'')+

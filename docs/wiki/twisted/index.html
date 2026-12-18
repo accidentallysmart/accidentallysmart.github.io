@@ -87,7 +87,7 @@
             <figcaption>Drag through one simulated storm. Tap either scan to compare the same spot on both. Each view follows the storm center, with north at the top.</figcaption>
           </figure>
           <h3 id="velocity">Base velocity</h3>
-          <div class="vel"></div><div class="ticks"><span>−100 mph · Toward</span><span>0</span><span>Away · +100 mph</span></div>
+          <div class="vel"></div><div class="ticks"><span>−161 km/h · Toward</span><span>0</span><span>Away · +161 km/h</span></div>
           <p>Green and blue show motion toward the selected radar. Red shows motion away. A tight pair of opposing colors is a <strong>couplet</strong>. Switch between the long-range Joplin scan and the finer Carthage scan to see how the angle changes the reading.</p>
           <p>For a third angle, park the Doppler on Wheels truck, press <kbd>H</kbd> to level it and wait for the dish to turn. On radar open DOW and select a cell. The beam measures velocity along the line from your truck to the storm. Even a strong crosswind can give a small radial reading. See the <a href="https://www.weather.gov/mlb/Doppler_Dual_Pol_Weather_Radar">NWS radar explainer</a>.</p>
           <h3>Map key</h3>
@@ -127,7 +127,7 @@
           <p>A rotating wall cloud can lower below the storm. The funnel narrows toward the ground as condensation develops. Dust and debris appear as the simulated circulation makes contact. The cell panel changes to <strong>Confirmed</strong> on touchdown.</p>
           <dl>
             <dt>○ Rain · △ Rotation · ▽ Funnel</dt><dd>Stages to watch. Some cells fade without ever touching down.</dd>
-            <dt>▼ Weak · ▲ Strong · ◆ Violent</dt><dd>The game groups confirmed tornadoes by current peak wind, below 115 mph, 115–169 mph and 170 mph or more. The survey rating is separate.</dd>
+            <dt>▼ Weak · ▲ Strong · ◆ Violent</dt><dd>Weak tornadoes have peak winds below 185 km/h. Strong tornadoes reach 185–273 km/h and violent ones reach 274 km/h or more. The survey rating is separate.</dd>
             <dt>Rope, cone, stovepipe and wedge</dt><dd>These describe the shape. A thin tornado can still produce violent winds. In a multi-vortex tornado, smaller circulations orbit the main funnel and create brief local spikes.</dd>
           </dl>
           <p>Rain can obscure a funnel. Compare ground view with radar, especially when a wall cloud disappears behind precipitation. The <a href="https://www.weather.gov/spotterguide/supercell2">NWS supercell guide</a> illustrates these features.</p>
@@ -142,14 +142,14 @@
           <p>Open Radar → Damage for crew updates. Each site needs two to three minutes without a nearby tornado before helpers arrive. A new warning sends them away and restarts that wait. A direct hit can destroy unfinished work.</p>
           <p>At nearby sites, look for excavators clearing space, workers carrying lumber between sites and cranes lifting beams. Workers keep moving while you watch. Crews need three to five minutes out of view to clear the lot, put up framing, close in the walls and finish the roof. Turn away, check the map or chase elsewhere. The site stays still while you watch it, and crews wait for trucks to clear the lot. Repair progress can look different for each player.</p>
           <p>The live EF estimate uses simulated peak wind. After the tornado lifts, the Damage layer keeps its track and surveys for six minutes. The survey uses the resistance of objects hit. An intense tornado crossing an empty field may receive <strong>EFU</strong> for insufficient evidence.</p>
-          <p>The wind bands below follow the <a href="https://www.weather.gov/oun/efscale">Enhanced Fujita scale</a>. Real surveys estimate wind from damage. The examples describe what to look for in this game.</p>
-          <div class="table-box"><table><thead><tr><th>Rating</th><th>mph</th><th>km/h ≈</th><th>Possible game evidence</th></tr></thead><tbody>
-            <tr id="ef0"><th>EF0</th><td>65–85</td><td>105–137</td><td>Light fencing or vulnerable trees</td></tr>
-            <tr id="ef1"><th>EF1</th><td>86–110</td><td>138–177</td><td>Roof sections, trees and streetlights</td></tr>
-            <tr id="ef2"><th>EF2</th><td>111–135</td><td>179–217</td><td>Power poles and weaker walls</td></tr>
-            <tr id="ef3"><th>EF3</th><td>136–165</td><td>219–266</td><td>Extensive wall and roof losses</td></tr>
-            <tr id="ef4"><th>EF4</th><td>166–200</td><td>267–322</td><td>Major structural failures and silo damage</td></tr>
-            <tr id="ef5"><th>EF5</th><td>&gt;200</td><td>&gt;322</td><td>Destruction of the strongest modeled structures</td></tr>
+          <p>These approximate wind ranges use the game’s thresholds for the <a href="https://www.weather.gov/oun/efscale">Enhanced Fujita scale</a>. Real surveys estimate wind from damage. The examples describe what to look for in this game.</p>
+          <div class="table-box"><table><thead><tr><th>Rating</th><th>Game wind (km/h, approx.)</th><th>Possible game evidence</th></tr></thead><tbody>
+            <tr id="ef0"><th>EF0</th><td>105–137</td><td>Light fencing or vulnerable trees</td></tr>
+            <tr id="ef1"><th>EF1</th><td>138–178</td><td>Roof sections, trees and streetlights</td></tr>
+            <tr id="ef2"><th>EF2</th><td>179–218</td><td>Power poles and weaker walls</td></tr>
+            <tr id="ef3"><th>EF3</th><td>219–266</td><td>Extensive wall and roof losses</td></tr>
+            <tr id="ef4"><th>EF4</th><td>267–322</td><td>Major structural failures and silo damage</td></tr>
+            <tr id="ef5"><th>EF5</th><td>323+</td><td>Destruction of the strongest modeled structures</td></tr>
           </tbody></table></div>
           <p>Turning vehicle damage off protects your truck’s body. The wind can still lift you, debris can knock you sideways and you can lose your footing. Anchor limits in the garage are game values. Soft ground reduces holding power.</p>
         </section>
@@ -168,12 +168,12 @@
         <section id="garage">
           <h2>09 &nbsp; Garage</h2>
           <p>Tap any truck, including one you cannot afford. Drag the model to rotate it. Use Deploy to inspect its equipment. Only <strong>Buy now</strong> spends vehicle credits. After purchase, use <strong>Select vehicle</strong> to switch trucks. You can close a preview without changing your loadout.</p>
-          <div class="table-box"><table><thead><tr><th>Vehicle</th><th>Credits</th><th>mph</th><th>Equipment</th></tr></thead><tbody id="fleet"></tbody></table></div>
+          <div class="table-box"><table><thead><tr><th>Vehicle</th><th>Credits</th><th>Top speed (km/h)</th><th>Equipment</th></tr></thead><tbody id="fleet"></tbody></table></div>
           <p>Park and press <kbd>H</kbd> to deploy supported gear. Dominator V1 lowers without anchors. V2 and V3 add spikes. TIV 1 Classic has no claws. DOW leveling feet support the dish and provide no intercept anchoring.</p>
         </section>
         <section id="probes">
           <h2>10 &nbsp; Probes and cameras</h2>
-          <p>Probe income rises continuously with wind speed and proximity. A direct pass makes the counter climb faster. Spacing probes more than 140 metres apart lets them earn a simultaneous reading premium when both see at least 25 mph. Overlapping sites earn less. Mint traces show wind and gold traces show pressure. Use Retrieve on radar within 12 m to store a unit. When all slots are out, the next drop moves your oldest probe by default. On radar, tap <strong>Move P2 next</strong> or the matching slot to choose a different station. It keeps logging until you make a successful drop. The new reading starts a fresh 30-second wind graph and you keep the credits already earned. Leaving the server ends that deployment.</p>
+          <p>Probe income rises continuously with wind speed and proximity. A direct pass makes the counter climb faster. Spacing probes more than 140 metres apart lets them earn a simultaneous reading premium when both see at least 40 km/h. Overlapping sites earn less. Mint traces show wind and gold traces show pressure. Use Retrieve on radar within 12 m to store a unit. When all slots are out, the next drop moves your oldest probe by default. On radar, tap <strong>Move P2 next</strong> or the matching slot to choose a different station. It keeps logging until you make a successful drop. The new reading starts a fresh 30-second wind graph and you keep the credits already earned. Leaving the server ends that deployment.</p>
           <ol>
             <li>Open <strong>Menu → Field gear</strong>. A second probe costs 3,600 credits. The third costs 9,500 and requires the second.</li>
             <li>Choose the P1, P2 or P3 camera for 3,200 credits each. The upgrade stays on that slot when you move or redeploy it.</li>

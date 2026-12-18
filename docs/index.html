@@ -99,7 +99,7 @@
             <button id="forecast-toast" hidden aria-label="Dismiss morning outlook"></button>
             <div id="intercept"><small id="mission"></small><span id="nav-line"></span><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
             <div id="bearing"></div><div id="telemetry"><time id="county-time"></time><span id="sky-data"></span><span id="air-rh"><meter min="0" max="100" id="humidity" aria-label="Relative humidity"></meter><span id="rh-value"></span></span></div>
-            <div id="instruments"><b id="mph"></b><small id="speed-unit">MPH</small><div id="readings"></div><span id="stability"></span><progress id="integrity" max="100"></progress></div>
+            <div id="instruments"><b id="ground-speed"></b><small id="speed-unit">km/h</small><div id="readings"></div><span id="stability"></span><progress id="integrity" max="100"></progress></div>
             <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
             <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="exit-cab" title="Step outside or return (E)">Exit cab</button><button id="hold">Menu</button></div>
             <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
@@ -221,7 +221,7 @@
             <p id="daily-forecast"></p>
             <label>Sounding location <select id="sounding-site"><option value="">Selected cell</option></select></label>
             <div id="risk-days"></div><button id="thermo-toggle">Show numbers</button><p id="thermo-caption"></p>
-            <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Wind by height · Surface to 6 km</small></div></div>
+            <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Wind in km/h · Surface to 6 km</small></div></div>
             <p id="thermo-tip" aria-live="polite">Choose a reading to learn how to use it.</p>
           </dialog>
           <dialog id="showroom" aria-labelledby="truck-name">

@@ -130,12 +130,40 @@
           <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
             <p id="dispatch">Loading the field station…</p>
             <a class="product-button" id="join-discord" data-discord-login href="#dashboard">Sign in with Discord</a>
-            <div id="chase-account"></div>
+            <div class="identity-tools"><button id="open-characters" hidden>Characters</button><div id="chase-account"></div></div>
             <div id="station-row"><select id="station" aria-label="Deployment station"></select><button id="transfer" hidden>Relocate</button><button id="menu-log">Chase log</button><button id="tape-open">Replays</button></div>
             <div id="storm-actions"></div>
             <div id="field-settings"><button id="damage-mode" aria-pressed="false">Vehicle damage · Off</button><button id="shop-mode">Field gear</button></div>
             <div id="garage"></div><div id="vehicle-info"></div>
           </div>
+          <dialog id="characters" aria-labelledby="locker-title">
+            <div class="locker-head"><strong id="locker-title">Characters</strong><span id="locker-type"></span><button id="locker-close">Close</button></div>
+            <div class="locker-grid">
+              <section class="turntable">
+                <div class="kit-view">
+                  <canvas id="kit-canvas" aria-label="3D outfit preview. Drag or use the left and right arrows to turn." tabindex="0"></canvas>
+                  <span id="kit-tag"></span>
+                  <button id="kit-walk" aria-pressed="false">Walk</button>
+                </div>
+                <div class="locker-head">
+                  <div><strong id="kit-name"></strong><span id="kit-label"></span></div>
+                  <button id="kit-wear" class="locker-main">Wear</button>
+                </div>
+              </section>
+              <section class="kit-library">
+                <form id="kit-form">
+                  <label for="kit-user">Roblox username</label>
+                  <div><input id="kit-user" name="username" placeholder="@username" maxlength="21" autocapitalize="none" autocomplete="off" spellcheck="false" required><button class="locker-main" id="kit-create">Create avatar</button></div>
+                  <p>Uses public colors and outfit details to style a Twisters model. Each creation saves a new version.</p>
+                </form>
+                <div id="kit-note" role="status"></div>
+                <div class="kit-tabs"><button id="kit-collection">Saved</button><button id="kit-tune">Customize</button></div>
+                <div id="kit-entries"></div>
+                <div id="kit-options" hidden></div>
+                <div id="kit-tools"></div>
+              </section>
+            </div>
+          </dialog>
           <dialog id="tape" aria-labelledby="tape-title">
             <header><strong id="tape-title">Chase replay</strong><button id="tape-close">Close</button></header>
             <p id="tape-note" role="status"></p>

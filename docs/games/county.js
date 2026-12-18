@@ -73,7 +73,7 @@ export function county(scene,backdrop,deck) {
       dirty.add(mesh);
     }
   },towns);
-  const sites=workSites(scene,damage);
+  const sites=workSites(scene,damage,blocked);
   const begin=(...args)=>structure=damage.expose(...args);
   const end=()=>{structure=null;};
   const fragments=new T.InstancedMesh(cube,lit,400);

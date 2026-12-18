@@ -13,7 +13,7 @@ export async function send(action,body,keepalive=false){
   const headers=body?{'Content-Type':'application/json',Authorization:'Bearer '+auth}:{};
   const response=await fetch(window.ASS_CONFIG.apiBase+'/api/twisters/'+action,{
     method:body?'POST':'GET',body:body&&JSON.stringify(body),headers,cache:'no-store',keepalive,
-    signal:AbortSignal.timeout(7000)
+    signal:AbortSignal.timeout(action==='characters'?12000:7000)
   });
   const data=await response.json();
   if(!response.ok)throw Object.assign(Error(data.error),{status:response.status});
@@ -71,10 +71,11 @@ function makePeer(scene){
 
   }};
 }
-export function crew(scene,sample,onLost){
+export function crew(scene,sample,onLost,onSnapshot){
   let balance=0,lease,slot,coords,fleetSize=3,serverOffset=0,players=[],timer,revision=0;
   const peers=[];
-  const walk=walkers(scene,(type,data)=>send(type,{...data,lease}));
+  let practiceModel;
+  const walk=walkers(scene,async(type,data)=>preview?practiceModel:send(type,{...data,lease}));
   function receive(msg,start){
     serverOffset=msg.time-(performance.now()+start)/2;
     coords=roomCoordinates(msg.mapEdge,msg.maxAltitude);slot=msg.slot;fleetSize=msg.fleetSize||3;
@@ -95,6 +96,7 @@ export function crew(scene,sample,onLost){
         roll:p.altitude>.2&&moving?old.roll+Math.atan2(Math.sin(old.yaw-p.yaw),Math.cos(old.yaw-p.yaw)):0,
         pitch:p.altitude>.2&&moving?Math.atan((p.altitude-old.altitude)/(16*dt)):0};
     });
+    onSnapshot?.(msg);
   }
   function leave(){
     revision++;clearTimeout(timer);
@@ -125,7 +127,14 @@ export function crew(scene,sample,onLost){
   return {
     async join(){
       const v=++revision;
-      if(preview){slot=0;serverOffset=Date.now()-performance.now();players=[{slot,name:'You'}];return {x:2.5,z:-18,yaw:0};}
+      if(preview){
+        const saved=await send('characters',{action:'list'}).catch(()=>null);
+        if(v!==revision)return;
+        const worn=saved?.items.find(item=>item.id===saved.active);
+        practiceModel=worn?{style:worn.style}:undefined;
+        slot=0;serverOffset=Date.now()-performance.now();players=[{slot,name:'You',model:worn?.id}];
+        return {x:2.5,z:-18,yaw:0};
+      }
       const start=performance.now(),result=await send('join',{});
       if(v!==revision){send('leave',{lease:result.lease},true).catch(()=>{});return null;}
       receive(result,start);lease=result.lease;

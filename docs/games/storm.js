@@ -2,6 +2,7 @@ import {cameraKit} from './camera-kit.js';
 import {recorder} from './tape.js';
 import {account,rbToken,forgetRoblox,identityBar} from './chaser.js';
 import {crewDesk} from './crew-desk.js';
+import {characterLocker} from './locker.js';
 import * as T from './lib/three.module.min.js';
 import {repairCost,stability,advanceTruck,resetTruck,fleet,toggleHydraulics,MAP_EDGE,CLOUD_BASE,UPDRAFT_TOP} from './dynamics.js';
 import {heightAt,grade} from './elevation.js';
@@ -23,6 +24,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const statsKey='ass.twisters.garage.1'+(preview?'.practice':'');
 export function createGame() {
   const stage=$('storm'),screen=$('county'),renderer=new T.WebGLRenderer({canvas:screen,antialias:true,alpha:false});
+  const locker=characterLocker(send,preview,token);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.12,13200);
   // Distant peaks need a different depth range from the cab and wheels.
   const backdrop=new T.Scene(),horizon=new T.PerspectiveCamera(64,1,30,16500);
@@ -51,16 +53,21 @@ export function createGame() {
   }
   const player={},storm={};
   let foot=null,creakAt=0;
+  const vehicleId=()=>crewPanel.driver()?.truck??crewPanel.state.loan??profile.truck;
   const team=crew(scene,()=>({
     foot,team:crewPanel.state,x:player.x,z:player.z,yaw:player.yaw%(Math.PI*2),speed:clamp(player.speed,-25,70),altitude:player.altitude,
     vx:player.vx,vz:player.vz,rise:player.rise,roll:player.roll,pitch:player.pitch,
     ...(player.altitude>0?{vortex:player.vortex,ejected:player.ejected}:{}),
-    wind:Math.round(player.wind),truck:crewPanel.driver()?.truck??profile.truck,ram:crewPanel.state.ride!=null&&!crewPanel.driver()?0:player.ram,probe:positions()[0]||null,probes:positions()
-  }),notice=>{tape.finish(false);reset();intro(notice);render(0);});
+    wind:Math.round(player.wind),truck:vehicleId(),ram:crewPanel.state.ride!=null&&!crewPanel.driver()?0:player.ram,probe:positions()[0]||null,probes:positions()
+  }),notice=>{tape.finish(false);reset();intro(notice);render(0);},msg=>crewPanel.seats(msg));
   let tracked=0,cells=[],encounter='',cashMessage='',cashUntil=0,joining=false;
   function flashNote(text){notice=text;noticeUntil=elapsed+4;}
   const crewPanel=crewDesk(team,player,flashNote,amount=>{
     profile.credits=Math.max(0,profile.credits+amount);tape.pay(amount,'team');save();
+  },()=>{
+    clear();foot=null;chaseYaw=player.yaw;orbit=lift=0;
+    if(mode==='pause')garage();
+    tape.note(crewPanel.driver()?'Passenger':'Took the wheel',worldTime);
   });
   const drawMap=radar($('radar'),player,land,team,index=>{
     tracked=index;radarTimer=0;
@@ -120,7 +127,7 @@ export function createGame() {
     field.clear();pods.forEach(p=>p.visible=false);chaseYaw=airView=0;
     $('weather-map').hidden=$('photo-panel').hidden=true;
   }
-  let forecastDay;
+  let forecastDay,lastBulletin;
   $('dismiss-brief').onclick=()=>$('briefing').hidden=true;
   function conditions(){
     const t=team.now();
@@ -128,12 +135,13 @@ export function createGame() {
     storm.day=daylight(t);night=storm.day.night;
     cells=forecast(t);
     const day=Math.floor((t+360)/1440);
-    if(day!==forecastDay){
+    if(day!==forecastDay||Math.floor(t/90)!==lastBulletin){
+      lastBulletin=Math.floor(t/90);
       const f=briefing(t,land.towns);
-      $('outlook-title').textContent='06:00 · '+f.risk+' risk · '+f.confidence+'% confidence';
+      $('outlook-title').textContent=f.issued+' · '+f.risk+' risk · '+f.confidence+'% confidence';
       $('outlook-body').textContent=f.detail;
       $('briefing').hidden=false;
-      if(forecastDay!=null){notice='New outlook · '+f.place;noticeUntil=elapsed+8;}
+      if(forecastDay!=null&&forecastDay!==day){notice='New outlook · '+f.place;noticeUntil=elapsed+8;}
       forecastDay=day;
     }
     const focus=cells.find(c=>c.slot===tracked)||cells.reduce((a,b)=>a.peak>b.peak?a:b);
@@ -189,11 +197,11 @@ export function createGame() {
       $('vehicle-info').textContent=field.goal();
       return;
     }
-    const locked=mode==='pause'&&(!!crewPanel.driver()||player.altitude>0||player.ram>0||player.deploying);
+    const locked=mode==='pause'&&(crewPanel.state.loan!=null||!!crewPanel.driver()||player.altitude>0||player.ram>0||player.deploying);
     panel.menu(mode,locked);
     dealer.list(locked);
-    const v=fleet[profile.truck];
-    $('vehicle-info').textContent=crewPanel.driver()?'Leave the passenger seat on radar to switch vehicles.':locked?'Stow equipment and park before switching trucks.':
+    const v=fleet[vehicleId()];
+    $('vehicle-info').textContent=crewPanel.state.loan!=null?'Return the team truck on radar to switch vehicles.':crewPanel.driver()?'Leave the passenger seat on radar to switch vehicles.':locked?'Stow equipment and park before switching trucks.':
       v.gear?v.gear+(v.hydraulics?' · Stop + H':''):
       v.trail?'All-terrain tires · No field speed penalty':['Scout · Balanced handling','Rally · Fastest on roads','Bastion · Heavy armor'][profile.truck];
   }
@@ -207,7 +215,7 @@ export function createGame() {
     chaseYaw=spawn.yaw;airView=orbit=lift=peak=0;loadKit();
   }
   $('transfer').onclick=()=>{
-    if(mode!=='pause'||crewPanel.driver()||player.altitude||player.ram||player.deploying)return;
+    if(mode!=='pause'||crewPanel.state.loan!=null||crewPanel.driver()||player.altitude||player.ram||player.deploying)return;
     relocate(false);start();toggleMap(true);
   };
   function leave(){
@@ -222,6 +230,7 @@ export function createGame() {
     $('brief').querySelector('h1').textContent=mode==='intro'?'Twisters':mode==='loss'?'Truck down':'Parked';
     $('dispatch').textContent=message;
     $('chase-account').hidden=mode!=='intro';
+    $('open-characters').hidden=mode!=='intro'||(!preview&&!token());
     $('join-discord').hidden=mode!=='intro'||preview||!!token();
     if(mode==='intro'){
       if(preview||token())button('storm-actions',preview?'Drive locally →':'Join county →',join);
@@ -313,7 +322,7 @@ export function createGame() {
     if(!open){desk.close();panel.close();}
     if(open)refreshFeeds();
     $('weather-map').hidden=!open;clear();radarTimer=0;
-    if(open){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);}
+    if(open){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[vehicleId()].dow);}
   }
   function closeFeed(){
     clear();feed=null;orbit=lift=0;
@@ -373,7 +382,7 @@ export function createGame() {
   };
   function physics(dt){
     elapsed+=dt;
-    const p=player,s=storm,v=fleet[profile.truck];
+    const p=player,s=storm,v=fleet[vehicleId()];
     if(crewPanel.follow(dt)){distance=Math.hypot(s.x-p.x,s.z-p.z);return;}
     const held=k=>mode==='playing'&&!feed&&p.hp>0&&$('weather-map').hidden&&(keys.has(k)||Array.from(touches.values()).includes(k));
     offroad=!paved(p.x,p.z);
@@ -442,7 +451,7 @@ export function createGame() {
     $('probe').hidden=p.altitude>0||p.load<.2||!p.hp;
     $('probe').textContent=field.probes.length===field.capacity()?'Move P'+field.probes[0].id:'Drop probe';
     $('probe').classList.toggle('ready',true);
-    const flying=p.altitude>.15,v=fleet[profile.truck];
+    const flying=p.altitude>.15,v=fleet[vehicleId()];
     const control=$('hydraulics');
     control.hidden=!v.hydraulics||flying||!!foot||!!crewPanel.driver();
     if(!control.hidden){
@@ -479,7 +488,7 @@ export function createGame() {
       $('scan').value=Math.min(1,p.altitude/UPDRAFT_TOP);
     }
     radarTimer-=dt;
-    if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[profile.truck].dow);radarTimer=.085+.75*player.wear.radar;}
+    if(radarTimer<=0){drawMap(clock,cells,cells.find(c=>c.slot===tracked),field,!!fleet[vehicleId()].dow);radarTimer=.085+.75*player.wear.radar;}
     audio.update(p.speed,p.wind,true,p.altitude,wx);
   }
   // Render recorded poses in the same WebGL context, without advancing the live truck or county.
@@ -511,7 +520,7 @@ export function createGame() {
     // A probe is dropped at the truck coordinates. Hide the local truck
     // until it clears the lens, including the tall DOW and rear rack.
     truck.car.visible=truck.shadow.visible=!feed||Math.hypot(p.x-feed.x,p.z-feed.z)>3.9;
-    truck.select(replay?.index??crewPanel.driver()?.truck??profile.truck,p.ram,clock);
+    truck.select(replay?.index??vehicleId(),p.ram,clock);
     placeTruck(truck.car,truck.shadow,p);
     truck.rotor.rotation.y=clock*7;
     truck.wheels.forEach(w=>{
@@ -616,12 +625,12 @@ export function createGame() {
     land.weathering(worldTime,camera,player,team.players,!$('weather-map').hidden||document.hidden);
     if(live()){
       const hits=player.debrisHits;
-      if(worldTime>priorTime)collideFragments(player,fleet[profile.truck],land.damage.pieces,worldTime,Math.min(.25,worldTime-priorTime));
+      if(!crewPanel.driver()&&worldTime>priorTime)collideFragments(player,fleet[vehicleId()],land.damage.pieces,worldTime,Math.min(.25,worldTime-priorTime));
       if(player.debrisHits!==hits)audio.impact(player.shock);
       priorTime=worldTime;
       const previousCash=profile.credits;
       field.tick(worldTime);
-      field.observe(worldTime,player,cells,storm,fleet[profile.truck].dow&&player.deploying&&player.wear.radar<.95&&player.ram===1,storm.local);
+      field.observe(worldTime,player,cells,storm,fleet[vehicleId()].dow&&player.deploying&&player.wear.radar<.95&&player.ram===1,storm.local);
       tape.pay(profile.credits-previousCash);tape.record(worldTime,cells,storm);
       updateInstruments(dt);
     }
@@ -639,8 +648,8 @@ export function createGame() {
   $('hydraulics').onclick=()=>{
     if(mode!=='playing'||!$('weather-map').hidden||foot||crewPanel.driver())return;
     const previous=player.deploying;
-    notice=toggleHydraulics(player,fleet[profile.truck]);
-    if(player.deploying!==previous)audio.hydraulics(player.deploying,fleet[profile.truck].hydraulics*(player.deploying?1:.72));
+    notice=toggleHydraulics(player,fleet[vehicleId()]);
+    if(player.deploying!==previous)audio.hydraulics(player.deploying,fleet[vehicleId()].hydraulics*(player.deploying?1:.72));
     noticeUntil=elapsed+1.35;
   };
   $('sound').onclick=()=>{profile.audio=audio.toggle();save();$('sound').textContent=profile.audio?'Sound on':'Sound off';};
@@ -682,7 +691,7 @@ export function createGame() {
   $('snap').onclick=()=>{render(0);lens.snap();};
   $('photo-save').onclick=()=>{render(0);lens.download();};
   window.addEventListener('keydown',e=>{
-    if(tape.open||dealer.open()||desk.open||panel.open()||!visible||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(locker.open||tape.open||dealer.open()||desk.open||panel.open()||!visible||e.altKey||e.ctrlKey||e.metaKey)return;
     if(feed){if(e.code==='Escape'||e.code==='KeyM')closeFeed();return;}
     if(!$('weather-map').hidden){
       if(!e.repeat&&['KeyM','Escape'].includes(e.code))toggleMap(false);
@@ -712,5 +721,5 @@ export function createGame() {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   new ResizeObserver(resize).observe(stage);
   reset();if(preview)intro();else account(send).then(()=>intro(),e=>intro(e.message));
-  return {show(){visible=true;resize();},hide(){dealer.close();visible=false;leave();}};
+  return {show(){visible=true;resize();},hide(){locker.close();dealer.close();visible=false;leave();}};
 }

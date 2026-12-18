@@ -49,7 +49,7 @@ export function recorder({player,field,room,crew,profile,review,towns}){
     const p=player,frames=run.frames;
     if(frames.length>=2800){run.frames=compact(frames,1400);run.step*=2;}
     const frame=[+t.toFixed(2),Math.round(p.x),Math.round(p.z),+p.yaw.toFixed(3),Math.round(p.altitude),
-      +p.roll.toFixed(2),+p.pitch.toFixed(2),focus.slot,Math.round(p.wind),Math.round(p.hp),crew.driver()?.truck??profile.truck,
+      +p.roll.toFixed(2),+p.pitch.toFixed(2),focus.slot,Math.round(p.wind),Math.round(p.hp),crew.driver()?.truck??crew.state.loan??profile.truck,
       field.probes.map(q=>[Math.round(q.x),Math.round(q.z),q.wind||0]),room.players.filter(q=>q.slot!==room.slot).map(q=>[q.slot,Math.round(q.x),Math.round(q.z),+q.yaw.toFixed(2)])];
     const old=frames.at(-1);
     if(frame[4]>3&&(!old||old[4]<=3))note('Lifted',t);

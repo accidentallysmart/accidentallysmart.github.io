@@ -27,25 +27,28 @@ export function compass(dx,dz){
 // resolve the forecast from a future touchdown or survey result.
 export function briefing(t,towns){
   const dawn=t-daylight(t).minute+(daylight(t).minute<360?-1080:360);
-  const day=Math.round((dawn+360)/1440);
+  const day=Math.round((dawn+360)/1440),issue=dawn+Math.floor((t-dawn)/90)*90;
   let best=null,high=-1,second=-1;
-  for(let j=0;j<24;j++){
-    const at=dawn+j*60+30;
+  for(let j=0;j<12;j++){
+    const at=issue+j*25+20;
     for(const c of forecast(at)){
-      const score=c.cape/3900*(c.shear/48)*(.88+.24*Math.cos(day*37+j*.74+c.slot));
+      const score=c.cape/3900*(c.shear/48)*(.88+.24*Math.cos(day*37+j*.74+c.slot))*(1-j*.014);
       if(score>high){second=high;high=score;best=c;}
       else second=Math.max(second,score);
     }
   }
-  const x=best.x+380*Math.sin(day*16),z=best.z+345*Math.cos(day*7);
+  const signal=forecast(issue).find(c=>c.slot===best.slot&&c.start===best.start);
+  const confidence=Math.round(Math.min(94,Math.max(34,68+Math.max(0,high-second)*75+
+    (signal?14*signal.rotation:-9)-(best.time-issue)*.064-(best.branch?9:0))));
+  const uncertainty=(100-confidence)*11;
+  const x=best.x+uncertainty*Math.sin(day*16+issue*.007),z=best.z+uncertainty*Math.cos(day*7+issue*.004);
   const dist=p=>Math.hypot(p.x-x,p.z-z);
   const town=towns.reduce((a,b)=>dist(a)<dist(b)?a:b);
   const risk=labels[[.16,.32,.55,.88,1.16].filter(n=>high>n).length];
-  const confidence=Math.min(94,Math.round(54+Math.max(0,high-second)*88+14*Math.sin(day*2)**2));
   const place=dist(town)<250?town.name:compass(x-town.x,z-town.z)+' of '+town.name;
-  return {day,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(best.time-60).clock+'–'+daylight(best.time+60).clock+
+  return {day,issue,issued:daylight(issue).clock,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(Math.max(issue,best.time-60)).clock+'–'+daylight(best.time+60).clock+
     '. Storms could move '+compass(best.vx,best.vz)+' at '+Math.round(Math.hypot(best.vx,best.vz)*2.237)+' mph. '+
-    (high>.65?'Check for wind turning with height.':'Hail and lightning photos can still pay.')};
+    (confidence<55?'Low confidence. Check nearby storms too.':high>.65?'Watch for wind turning with height.':'Hail and lightning photos can still pay.')+' Next update '+daylight(issue+90).clock+'.'};
 }
 export function outlook(time){
   const midnight=time-daylight(time).minute;

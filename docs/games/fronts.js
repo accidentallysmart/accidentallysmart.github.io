@@ -27,43 +27,77 @@ export function precipKind(air,aloft,amount,hail){
   if(air<=0)return air<-2?'sleet':'freezing rain';
   return 'rain';
 }
+// A daughter may occupy a free radar letter only if it stays free for
+// the entire split. This keeps a late join or replay on the same tracks.
+function passage(slot,t){
+  const duration=465+slot*17+(slot>=2?138:0);
+  const offset=(slot*.617+.43)%1,cycle=Math.floor(t/duration+offset);
+  const seed=cycle*347+slot*31;
+  return {slot,duration,cycle,seed,start:(cycle-offset)*duration,active:!slot||hash(seed)<=.49};
+}
+function branchOffset(branch,t){
+  const u=clamp((t-branch.start)/branch.duration);
+  return branch.distance*smooth(u/.6)*(branch.returning?smooth((1-u)/.42):1);
+}
+function destination(c,t){
+  return {x:c.x+c.vx*t,z:c.lane+c.curve*Math.sin(c.angle+c.omega*t)+(c.branch?branchOffset(c.branch,c.time+t):0),t};
+}
 export function forecast(time) {
   const cells=[];
   const {night}=daylight(time);
   for(let slot=0;slot<slotCount;slot++){
-    const duration=465+slot*17+(slot>=2?138:0);
-    const age=time/duration+((slot*0.617+.43)%1);
-    const cycle=Math.floor(age),u=age-cycle,seed=cycle*347+slot*31;
-    const rand=i=>hash(seed+i);
-    if(slot && rand(0)>.49)continue;
+    let {duration,cycle,seed,start,active}=passage(slot,time);
+    let branch=null;
+    if(!active){
+      if(slot<4)continue;
+      const parent=cells.find(q=>q.slot===slot-4);
+      if(!parent||parent.energy<.56||hash(parent.seed+30)<.31)continue;
+      const born=parent.start+parent.duration*(.18+.11*hash(parent.seed+31));
+      const span=parent.duration*(.52+.12*hash(parent.seed+32));
+      if(time<born||time>=born+span||start>born||start+duration<born+span)continue;
+      seed=parent.seed+870001;duration=span;start=born;cycle=parent.cycle;
+      const returning=hash(seed+33)<.57;
+      const spanZ=480+hash(seed+35)*540;
+      // Keep both branches outside the protected starting corridor.
+      const direction=Math.abs(parent.lane)-parent.curve-spanZ<320?Math.sign(parent.lane):hash(seed+34)<.5?-1:1;
+      const distance=direction*spanZ;
+      branch={start,duration,distance,returning,parent:parent.slot};
+    }
+    const u=clamp((time-start)/duration),rand=i=>hash(seed+i);
     const name='ABCDEFGH'[slot];
-    const lane=[-540,540,-1260,1260,-1900,1900,-2640,2640][slot]+(rand(7)-.5)*135;
+    const parent=branch?cells.find(c=>c.slot===branch.parent):null;
+    const lane=parent?.lane??([-540,540,-1260,1260,-1900,1900,-2640,2640][slot]+(rand(7)-.5)*135);
     // Seed convective potential at mid-passage so a cold front cannot
     // switch off an existing tornado in a single frame.
     const cold=coldFront(time+(.5-u)*duration,lane);
     // Some forecast days are capped. Keep the cap fixed for each cell's
     // lifetime so crossing midnight never cuts an active funnel in half.
-    const start=time-u*duration;
     const capped=t=>hash(Math.floor((t+720)/1440)*137+912)>.92;
     const cap=capped(start)||capped(start+duration);
-    const strength=(slot===0?.8+.2*rand(4):rand(4)*(1-cold))*(cap?.53:1);
-    const born=(slot<2?.17:.08)+.15*rand(9),gone=(slot<2?.66:.72)+.17*rand(10);
+    const strength=parent?parent.energy*(.54+.48*rand(38)):(slot===0?.8+.2*rand(4):rand(4)*(1-cold))*(cap?.53:1);
+    const cycling=!parent&&strength>.68&&rand(26)>.69;
+    // An occlusion cuts off the old low-level circulation. The storm
+    // persists as precipitation wraps in and a new updraft develops.
+    const second=cycling&&u>=.5;
+    const gap=cycling?smooth(1-Math.abs(u-.5)/.145):0;
+    const born=cycling?(second?.60:.115)+.025*rand(9):(slot<2?.17:.08)+.15*rand(9);
+    const gone=cycling?(second?.88:.38)+.02*rand(10):(slot<2?.66:.72)+.17*rand(10);
     const life=smooth(u/.35)*smooth((1-u)/.32);
     const tornado=strength>.55;
     const rotating=strength>.31;
-    const rotation=(.1+.89*strength)*life;
+    const rotation=(.1+.89*strength)*life*(1-gap*.86);
     const stage=(u-born)/(gone-born);
-    // Condensation, debris and wind ramp independently across touchdown.
-    const down=smooth(1+stage*4)*smooth(1+(1-stage)*4);
+    const speed=Math.min(4,(gone-born)*duration/32);
+    const down=smooth(1+stage*speed)*smooth(1+(1-stage)*speed);
     const contact=tornado?down:0;
     const grounded=tornado&&stage>=0&&stage<=1;
     const growth=smooth(stage/(slot<2?.42:.3))*smooth((1-stage)/(slot<2?.45:.34));
-    const radiusMax=7+254*rand(5)**2.65;
+    const radiusMax=7+254*rand(second?42:5)**2.65;
     const rope=smooth((stage-.62)/.42);
     const radius=4+(radiusMax-4)*(.18+.82*growth)*(1-.65*rope);
     const cone=clamp((radiusMax-16)/55);
     const broad=clamp((radiusMax-54)/114);
-    const high=Math.round(80+rand(6)**1.48*180);
+    const high=Math.round(80+rand(second?43:6)**1.48*180);
     const vortex=67+(high-67)*growth*(.965+.035*Math.cos(16*(stage-.5)));
     const peak=Math.round((12+life*(14+strength*34))*(1-contact)+contact*vortex);
     const rank=grounded?(peak>=170?5:peak>=115?4:3):
@@ -74,13 +108,29 @@ export function forecast(time) {
     const shear=Math.round(11+strength*39+life*10);
     const dew=Math.round(49+life*(12+strength*12)-cold*33);
     const risk=grounded?100:stage>1?0:Math.round(94*clamp((strength-.22)*1.36)*smooth((stage+.95)/.85));
-    const sign=rand(2)>.15?1:-1;
+    const sign=parent?.sign??(rand(2)>.15?1:-1);
     const phi=rand(3)*6.28;
-    const curve=slot<2?155:350;
-    const offset=phase=>lane+curve*Math.sin(phi+phase*6.283);
+    const curve=parent?.curve??(slot<2?155:350);
+    const angle=parent?.angle??phi+u*6.283,omega=parent?.omega??6.283/duration;
     const pathLength=slot<2?4180:6620;
-    const x=sign*(u-.5)*pathLength,z=offset(u);
-    const ahead=Math.min(90,duration*(1-u)),trackX=x+sign*pathLength*ahead/duration,trackZ=offset(u+ahead/duration);
+    const x=parent?.x??sign*(u-.5)*pathLength;
+    const z=lane+curve*Math.sin(angle)+(branch?branchOffset(branch,time):0);
+    const vx=parent?.vx??sign*pathLength/duration;
+    const vz=curve*omega*Math.cos(angle)+(branch?(branchOffset(branch,time+.5)-branchOffset(branch,time-.5)):0);
+    const ahead=Math.min(90,duration*(1-u));
+    const {x:trackX,z:trackZ}=destination({x,vx,angle,lane,curve,omega,branch,time},ahead);
+    let evolution=cycling&&u>.38&&u<.6?'Old circulation fading':second?'New circulation':null;
+    if(parent){
+      const merging=branch.returning&&u>.58;
+      evolution=(merging?'Merging with ':'Split from ')+parent.name;
+      parent.evolution=(merging?'Merging with ':'Split toward ')+name;
+      if(merging){
+        const pulse=smooth((u-.58)/.31)*smooth((1-u)/.12);
+        parent.rain=clamp(parent.rain+pulse*.23);
+        parent.outflow+=pulse*23;
+        parent.rainScale+=pulse*.18;
+      }
+    }
     const rain=clamp(life*(.35+strength*.8));
     const hail=Math.round(65*smooth((life*strength-.48)/.52));
     const thunder=strength>.19&&life>.2;
@@ -110,14 +160,15 @@ export function forecast(time) {
       }
       if(paired&&vortices.length===2)split=cycleWeight*Math.min(...vortices.map(v=>v.opacity));
     }
-    cells.push({name,time,split,wall,burst,inflow,outflow,vortices,rainScale,wrapped,slot,id:name+cycle,age:u*duration,lane,curve,angle:phi+u*6.283,omega:6.283/duration,x,z,trackX,trackZ,sign,ahead,
-      vx:sign*pathLength/duration,vz:curve*6.283*Math.cos(phi+u*6.283)/duration,
+    cells.push({name,time,split,wall,burst,inflow,outflow,vortices,rainScale,wrapped,slot,
+      id:name+((branch?8:second?9:0)*1e10+cycle),start,duration,cycle,seed,evolution,energy:strength,branch,
+      age:u*duration,lane,curve,angle,omega,x,z,trackX,trackZ,sign,ahead,vx,vz,
       cape,dew,shear,risk,rank,contact,peak,radius,rope,cone,broad,form,rotation,life,rain,hail,thunder,
       base:tornado?360*(1-down):360-185*smooth((rotation-.4)/.17),
       dust:tornado?smooth(1+stage*15)*smooth(1+(1-stage)*15):0,
       funnel:tornado?smooth(contact*3):smooth((rotation-.36)/.16),
       pressure:Math.round(1015-rotation*13-contact*peak*.19),
-      width:.48+.52*life,developing:u<.5,
+      width:.48+.52*life,developing:stage<.5,
       // A live game estimate. Survey evidence is tracked separately in damage.js.
       ef:grounded?ef(stage<.5?peak:high):null,
       type:split>.63?'Dead man walking':burst>.5?'Downburst':vortices.length>1?'Multi-vortex':wrapped>.65&&grounded?'Rain-wrapped':hail>=25?'Hailstorm':thunder?'Thunderstorm':rain>.25?'Rain':'Showers'});
@@ -162,9 +213,7 @@ export function warned(town,cells){
 // these points only for the display keeps the damage replay inexpensive.
 export function track(c){
   const points=[];
-  for(let t=0;t<c.ahead;t+=15)points.push({
-    x:c.x+c.vx*t,z:c.lane+c.curve*Math.sin(c.angle+c.omega*t),t
-  });
+  for(let t=0;t<c.ahead;t+=15)points.push(destination(c,t));
   points.push({x:c.trackX,z:c.trackZ,t:c.ahead});
   return points;
 }

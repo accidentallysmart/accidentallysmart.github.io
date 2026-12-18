@@ -1,5 +1,6 @@
 import * as T from './lib/three.module.min.js';
 import {heightAt} from './elevation.js';
+import {kitPart} from './field-kit.js';
 
 const key='twisters.roblox',secret='twisters.login';
 const $=id=>document.getElementById(id);
@@ -29,9 +30,37 @@ export function identityBar(send,enabled,token,refreshMenu){
     location.assign(window.ASS_CONFIG.apiBase+'/auth/roblox/login?challenge='+base64(digest));
   });
   if(!token)return;
-  async function refresh(){
+  let sync3d,refreshLocal,revision=0;
+  const detail=document.createElement('span');
+  detail.setAttribute('role','status');el.append(detail);
+  async function check(id,n=0){
+    if(!detail.isConnected||id!==revision||n>19)return;
     try{
-      const look=await send('avatar',{});
+      const info=await send('roblox/outfit',{});
+      if(id!==revision)return;
+      detail.textContent=info.status||'';
+      if(info.loading)setTimeout(()=>check(id,n+1),1500);
+    }catch{/* Refresh outfit retries. */}
+  }
+  async function refresh(sync){
+    const id=++revision;
+    try{
+      const look=await send('avatar',typeof sync==='boolean'?{sync}:{});
+      if(id!==revision||!detail.isConnected)return;
+      detail.textContent=look.status||'';
+      if(look.file&&!rbToken()&&!refreshLocal){
+        refreshLocal=true;button('Refresh model',refresh);
+      }
+      if(look.auto){
+        if(!sync3d){
+          sync3d=document.createElement('button');el.append(sync3d);
+        }
+        sync3d.textContent=look.sync?'Stop 3D sync':'Sync 3D outfit';
+        sync3d.onclick=()=>{
+          if(look.sync||confirm('Only sync outfits you have permission to use here. Let Twisters fetch your current 3D preview and share the fitted character with players in this county until you disconnect or turn sync off?'))refresh(!look.sync);
+        };
+        if(look.sync)setTimeout(()=>check(id),900);
+      }
       label.textContent=(look.name||'Chaser')+(look.model?' · Custom rig':'');
       if(look.file){
         const details=document.createElement('details'),summary=document.createElement('summary'),code=document.createElement('code');
@@ -49,7 +78,7 @@ export function identityBar(send,enabled,token,refreshMenu){
   }
   if(rbToken()){
     button('Refresh outfit',refresh);
-  }else if(token){button('Refresh model',refresh);}
+  }
   if(rbToken()){
     button('Disconnect',async()=>{await send('roblox/logout',{}).catch(()=>{});forgetRoblox();refreshMenu();});
   }
@@ -57,23 +86,43 @@ export function identityBar(send,enabled,token,refreshMenu){
 }
 
 // Six rigid limbs share the same pose controller, including the fallback suit.
-function character(model,suit){
+export function character(model,suit){
   const actor=new T.Group(),limbs=[];
+  const maps=(model?.textures||[]).map(png=>{
+    const map=new T.TextureLoader().load('data:image/png;base64,'+png);
+    map.colorSpace=T.SRGBColorSpace;
+    return map;
+  });
   const joints=model?.joints||[[0,.52],[0,.78],[-.16,.73],[.16,.73],[-.088,.52],[.088,.52]];
   const colors=[suit??0x2385ad,0xb87b52,suit??0x2385ad,suit??0x2385ad,0x263448,0x263448];
   for(const [i,[x,y]] of joints.entries()){
     const limb=new T.Group();actor.add(limb);limbs.push(limb);limb.position.set(x,y,0);
-    if(model){
-      const pos=[],rgb=[],tint=new T.Color();
-      for(const index of model.groups[i]){
-        const [a,b,c,r,g,k]=model.v[index];
+    if(model?.style)kitPart(limb,i,model.style);
+    else if(model){
+      const parts=new Map(),tint=new T.Color(),indices=model.groups[i];
+      for(let j=0;j<indices.length;j++){
+        const u=model.uv?.[i],base=Math.floor(j/3)*4;
+        const material=u?.[base]??-1;
+        if(!parts.has(material))parts.set(material,{pos:[],rgb:[],uv:[]});
+        const {pos,rgb,uv}=parts.get(material);
+        const [a,b,c,r,g,k]=model.v[indices[j]];
         pos.push(a/10000-x,b/10000-y,c/10000);
-        tint.setHex(Math.min(r,g,k)<0?colors[i]:(r<<16)+(g<<8)+k);rgb.push(tint.r,tint.g,tint.b);
+        if(material>=0){
+          const [s,t]=model.coords[u[base+1+j%3]];uv.push(s/10000,t/10000);
+        }else{
+          tint.setHex(Math.min(r,g,k)<0?colors[i]:(r<<16)+(g<<8)+k);rgb.push(tint.r,tint.g,tint.b);
+        }
       }
-      const geo=new T.BufferGeometry();
-      geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-      geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
-      limb.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})));
+      for(const [index,{pos,rgb,uv}] of parts){
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+        if(index>=0)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        else geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+        geo.computeVertexNormals();
+        limb.add(new T.Mesh(geo,new T.MeshLambertMaterial({
+          map:maps[index]||null,vertexColors:index<0,alphaTest:.42,side:T.DoubleSide
+        })));
+      }
     }else{
       function box(w,h,d,color,dy,dz=0){
         const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
@@ -86,7 +135,8 @@ function character(model,suit){
     }
   }
   actor.scale.setScalar(1.85);
-  return {actor,pose(p,t){
+  if(model?.style)actor.scale.x*=model.style.width;
+  return {actor,maps,pose(p,t){
     const swing=Math.sin(t*9)*Math.min(.63,p.speed*.19);
     actor.position.set(p.x,heightAt(p.x,p.z)+Math.abs(swing)*.08,p.z);
     actor.rotation.y=Math.PI-p.yaw;
@@ -102,7 +152,7 @@ function character(model,suit){
 export function walkers(scene,request){
   const list=new Map(),models=new Map();
   function remove(k,item){
-    item.actor.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});scene.remove(item.actor);list.delete(k);
+    item.maps.forEach(map=>map.dispose());item.actor.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});scene.remove(item.actor);list.delete(k);
   }
   return (people,t)=>{
     for(const [k,item] of list)if(!people.some(p=>p.slot===k&&p.foot))remove(k,item);

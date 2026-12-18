@@ -238,6 +238,12 @@ export function radar(canvas,player,land,crew,select,desk){
         ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(h,-h*.24);ctx.lineTo(h,h*.24);ctx.closePath();
         ctx.fillStyle='#fbcd4730';ctx.fill();ctx.strokeStyle='#ffda648a';ctx.lineWidth=1;ctx.stroke();ctx.restore();
       }
+      if(large&&c.branch&&!zoom){
+        const parent=cells.find(p=>p.slot===c.branch.parent);
+        if(parent){
+          ctx.setLineDash([2,5]);line(x,z,X(parent.x),Z(parent.z),'#b1fdf9bb',2);ctx.setLineDash([]);
+        }
+      }
       const path=track(c);
       ctx.beginPath();ctx.moveTo(x,z);
       for(const q of path)ctx.lineTo(X(q.x),Z(q.z));
@@ -387,6 +393,7 @@ export function radar(canvas,player,land,crew,select,desk){
       ' '+Math.round(Math.hypot(c.vx,c.vz)*2.237)+' mph  ·  '+Math.round(Math.hypot(c.x-player.x,c.z-player.z))+' m from you\n'+
       'Truck '+daylight(c.time).clock+' · '+player.wx.sky+' · '+player.wx.temp+' °F · '+player.wx.humidity+'% RH\n'+
       'Dew '+player.wx.dew+' °F · In '+player.wx.inflow+' / Out '+player.wx.outflow+' mph';
+    if(c.evolution)$('wx-data').textContent+='\n'+c.evolution;
     $('roster').textContent=crew.players.map(p=>{
       const self=p.slot===crew.slot,wind=self?player.wind:p.wind;
       const pods=self?field.probes:(p.probes||[]);

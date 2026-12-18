@@ -1,9 +1,10 @@
 import * as T from './lib/three.module.min.js';
+import {siteLife} from './site-life.js';
 import {heightAt} from './elevation.js';
 
 // Each lot advances only outside the viewing frustum. Leave room for the
 // scaffolding and the truck so a restored wall never appears around it.
-export function workSites(scene,damage){
+export function workSites(scene,damage,blocked=()=>false){
   const frustum=new T.Frustum(),matrix=new T.Matrix4(),bounds=new T.Box3();
   const item=new T.Object3D(),color=new T.Color();
   let viewer,driver,peers=[],visible=false;
@@ -35,7 +36,12 @@ export function workSites(scene,damage){
   // Cache local rest poses. Animate only arms, hammers and heads near the
   // camera. Building progress stays frozen while a player watches a lot.
   const motion=[],rotation=new T.Matrix4(),rest=new T.Matrix4();
-  let pivot,lastTick=-1;
+  let pivot,lastTick=-1,placed=false;
+  const transform=new T.Matrix4(),base=[0,0];
+  const mobile=siteLife(part,(x,y,z,a)=>{
+    placed=x!=null;
+    if(placed){transform.makeRotationY(a);transform.setPosition(x,y,z);}
+  },blocked);
   function animate(time,x,z){
     const tick=Math.floor(time*24);
     if(lastTick===tick)return;
@@ -52,6 +58,15 @@ export function workSites(scene,damage){
       p.mesh.setMatrixAt(p.i,rest);dirty.add(p.mesh);
     }
     for(const mesh of dirty)mesh.instanceMatrix.needsUpdate=true;
+    counts[0]=base[0];counts[1]=base[1];
+    mobile.draw(time);
+    batches.forEach((chunks,type)=>chunks.forEach((mesh,i)=>{
+      const end=Math.max(0,Math.min(capacity,counts[type]-i*capacity));
+      if(mesh.count===end&&version===drawn&&base[type]>=(i+1)*capacity)return;
+      mesh.count=end;mesh.visible=end>0;
+      if(end){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;}
+    }));
+    drawn=version;
   }
   function part(x,y,z,w,h,d,c,rz=0,round=0){
     const n=counts[round]++,chunk=Math.floor(n/capacity),i=n%capacity;
@@ -61,7 +76,7 @@ export function workSites(scene,damage){
       mesh.frustumCulled=false;scene.add(mesh);batches[round].push(mesh);
     }
     item.position.set(x,y,z);item.scale.set(w,h,d);item.rotation.set(0,0,rz);
-    item.updateMatrix();mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,color.setHex(c));
+    item.updateMatrix();if(placed)item.matrix.premultiply(transform);mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,color.setHex(c));
     if(pivot){
       const local=item.matrix.clone();local.setPosition(x-pivot.x,y-pivot.y,z-pivot.z);
       motion.push({...pivot,mesh,i,local});
@@ -104,6 +119,7 @@ export function workSites(scene,damage){
       worker(x+(stage-2)*.78,heightAt(x,front),front,stage+id);
     }
     if(!job.building)return;
+    if(job.active)mobile.add(job,w,near,job.wallHeight||job.height);
     // Cones, a sawhorse and stacked planks stay inside the lot.
     for(const a of [-1,1]){
       const cx=x+a*(w-.42);
@@ -113,6 +129,7 @@ export function workSites(scene,damage){
     for(let j=0;j<4;j++)part(x-w*.54,y+.09+j*.16,near+.67,w*.66,.145,.55,timber);
     if(stage===1){
       part(x+w*.5,y+.46,near,2.32,.84,1.28,0x307c9a);
+      part(x+w*.5,y+.93,near,2.4,.1,1.31,0x66b3c4);
       return;
     }
     const floor=walls?y:y+h;
@@ -143,20 +160,16 @@ export function workSites(scene,damage){
       }
     }
   }
-  let version=-1,lastX=Infinity,lastZ=Infinity;
+  let version=-1,drawn=-2,lastX=Infinity,lastZ=Infinity;
   function draw(x,z,time=0){
     if(version===damage.revision&&Math.abs(x-lastX)<15&&Math.abs(z-lastZ)<15)return animate(time,x,z);
-    motion.length=0;lastTick=-1;
+    motion.length=0;lastTick=-1;drawn=-2;mobile.reset();
     version=damage.revision;lastX=x;lastZ=z;counts.fill(0);
     for(const j of damage.jobs.values()){
       if(!j.stage||Math.hypot(j.x-x,j.z-z)>380)continue;
       if(j.building||j.id%6===0)build(j);
     }
-    batches.forEach((chunks,type)=>chunks.forEach((mesh,i)=>{
-      mesh.count=Math.max(0,Math.min(capacity,counts[type]-i*capacity));
-      mesh.visible=mesh.count>0;
-      mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-    }));
+    base[0]=counts[0];base[1]=counts[1];mobile.plan(x,z);
     animate(time,x,z);
   }
   return {watch,watching,draw};

@@ -27,6 +27,7 @@ export function fieldPanel(field,towns){
         lines.push('Peak '+e.peak+' mph'+(e.peakTime?' at '+e.peakTime+' county time · '+e.weather:''));
         lines.push('Low '+e.pressure+' hPa · Max '+e.rh+'% RH · Closest '+e.closest+' m');
       }
+      if(e.lifecycle)lines.push('Lifecycle observed · Touchdown through rope-out');
       if(e.radial)lines.push('DOW radial peak '+e.radial+' mph');
       lines.push('Inflow '+e.inflow+' mph · Outflow '+e.outflow+' mph');
       readings.textContent=lines.join('\n');row.append(title,readings);root.append(row);

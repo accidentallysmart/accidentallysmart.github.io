@@ -3,7 +3,7 @@ import {rbToken,walkers} from './chaser.js';
 import {vehicle} from './vehicles.js';
 import {placeTruck} from './county.js';
 import {roomCoordinates} from './room-coordinates.js';
-import {heightAt} from './elevation.js';
+import {probeModel} from './probe-model.js';
 export const preview=!!window.ASS_CONFIG.preview;
 export function token(){
   try{return rbToken()||localStorage.getItem('ass_api_token')||'';}catch{return '';}
@@ -29,8 +29,7 @@ function makePeer(scene){
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   const label=new T.Sprite(new T.SpriteMaterial({map:texture,depthTest:false,depthWrite:false}));
   label.renderOrder=10;
-  const probe=new T.Mesh(new T.CylinderGeometry(.25,.84,1.33,8),new T.MeshLambertMaterial({color:0xfc9343}));
-  const pods=[probe,probe.clone(),probe.clone()];
+  const pods=Array.from({length:3},probeModel);
   scene.add(truck,label,...pods);
   let previous;
   return {draw(p,dt,camera,passengerView=false){
@@ -38,7 +37,11 @@ function makePeer(scene){
     pods.forEach((pod,i)=>{
       // A passenger's probes remain on the ground while the driver owns the cab.
       const q=readings[i];pod.visible=!!q;
-      if(q)pod.position.set(q.x,heightAt(q.x,q.z)+.72,q.z);
+      if(q){
+        if(pod.position.x!==q.x||pod.position.z!==q.z||!pod.position.y)pod.place(q);
+        pod.userData.camera.visible=false;
+        pod.animate(q.wind,performance.now()/1000,dt);
+      }
     });
     if(!p||p.ride!=null||passengerView){truck.visible=model.shadow.visible=label.visible=false;return;}
     const changed=previous!==p.slot+p.name;
@@ -143,9 +146,19 @@ export function crew(scene,sample,onLost,onSnapshot){
     },
     now:()=> (performance.now()+serverOffset)/1000,
     leave,get balance(){return balance;},get slot(){return slot;},get players(){return players;},
-    draw(dt,camera){
+    replay(rows,camera){
+      walk([],performance.now()/1000,0);
+      while(peers.length<rows.length)peers.push(makePeer(scene));
+      peers.forEach((peer,i)=>{
+        if(!rows[i])return peer.draw(null,1,camera,false);
+        const [slot,x,z,yaw,truck=0,altitude=0,pitch=0,roll=0,ram=0,ride=null]=rows[i];
+        peer.draw({slot,x,z,yaw,truck,altitude,pitch,roll,ram,ride,vx:0,vz:0,rise:0,
+          name:'Crew',received:performance.now()},1,camera,false);
+      });
+    },
+    draw(dt,camera,firstPerson=false){
       const self=sample();
-      walk(players.map(p=>p.slot===slot?{...p,foot:self.foot}:p),performance.now()/1000);
+      walk(players.map(p=>p.slot===slot?{...p,foot:self.foot,local:true,firstPerson}:p),performance.now()/1000,dt);
       const others=players.filter(p=>p.slot!==slot).sort((a,b)=>a.slot-b.slot);
       while(peers.length<others.length)peers.push(makePeer(scene));
       peers.forEach((peer,i)=>peer.draw(others[i],dt,camera,!!others[i]&&others[i].slot===self.team.ride));

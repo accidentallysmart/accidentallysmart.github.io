@@ -23,7 +23,11 @@ function expand(on) {
   window.dispatchEvent(new Event('resize'));
 }
 wide.onclick = () => expand(!room.classList.contains('wide'));
-document.addEventListener('keydown', e => { if (e.key === 'Escape'&&!room.querySelector('dialog[open]')) expand(false); });
+document.addEventListener('keydown', e => {
+  if(e.key!=='Escape'||e.repeat||room.querySelector('dialog[open]'))return;
+  // The active game consumes Escape for its topmost layer first.
+  if(!room.querySelector('#storm:not([hidden]) :is(#weather-map,#feed-panel,#photo-panel):not([hidden])'))expand(false);
+});
 async function show(name) {
   if (!room.hidden && name===current && active && location.hash==='#games')return;
   try{

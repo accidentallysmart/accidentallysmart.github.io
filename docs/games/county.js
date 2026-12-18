@@ -357,13 +357,22 @@ export function county(scene,backdrop,deck) {
   }
   const lightRidges=ranges(scene,backdrop);
   const sway=meadow(scene,farms);
+  const outages=new Set();
+  let checked=-1;
   function visibleFrom(x,z,time){
+    if(checked!==damage.revision){
+      checked=damage.revision;outages.clear();
+      for(const job of damage.jobs.values()){
+        if(!job.objects.some(o=>o.kind==='utility'))continue;
+        for(const t of towns)if(Math.hypot(t.x-job.x,t.z-job.z)<375)outages.add(t.name);
+      }
+    }
     sites.draw(x,z,time);
     showFaults(damage.faults,x,z,time);
     for(const batch of batches.values()){
       const center=batch.center||batch.mesh.boundingSphere.center;
       const radius=batch.center?(batch.detail?490:1850):1220+batch.mesh.boundingSphere.radius;
-      batch.mesh.visible=Math.abs(center.x-x)<radius&&Math.abs(center.z-z)<radius;
+      batch.mesh.visible=!(batch.center&&outages.has(center.name)&&(batch.material===light||batch.material===lamps))&&Math.abs(center.x-x)<radius&&Math.abs(center.z-z)<radius;
     }
   }
   for(const batch of batches.values()){
@@ -373,7 +382,7 @@ export function county(scene,backdrop,deck) {
     mesh.computeBoundingSphere();mesh.boundingSphere.radius+=34;
     batch.mesh=mesh;scene.add(mesh);
   }
-  return {turbines,farms,towns,weathering,damage,blocked,lighting,visibleFrom};
+  return {turbines,farms,towns,outages,weathering,damage,blocked,lighting,visibleFrom};
 }
 
 export function buildTruck(scene) {

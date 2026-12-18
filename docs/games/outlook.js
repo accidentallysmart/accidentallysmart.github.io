@@ -1,4 +1,4 @@
-import {forecast,daylight,localWeather} from './fronts.js';
+import {forecast,daylight,localWeather,season} from './fronts.js';
 
 const ranks=['TSTM','MRGL','SLGT','ENH','MDT','HIGH'];
 const labels=['Thunderstorms','Marginal','Slight','Enhanced','Moderate','High'];
@@ -25,12 +25,31 @@ export function compass(dx,dz){
 }
 // Compare broad target areas, using available energy and shear. Never
 // resolve the forecast from a future touchdown or survey result.
-export function briefing(t,towns){
+// Weight the environmental readings from nearby cells. A town does not
+// inherit a distant supercell's full sounding or its current rotation.
+export function regional(t,point,all=forecast(t)){
+  const wx=localWeather(point,all,[],t);
+  const env={...all[0],...point,time:t};
+  const w=all.map(c=>1/(1+((point.x-c.x)**2+(point.z-c.z)**2)/560000));
+  const total=w.reduce((a,b)=>a+b,0);
+  const local=Math.min(1,Math.max(...w)*1.2+.1),heat=daylight(t).sun;
+  for(const key of ['inflow','outflow','life','rotation','cape','shear','vx','vz'])
+    env[key]=all.reduce((sum,c,i)=>sum+c[key]*w[i],0)/total;
+  env.cape=Math.round(Math.max(40,env.cape*(.28+.72*local)+Math.max(0,heat)*(wx.dew-32)*20));
+  env.shear=Math.round(env.shear*(.56+.44*local));env.rotation*=local;env.life*=local;env.rain=wx.rain;
+  return {env,wx};
+}
+export function morning(t,towns){
+  const dawn=Math.floor((t+360)/1440)*1440-360;
+  const f=briefing(dawn,towns,true);
+  return {...f,summary:f.season+' · 06:00 outlook · '+f.risk+' risk · '+f.confidence+'% confidence'};
+}
+export function briefing(t,towns,daily=false){
   const dawn=t-daylight(t).minute+(daylight(t).minute<360?-1080:360);
   const day=Math.round((dawn+360)/1440),issue=dawn+Math.floor((t-dawn)/90)*90;
   let best=null,high=-1,second=-1;
   for(let j=0;j<12;j++){
-    const at=issue+j*25+20;
+    const at=issue+j*(daily?63:25)+20;
     for(const c of forecast(at)){
       const score=c.cape/3900*(c.shear/48)*(.88+.24*Math.cos(day*37+j*.74+c.slot))*(1-j*.014);
       if(score>high){second=high;high=score;best=c;}
@@ -46,9 +65,14 @@ export function briefing(t,towns){
   const town=towns.reduce((a,b)=>dist(a)<dist(b)?a:b);
   const risk=labels[[.16,.32,.55,.88,1.16].filter(n=>high>n).length];
   const place=dist(town)<250?town.name:compass(x-town.x,z-town.z)+' of '+town.name;
-  return {day,issue,issued:daylight(issue).clock,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(Math.max(issue,best.time-60)).clock+'–'+daylight(best.time+60).clock+
+  const chance=v=>v>.75?'High':v>.4?'Moderate':'Low';
+  const tornado=chance(high*.84),hail=chance(best.cape/4100);
+  const visibility=best.rain>.7?'Poor in rain':best.dew>62?'Haze after sunset':'Generally good';
+  const seasonName=season(issue).name;
+  return {day,issue,season:seasonName,tornado,hail,visibility,issued:daylight(issue).clock,town,risk,confidence,place,detail:'Watch '+place+' around '+daylight(Math.max(issue,best.time-60)).clock+'–'+daylight(best.time+60).clock+
     '. Storms could move '+compass(best.vx,best.vz)+' at '+Math.round(Math.hypot(best.vx,best.vz)*2.237)+' mph. '+
-    (confidence<55?'Low confidence. Check nearby storms too.':high>.65?'Watch for wind turning with height.':'Hail and lightning photos can still pay.')+' Next update '+daylight(issue+90).clock+'.'};
+    'Tornado potential '+tornado.toLowerCase()+' · Large hail '+hail.toLowerCase()+' · '+visibility+'. '+
+    (confidence<55?'Low confidence. Check nearby storms too.':high>.65?'Watch for wind turning with height.':'Hail and lightning photos can still pay.')+(daily?'':' Next update '+daylight(issue+90).clock+'.')};
 }
 export function outlook(time){
   const midnight=time-daylight(time).minute;
@@ -87,8 +111,10 @@ function drawWinds(points){
   });
   g.restore();
 }
-export function weatherDesk(now,selected){
+export function weatherDesk(now,selected,towns){
   const $=id=>document.getElementById(id),modal=$('thermo');
+  const sites=$('sounding-site');
+  for(const [i,p] of towns.entries())sites.add(new Option(p.name,i));
   let advanced=false;
   const mode=$('reading-mode');
   try{advanced=localStorage.getItem('twisters.details')==='1';}catch{}
@@ -99,14 +125,19 @@ export function weatherDesk(now,selected){
   mode.onclick=()=>set(!advanced);set(advanced);
   function show(){
     const t=now(),days=outlook(t),cell=selected();
+    const daily=morning(t,towns);
+    $('daily-forecast').textContent=daily.summary+'\n'+daily.detail;
     const tabs=$('risk-days');
     tabs.replaceChildren();
     function pick(i){
-      const c=i<0?cell:days[i].best,wx=localWeather(c,forecast(c.time));
+      const target=i<0?cell:days[i].best;
+      const place=towns[parseInt(sites.value,10)];
+      const {env:c,wx}=place?regional(target.time,place):{env:target,wx:localWeather(target,forecast(target.time))};
+      sites.onchange=()=>pick(i);
       const {winds,srh,stp,vtp}=sounding(c,wx);
-      const phase=i<0?'Selected cell':days[i].label+' · Peak setup';
+      const phase=i<0?(place?'Town sounding':'Selected cell'):days[i].label+' · Peak setup';
       $('thermo-caption').textContent=phase+' '+c.name+' · '+daylight(c.time).clock+' · Game forecast';
-      const cap=Math.round(15+(1-c.life)*190+(1-c.rotation)*38);
+      const cap=Math.round(15+(1-c.life)*190+(1-c.rotation)*38+(c.capped?95:0));
       const base=Math.max(70,Math.round((wx.temp-wx.dew)*69.4));
       const moisture=Math.round((wx.humidity*.018+c.rain*.53)*10)/10;
       const plain=[
@@ -130,7 +161,7 @@ export function weatherDesk(now,selected){
         ['CIN','−'+cap+' J/kg','A stronger cap prevents surface air rising. Values farther from zero make new storms less likely.'],
         ['LCL',base+' m','Estimated cloud base from temperature and dew point. Lower means closer to the ground.'],
         ['PWAT',moisture+' in','Estimated water through the air column. Higher values support heavier rain.'],
-        ['Temp',wx.temp+' °F','Air temperature at the center of this cell.'],
+        ['Temp',wx.temp+' °F','Air temperature at this location.'],
         ['Dew point',wx.dew+' °F','The temperature at which this air would become saturated.'],
         ['Humidity',wx.humidity+'%','Surface relative humidity at the storm. Your truck may be in drier air.'],
         ['CAPE',c.cape+' J/kg','Energy available for rising air. High values favor stronger updrafts.'],

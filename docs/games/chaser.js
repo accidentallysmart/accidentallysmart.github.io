@@ -1,6 +1,9 @@
 import * as T from './lib/three.module.min.js';
-import {heightAt} from './elevation.js';
+import {heightAt,grade} from './elevation.js';
+import {paved} from './county.js';
 import {kitPart} from './field-kit.js';
+import {proportions} from './tailor.js';
+import {poseWalker} from './on-foot.js';
 
 const key='twisters.roblox',secret='twisters.login';
 const $=id=>document.getElementById(id);
@@ -87,17 +90,24 @@ export function identityBar(send,enabled,token,refreshMenu){
 
 // Six rigid limbs share the same pose controller, including the fallback suit.
 export function character(model,suit){
-  const actor=new T.Group(),limbs=[];
+  const actor=new T.Group(),limbs=[],elbows=[];
+  const fitted=model?.style?.outer&&model.style.outer!=='gear';
   const maps=(model?.textures||[]).map(png=>{
     const map=new T.TextureLoader().load('data:image/png;base64,'+png);
     map.colorSpace=T.SRGBColorSpace;
     return map;
   });
-  const joints=model?.joints||[[0,.52],[0,.78],[-.16,.73],[.16,.73],[-.088,.52],[.088,.52]];
+  const joints=fitted?proportions(model.style):model?.joints||[[0,.52],[0,.78],[-.16,.73],[.16,.73],[-.088,.52],[.088,.52]];
   const colors=[suit??0x2385ad,0xb87b52,suit??0x2385ad,suit??0x2385ad,0x263448,0x263448];
   for(const [i,[x,y]] of joints.entries()){
     const limb=new T.Group();actor.add(limb);limbs.push(limb);limb.position.set(x,y,0);
-    if(model?.style)kitPart(limb,i,model.style);
+    if(model?.style){
+      kitPart(limb,i,model.style);
+      if(fitted&&(i===2||i===3)){
+        const elbow=new T.Group();elbow.position.y=-.14;
+        limb.add(elbow);elbows.push(elbow);kitPart(elbow,i,model.style,true);
+      }
+    }
     else if(model){
       const parts=new Map(),tint=new T.Color(),indices=model.groups[i];
       for(let j=0;j<indices.length;j++){
@@ -138,23 +148,34 @@ export function character(model,suit){
   if(model?.style)actor.scale.x*=model.style.width;
   return {actor,maps,pose(p,t){
     const swing=Math.sin(t*9)*Math.min(.63,p.speed*.19);
-    actor.position.set(p.x,heightAt(p.x,p.z)+Math.abs(swing)*.08,p.z);
+    actor.position.set(p.x,heightAt(p.x,p.z)+(paved(p.x,p.z)?.11:0)+Math.abs(swing)*.08,p.z);
     actor.rotation.y=Math.PI-p.yaw;
+    if(fitted)return poseWalker(limbs,joints,elbows,p,t);
     limbs[1].rotation.y=Math.sin(t*1.7)*.12;
     for(const side of [-1,1]){
       const arm=limbs[side<0?2:3];
       arm.rotation.z=-side*(model?.spread||0)*1.42;
-      arm.rotation.x=side*swing-.12+(p.busy?.93:0);
-      limbs[side<0?4:5].rotation.x=-side*swing;
+      const leg=limbs[side<0?4:5],along=swing*Math.cos(p.step||0);
+      arm.rotation.x=side*along-.09+.018*Math.sin(t*1.78)-(p.busy?.93:0);
+      leg.rotation.x=-side*along;leg.rotation.z=side*swing*.65*Math.sin(p.step||0);
     }
   }};
+}
+function footShadow(){
+  const shape=new T.CircleGeometry(.65,20);
+  shape.rotateX(-Math.PI/2);
+  const rgba=new Float32Array(shape.attributes.position.count*4);
+  rgba[3]=.64;
+  shape.setAttribute('color',new T.BufferAttribute(rgba,4));
+  return new T.Mesh(shape,new T.MeshBasicMaterial({transparent:true,depthWrite:false,vertexColors:true}));
 }
 export function walkers(scene,request){
   const list=new Map(),models=new Map();
   function remove(k,item){
+    scene.remove(item.shadow);item.shadow.geometry.dispose();item.shadow.material.dispose();
     item.maps.forEach(map=>map.dispose());item.actor.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});scene.remove(item.actor);list.delete(k);
   }
-  return (people,t)=>{
+  return (people,t,dt)=>{
     for(const [k,item] of list)if(!people.some(p=>p.slot===k&&p.foot))remove(k,item);
     for(const p of people){
       if(!p.foot)continue;
@@ -169,9 +190,22 @@ export function walkers(scene,request){
       let item=list.get(k);
       if(item?.key!==key){
         if(item)remove(k,item);
-        item={...character(model,p.suit),key};list.set(k,item);scene.add(item.actor);
+        item={...character(model,p.suit),key,shadow:footShadow(),position:{...p.foot}};
+        list.set(k,item);scene.add(item.actor,item.shadow);
       }
-      item.pose(p.foot,t);
+      const f=p.foot,pos=item.position;
+      // Only remote walkers need smoothing between room snapshots.
+      if(p.local||Math.hypot(f.x-pos.x,f.z-pos.z)>3)Object.assign(pos,f);
+      else{
+        const mix=1-Math.exp(-dt*13);
+        for(const n of ['x','z','speed'])pos[n]+=(f[n]-pos[n])*mix;
+        pos.yaw+=Math.atan2(Math.sin(f.yaw-pos.yaw),Math.cos(f.yaw-pos.yaw))*mix;
+        pos.busy=f.busy;pos.step=f.step;
+      }
+      item.actor.visible=!p.firstPerson;
+      item.pose(pos,t);
+      item.shadow.position.set(pos.x,heightAt(pos.x,pos.z)+(paved(pos.x,pos.z)?.14:.043),pos.z);
+      item.shadow.rotation.set(Math.atan(grade(pos.x,pos.z,0,1)),0,Math.atan(grade(pos.x,pos.z,Math.PI/2,1)));
     }
   };
 }

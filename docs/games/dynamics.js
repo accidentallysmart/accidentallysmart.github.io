@@ -20,10 +20,29 @@ export const fleet=[
   {name:'TIV 1 Classic',speed:36,armor:2.7,mass:5900,turn:1.14,cost:9800,color:0x292b2e,tiv:true,gear:'Original camera truck · No claws'},
   {name:'Doppler on Wheels',speed:35,armor:1.28,mass:10900,turn:.98,cost:24000,color:0xe9eff2,dow:true,gear:'DOW · Mobile velocity radar · Level to scan',hydraulics:3.2}
 ];
+// Gameplay tuning in fleet order, independent of the purchase price.
+const chassis=[
+  [.77,.26,1.00,1,.21],[.64,.18,.88,1.08,.16],[.82,.24,1.13,1,.24],
+  [.60,.16,.84,1.06,.18],[.68,.19,.91,1.06,.20],[.70,.21,.93,1.04,.22],
+  [.84,.32,1.08,1.03,.30],[.78,.24,1.12,.98,.19],[.81,.27,1.16,.98,.23],
+  [.90,.28,1.21,.97,.23],[1.19,.38,1.45,.94,.31]
+];
+fleet.forEach((v,i)=>{
+  const [cg,clearance,drag,grip,travel]=chassis[i];
+  Object.assign(v,{cg,clearance,drag,grip,travel});
+});
+export function surfaceAt(p,offroad){
+  if(p.fording)return 'Creek';
+  if(p.flood>.35)return 'Flood';
+  if(p.wx?.ice>.22)return 'Ice';
+  if(!offroad)return 'Pavement';
+  const shoulder=Math.min(Math.abs(p.x-440*Math.round(p.x/440)),Math.abs(p.z-440*Math.round(p.z/440)));
+  return shoulder<10?'Gravel':p.rain>.62?'Mud':p.rain>.22?'Wet grass':'Grass';
+}
 export function resetTruck(p,x,z,yaw=0){
   Object.assign(p,{x,z,yaw,vx:0,vz:0,speed:0,groundSpeed:0,hp:100,altitude:0,rise:0,grade:0,fording:false,
     rack:0,pitch:0,roll:0,spin:0,tumble:0,nod:0,steer:0,slip:0,wind:0,windX:0,windZ:0,
-    wear:{glass:0,engine:0,tires:0,hydraulics:0,armor:0,lights:0,radar:0,suspension:0,battery:0},load:1,airtime:0,vortex:null,ejected:false,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0,ram:0,deploying:false,stress:0,hydraulicLock:0,debrisHits:0});
+    parking:false,emergency:false,flood:0,anchorGrip:1,surface:"Pavement",wear:{anchors:0,glass:0,engine:0,tires:0,hydraulics:0,armor:0,lights:0,radar:0,suspension:0,battery:0},load:1,airtime:0,vortex:null,ejected:false,maxHeight:0,hit:0,shock:0,impact:'',crash:'',landing:0,wreckAge:0,ram:0,deploying:false,stress:0,hydraulicLock:0,debrisHits:0});
 }
 // The shader and the wind field use the same radius. Air spirals inward at
 // ground level, accelerates at the wall and fans out as it rises.
@@ -67,12 +86,12 @@ export function stability(p,v){
   const side=Math.abs((p.windX||0)*Math.cos(p.yaw)+(p.windZ||0)*Math.sin(p.yaw));
   const threshold=95*Math.sqrt(v.mass/1950);
   const braced=v.holding&&p.ram>.88;
-  const limit=braced?v.holding*(p.fording?.81:.98):threshold*(1+(v.dow?0:.45*p.ram));
+  const limit=braced?v.holding*(p.anchorGrip??1):threshold*(1+(v.dow?0:.45*p.ram));
   const strain=(p.wind+side*.32)/limit;
   return Math.round(100*clamp(Math.min(p.load,1-p.stress,1-.92*strain**2)-Math.min(.28,Math.abs(p.slip)*.018),0,1));
 }
-export function repairCost(p,credits,service=2500){
-  return !p.damageEnabled?0:Math.max(0,Math.min(service,Math.floor(credits*.10),Math.ceil((100-p.hp)*25)));
+export function repairCost(p,credits,service=2500,flat=false){
+  return !p.damageEnabled?0:Math.max(0,Math.min(2500,service,Math.floor(credits*.10),flat?service:Math.ceil((100-p.hp)*25)));
 }
 function hit(p,damage,reason,armor){
   p.shock=Math.min(1,damage*.08);
@@ -83,6 +102,7 @@ function hit(p,damage,reason,armor){
   p.wear[area]=Math.min(1,p.wear[area]+loss/40);
   const secondary=area==='tires'?'suspension':area==='engine'?'lights':area==='glass'?'radar':'battery';
   p.wear[secondary]=Math.min(1,p.wear[secondary]+loss/60);
+  if(area==='hydraulics')p.wear.anchors=Math.min(1,p.wear.anchors+loss/18);
   p.wear.armor=Math.min(1,p.wear.armor+loss/130);
   p.hp=Math.max(0,p.hp-loss);
   if(!p.hp&&!p.crash)p.crash=reason;
@@ -91,6 +111,7 @@ function hit(p,damage,reason,armor){
 export function toggleHydraulics(p,v){
   if(!v.hydraulics||!p.hp)return '';
   if(p.deploying){p.deploying=false;return v.dow?'Stowing radar':v.lowerOnly?'Raising chassis':'Retracting anchors';}
+  if(p.wear.hydraulics>=.95)return 'Hydraulic failure · Service in Field desk';
   if(p.hydraulicLock>0)return 'Pressure recovering';
   if(p.groundSpeed>1.4||p.altitude>0||p.load<.4)return 'Stop on level ground first';
   p.deploying=true;
@@ -114,7 +135,9 @@ function land(p,v){
   // Kinetic energy lost to the suspension and body on impact. A roof or
   // side strike also costs momentum and throws the truck into a skid.
   if(fall>3||(tilt>.2&&p.hit===0)){
-    const damage=Math.max(0,fall*fall-9)*.204+tilt*(8+p.groundSpeed*.34);
+    const ground=({Grass:.78,Mud:.66,'Wet grass':.72,Gravel:.9,Creek:.88,Flood:.94})[p.surface]||1;
+    const damage=(Math.max(0,fall*fall-9)*.204+tilt*(8+p.groundSpeed*.34)+.007*p.groundSpeed**2)*
+      ground*(1.18-(v.travel||.2)+.26*p.wear.suspension);
     hit(p,damage,tilt>1?'Roof impact':'Hard landing',v.armor);
     p.landing=Math.max(fall,p.landing);
     const keep=.86-.22*tilt;
@@ -147,15 +170,20 @@ function carryTruck(p,c,dt){
 // instantly redirect the truck or let a driver steer during a flight.
 export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   if(!(dt>0))return;
+  p.surface=surfaceAt(p,offroad);
+  p.anchorGrip=(({Mud:.74,'Wet grass':.9,Grass:1,Gravel:.93,Pavement:.94,Ice:.72,Creek:.68,Flood:.72})[p.surface]||1)*
+    (1-.34*p.wear.anchors)*(1-.14*p.wear.hydraulics);
+  if(throttle||p.altitude)p.parking=false;
   const w=sampleWind(p,cells,t),massRatio=1950/v.mass;
   p.wind=w.mph;p.windX=w.wx;p.windZ=w.wz;
   p.hit=Math.max(0,p.hit-dt);p.shock*=Math.exp(-dt*5);
   const wasFlying=p.altitude>0||p.rise>0;
   if(v.hydraulics){
     p.hydraulicLock=Math.max(0,p.hydraulicLock-dt);
-    if(wasFlying||!p.hp||p.groundSpeed>3)p.deploying=false;
-    p.ram=clamp(p.ram+(p.deploying?1:-1.4)*dt/(v.hydraulics*(1+p.wear.hydraulics)),0,1);
-    const overload=!v.holding?0:w.mph/(v.holding*(p.fording?.81:offroad?.94:1)*(1-p.wear.hydraulics*.14));
+    if(wasFlying||!p.hp||p.groundSpeed>3||p.wear.hydraulics>=.95)p.deploying=false;
+    if(!p.ram)p.emergency=false;
+    p.ram=clamp(p.ram+(p.deploying?1:p.emergency?-5:-1.4)*dt/(v.hydraulics*(1+p.wear.hydraulics)),0,1);
+    const overload=!v.holding?0:w.mph/(v.holding*p.anchorGrip);
     p.stress=clamp(p.stress+dt*(p.ram>.84&&overload>1?.12+(overload-1)*5:-.19),0,1);
     if(v.holding&&p.stress===1){
       p.deploying=false;p.hydraulicLock=5;p.ram=0;p.stress=0;
@@ -188,11 +216,11 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const cross=relX*c+relZ*s,along=relX*s-relZ*c;
   // Drag grows with the square of relative airspeed. The truck presents
   // a larger area broadside and exposes its floor when it starts to roll.
-  const area=(1+Math.abs(Math.sin(p.roll))*.55)*massRatio;
+  const area=(1+Math.abs(Math.sin(p.roll))*.55)*massRatio*(v.drag||1);
   const sideForce=cross*Math.abs(cross)*.0039*area;
   const noseForce=along*Math.abs(along)*.00135*area;
   const wetGrip=(1-(p.rain||0)*(p.tires?.07:.19))*(1-.54*p.wear.tires);
-  const grip=load*(offroad&&!v.trail?(p.tires?.85:.6):1)*wetGrip*(1-(p.wx?.ice||0)*(p.tires?.8:1));
+  const grip=load*(v.grip||1)*(1-.49*(p.flood||0))*(p.surface==='Mud'?.73:p.surface==='Gravel'?.89:1)*(offroad&&!v.trail?(p.tires?.85:.6):1)*wetGrip*(1-(p.wx?.ice||0)*(p.tires?.8:1));
   // A speed-sensitive steering rack. Limit curvature by available tire
   // grip so the heading and path turn together instead of sliding apart.
   const speedAbs=Math.abs(forward);
@@ -209,7 +237,7 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const corner=Math.abs(input);
   const approach=clamp((speedAbs-11)/10,0,1);
   const motor=braking?14:9.2*(1-.52*p.wear.engine)*(1-.49*(speedAbs/top)**2)*clamp((top-speedAbs)/4,0,1);
-  const resistance=throttle===0?3.5:Math.max(0,speedAbs-top)*1.8;
+  const resistance=throttle===0?(p.parking?10:3.5)+8*(p.flood||0):Math.max(0,speedAbs-top)*1.8;
   const gravity=(p.grade||0)*G*load;
   const drag=clamp(forward/dt+(!throttle?noseForce-gravity:0),-resistance,resistance);
   const power=throttle*(braking?motor:motor*(1-corner*approach));
@@ -221,6 +249,9 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   const az=-thrust*c+(lateral+sideForce)*s;
   p.vx+=ax*dt;p.vz+=az*dt;
   if(wasFlying&&column)carryTruck(p,column,dt);
+  if(p.parking&&!wasFlying){
+    const hold=Math.exp(-dt*grip*16);p.vx*=hold;p.vz*=hold;
+  }
   if(protection>0){
     const brake=fixed?0:Math.exp(-dt*load*(5+p.ram*15));
     p.vx*=brake;p.vz*=brake;
@@ -235,7 +266,9 @@ export function advanceTruck(p,v,cells,t,dt,throttle,steer,offroad,blocked){
   }else{
     const yawKick=-w.swirl*(1-load)*2.3+clamp(sideForce*.022,-.7,.7)*(1-load);
     p.spin+=(turn*grip+yawKick-p.spin)*(1-Math.exp(-dt*(3+7*load)));
-    const bank=clamp(lateral*.0021-sideForce*.003,-.045,.045);
+    // Unload the upwind wheels before the roll, without leaning in normal corners.
+    const edge=smooth((Math.abs(sideForce)*(v.cg||.77)*(1+(v.clearance||.2))-4*load)/7);
+    const bank=clamp(lateral*.0021-sideForce*.003,-.045,.045)-Math.sign(sideForce)*edge*(1-protection)*.69;
     const pitch=clamp((drive+noseForce)*.00155,-.023,.023);
     const restRoll=!p.hp&&Math.cos(p.roll)*Math.cos(p.pitch)<0?Math.PI:bank;
     p.tumble+=dt*(wrap(restRoll-p.roll)*93-13*p.tumble);

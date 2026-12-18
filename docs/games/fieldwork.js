@@ -10,9 +10,11 @@ export const equipment=[
   ['Telephoto lens',4200,'Zoom up to 6× in the field camera.'],
   ['Low-light sensor',6200,'Brighter nights and clearer night photographs.'],
   ['Lightning trigger',9000,'Arm the shutter in Photo mode to capture a visible strike.'],
-  ['Tripod',1800,'Steadier pictures while parked or on foot.']
+  ['Tripod',1800,'Steadier pictures while parked or on foot.'],
+  ['Burst shutter',2600,'Capture three consecutive frames with one tap.'],
+  ['Roof mount',3800,'Pan independently from the roof of your chase vehicle.']
 ];
-const goals=[
+export const goals=[
   ['Log 60 seconds above 25 mph',p=>p.seconds>=60],
   ['Record a 90 mph gust',p=>p.record>=90],
   ['Catch a direct crossing',p=>p.intercepts>0],
@@ -21,6 +23,15 @@ const goals=[
 ];
 const samplesPerSecond=10;
 export const cameraCost=3200;
+const curve=[[10,0],[18,.25],[30,1],[60,4],[90,12],[120,28],[150,65],[200,140],[250,250]];
+export function windRate(wind){
+  if(wind<=10)return 0;
+  for(let i=1;i<curve.length;i++){
+    const [lo,a]=curve[i-1],[hi,b]=curve[i];
+    if(wind<=hi)return a+(b-a)*(wind-lo)/(hi-lo);
+  }
+  return 250+2.2*(wind-250);
+}
 export function probeRate(probe,wind,cells){
   // Scale distance by this funnel's radius. A narrow rope rewards precise
   // placement while a broad wedge keeps a station in high winds for longer.
@@ -30,7 +41,7 @@ export function probeRate(probe,wind,cells){
     const d=Math.hypot(c.x-probe.x,c.z-probe.z)/c.radius;
     proximity=Math.max(proximity,c.dust/(1+4*d*d)**1.5);
   }
-  return (Math.max(0,wind-10)/19)**2*(1+4.5*proximity);
+  return windRate(wind)*(1+4.5*proximity);
 }
 export function formatRate(rate){
   return '+$'+(rate>0&&rate<10?rate.toFixed(1):Math.round(rate).toLocaleString())+'/s';
@@ -48,7 +59,7 @@ export function fieldwork(profile,save,announce){
     profile.cameras|=1<<(id-1);
     save();return true;
   }
-  const research=()=>5*goals.filter((_,i)=>profile.grants&(1<<i)).length;
+  const research=()=>5*goals.filter((_,i)=>profile.grants&(1<<i)).length+Math.min(15,(profile.cycles||0)*3);
   let cursor=0,remainder=0,dirty=false;
   function flush(){
     if(dirty){save();dirty=false;}
@@ -70,6 +81,12 @@ export function fieldwork(profile,save,announce){
       journal.unshift(entry);
       if(journal.length>60)journal.pop();
     }
+    if(c.phase==='Touchdown')entry.sawBirth=true;
+    if(c.phase==='Roping out'&&entry.sawBirth&&!entry.lifecycle&&entry.samples>=10){
+      entry.lifecycle=true;profile.cycles=(profile.cycles||0)+1;
+      announce('Lifecycle logged · '+c.name);
+    }
+    if(entry.lastSecond!==Math.floor(t)){entry.samples=(entry.samples||0)+1;entry.lastSecond=Math.floor(t);}
     entry.last=Math.max(t,entry.last);
     entry.start=Math.min(t,entry.start);
     if(!entry.sources.includes(source))entry.sources.push(source);
@@ -112,6 +129,7 @@ export function fieldwork(profile,save,announce){
           const a=i*Math.PI/16;
           speed=Math.max(speed,Math.abs(radialVelocity(c,c.radius*Math.cos(a),c.radius*Math.sin(a),truck,1)));
         }
+        speed*=1-.28*(truck.wear?.radar||0);
         record(c,'DOW',speed,wx,t,d);
         if(truck.ram===1&&d<1800&&speed>25){profile.credits+=Math.round((1-d/1800)*speed/14);dirty=true;}
       }
@@ -127,12 +145,32 @@ export function fieldwork(profile,save,announce){
     }
     return data.join('\r\n');
   }
+  // Choosing a particular station never interrupts logging. Relocate on
+  // the next successful drop only, keeping its hardware and other stations.
+  let selected=null;
+  function choose(id){
+    if(probes.some(p=>p.id===id))selected=selected===id?null:id;
+  }
+  function nextMove(){
+    return selected??(probes.length===capacity()?probes[0].id:null);
+  }
   function drop(player,now){
     if(player.altitude>0||player.load<.2||!player.hp)return 'Set probes on solid ground';
-    if(probes.length===capacity())probes.shift();
-    const id=[1,2,3].find(n=>!probes.some(p=>p.id===n));
-    probes.push({x:player.x,z:player.z,altitude:0,id,time:now,wind:0,peak:0,cash:0,rate:0});
+    const move=nextMove(),id=move??[1,2,3].find(n=>!probes.some(p=>p.id===n));
+    if(move)probes.splice(probes.findIndex(p=>p.id===move),1);
+    selected=null;
+    probes.push({x:player.x,z:player.z,altitude:0,id,time:now,wind:0,peak:0,cash:0,rate:0,history:[],pressures:[],health:100});
     return 'P'+id+' online · Logging winds';
+  }
+  function retrieve(id,observer){
+    const i=probes.findIndex(p=>p.id===id);
+    if(i<0||observer.altitude>0||Math.hypot(observer.x-probes[i].x,observer.z-probes[i].z)>12)return false;
+    if(selected===id)selected=null;
+    probes.splice(i,1);return true;
+  }
+  function suspend(now){
+    cursor=Math.floor(now*samplesPerSecond);
+    for(const p of probes)p.rate=p.wind=0;
   }
   function tick(now){
     const last=Math.floor(now*samplesPerSecond);
@@ -148,13 +186,32 @@ export function fieldwork(profile,save,announce){
         const reading=sampleWind(p,cells,t%3600),wind=reading.mph;
         p.windX=reading.wx;p.windZ=reading.wz;
         p.wind=Math.round(wind);p.peak=Math.max(p.peak,p.wind);
+        p.pressure=wx.pressure;
+        if(cursor%5===0){
+          const a=Math.atan2(reading.wx,-reading.wz);
+          const change=Math.abs(Math.atan2(Math.sin(a-(p.a??a)),Math.cos(a-(p.a??a))));
+          const drop=Math.max(0,(p.pressures.at(-1)??wx.pressure)-wx.pressure);
+          p.anomaly=Math.min(.7,drop*.08+Math.abs(wx.temp-(p.temp??wx.temp))*.1+(wind>30?change*.16:0));
+          p.temp=wx.temp;p.a=a;
+          p.pressures.push(wx.pressure);
+          if(p.pressures.length>60)p.pressures.shift();
+          if(profile.damage)p.health=Math.max(40,p.health-Math.max(0,wind-125)*.005);
+
+          p.history.push(p.wind);
+          if(p.history.length>60)p.history.shift();
+        }
         profile.record=Math.max(profile.record,p.peak);
         logging ||= wind>=25;
         // Reward distinct measurement sites. Co-located probes divide
         // the data premium and still earn independently at every tick.
         const overlap=probes.reduce((n,q)=>n+(q===p?0:Math.max(0,1-Math.hypot(q.x-p.x,q.z-p.z)/140)),0);
-        const quality=1+Math.min(.32,Math.max(0,1009-wx.pressure)/125)+Math.min(.14,(t-p.time)/300);
-        p.rate=probeRate(p,wind,cells)*multiplier*quality/(1+.48*overlap);
+        const spread=probes.some(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)>140&&q.wind>=25);
+        const unusual=cells.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<c.radius+200&&c.rank>=2);
+        const phase=unusual&&['Touchdown','Roping out','Lifting'].includes(unusual.phase);
+        const quality=1+Math.min(.32,Math.max(0,1009-wx.pressure)/125)+Math.min(.14,(t-p.time)/300)+
+          (p.anomaly||0)+(spread&&wind>=25?.16:0)+(phase?.34:0)+(unusual?.vortices.length>1?.14:0);
+        p.quality=quality*multiplier*(p.health/100)/(1+.78*overlap);
+        p.rate=probeRate(p,wind,cells)*p.quality;
         const pay=p.rate*Math.min(1/samplesPerSecond,t-p.time);
         p.cash+=pay;total+=pay;
         // Unique crossings are only a statistic. Every probe continues
@@ -189,9 +246,9 @@ export function fieldwork(profile,save,announce){
     return 'Research +'+research()+'% · '+(next?next[0]+' for +5%':'All goals complete');
   }
   function rate(){return probes.reduce((sum,p)=>sum+p.rate,0);}
-  return {profile,mileage,probes,journal,observe,exportLog,drop,tick,owned,capacity,hasCamera,upgradeCamera,flush,goal,rate,
+  return {profile,mileage,probes,journal,observe,exportLog,drop,retrieve,suspend,tick,choose,nextMove,get selected(){return selected;},owned,capacity,hasCamera,upgradeCamera,flush,goal,rate,
     resume(time){cursor=Math.floor(time*samplesPerSecond);},
-    clear(){flush();probes.length=0;cursor=0;},
+    clear(){flush();probes.length=0;cursor=0;selected=null;},
     report(){
       if(!probes.length)return 'Drop a probe anywhere on the ground. Aim for the dashed track.';
       return '$'+profile.credits.toLocaleString()+' · '+formatRate(rate())+' total\n'+

@@ -1,0 +1,56 @@
+/* Field tools are dialogs inside the game so fullscreen and touch work together. */
+#game-room #storm .field-modal{box-sizing:border-box;width:min(680px,96vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border:1px solid #426173;background:#0a1d27;color:#edfbff;box-shadow:0 18px 70px #01080ed9;padding:0 18px 16px;border-radius:18px;font:14px/1.45 system-ui;text-align:left}
+.field-modal::backdrop{background:#020912c9;backdrop-filter:blur(4px)}
+#storm .field-modal header,#storm #desk-content article{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#storm .field-modal header{position:sticky;top:0;padding:14px 0;background:#0a1d27;z-index:1;font-size:20px}
+#storm .field-modal p,#storm #desk-content article,#storm #pictures span{color:#b8d2df}
+#storm #survey-open{margin-top:14px}
+#storm #survey-tools,#storm #survey-list article{display:flex;align-items:center;gap:12px}
+#storm #survey-tools select{margin-left:auto;padding:7px;color:white;background:#123247;border-radius:8px}
+#storm #survey-list article{border-top:1px solid #2b4759;padding:9px 0;color:#bcd4dc}
+#storm #survey-list b{color:#9ef5de}
+#storm #survey-list canvas{width:84px;height:84px;flex:none;border-radius:10px}
+#storm #desk-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#game-room #storm .field-modal button,#game-room #storm #pictures a{padding:7px 11px;background:#142f40;border:1px solid #375465;color:#e9faff;font:bold 13px/1.25 system-ui;border-radius:9px;min-height:37px;text-decoration:none}
+#game-room #storm .field-modal button:hover:not(:disabled),#game-room #storm #pictures a:hover{border-color:#7ce9d6}
+#game-room #storm .field-modal button[aria-pressed=true],#game-room #storm #desk-content article button:enabled{color:#062731;background:#91f2d1}
+#storm #desk-content{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:16px}
+#storm #desk-content :is(h3,article,p,#rig-live){width:100%;margin:0}
+#storm #desk-content article,#storm #rig-live,#game-room #storm #daily-forecast,#storm #pictures article{box-sizing:border-box;padding:12px 14px;border:1px solid #254757;border-radius:10px;background:linear-gradient(115deg,#12323d,#0f2736)}
+#storm #desk-content b,#storm #pictures strong{color:#a5fae0;font-size:15px}
+#storm #rig-live{white-space:pre-line;font:13px/1.65 monospace;color:#b4f4de}
+#storm #desk-content article button{flex:none;min-width:82px}
+#storm #pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin-bottom:10px}
+#storm #pictures article{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+#pictures :is(span,strong,img){grid-column:1/-1}
+#storm #pictures img{width:100%;border-radius:6px}
+#game-room #storm #daily-forecast{color:#c1f6e8;white-space:pre-line}
+#game-room #storm :is(#sounding-site,#tape-filter,#tape-order){color:#e6f8ff;background:#102f3e;border:1px solid #406376;border-radius:8px;font:14px system-ui;padding:8px;min-width:0;max-width:100%}
+#game-room #storm #tape-filter{flex:1 1 180px}
+#storm #tape-results{color:#94d2cb;font:12px system-ui}
+#storm #tape-stats{white-space:pre-line}
+#storm #route{touch-action:none}
+#game-room #storm #overlay-controls button[aria-pressed=true]{color:#09242d;background:#89efd5}
+#game-room #storm #map-tools{flex-wrap:wrap}
+#game-room #storm #radar-site{min-width:63px}
+#storm #tape-library[hidden],#storm [hidden]#tape-picker{display:none}
+#storm #forecast-toast{top:30%;left:50%;transform:translateX(-50%);border:1px solid #65e6cd99;border-radius:12px;color:#93f9da;background:#0c2835f2;font:600 13px/1.4 system-ui;max-width:80%;padding:9px 15px;white-space:normal;width:max-content;letter-spacing:0}
+#storm #windscreen{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#game-room #storm #visit-hq{left:50%;transform:translateX(-50%);bottom:26%;min-height:35px;font-size:12px;background:#152f3ef2;color:#a0efd9;border:1px solid #a0efd961;border-radius:10px}
+#storm #overlay-controls{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+#storm.driver-view :is(#mission,#scan,#income){display:none}
+#storm .station-readout .probe-quality{grid-area:4/1;color:#90daca;font-size:12px}
+#storm .station-readout button:last-child{grid-row:4}
+#storm #photo-panel>div:last-child{justify-content:center}
+#game-room #storm #photo-panel button[aria-pressed=true]{background:#95f7d6;color:#082833}
+@container (max-width:620px){
+ #game-room #storm #weather-map header{gap:4px;flex-wrap:wrap}
+ #game-room #storm #weather-map header button,#game-room #storm #station-row button{padding:6px 7px;font-size:11px}
+ #game-room #storm #photo-panel button{font-size:11px;padding:5px 7px;min-height:34px}
+ #game-room #storm #forecast-toast{top:34%;font-size:12px}
+}
+@media(max-width:540px){
+ #game-room #storm .field-modal{padding-inline:10px;font-size:13px}
+ #game-room #storm #desk-tabs button{padding:6px 2px;font-size:12px}
+ #storm #desk-content article{padding:10px}
+}

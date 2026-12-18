@@ -1,11 +1,26 @@
-import {compass} from './outlook.js';
+import {guidance} from './guidance.js';
 const $=id=>document.getElementById(id);
 const names=['Driver','Radar','Probes','Camera'];
-const calls=['Turn left','Turn right','Stop here','Deploy probes','Retreat','Path changed','Need a tow','Tow offered'];
-const fresh=()=>({on:false,open:false,share:false,jobs:0,ride:null,mark:null,earned:0});
+const calls=['Turn left','Turn right','Stop here','Deploy probes','Retreat','Path changed','Need a tow','Tow offered','Continue straight','Need driver','Need radar','Need probes','Need camera'];
+const fresh=()=>({on:false,open:false,share:false,jobs:0,ride:null,mark:null,route:[],earned:0,private:false});
 export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
-  let state=fresh(),marking=false,previous='',paid=0,lastCall=0;
-  let sequence=0;
+  let state=fresh(),previous='',paid=0,lastCall=0;
+  let sequence=0,party,invite,ignored,gps=true,leg=0,routeKey='';
+  function call(text){
+    if(!state.on||!calls.includes(text))return;
+    state.call={text,seq:Date.now()};$('crew-tip').textContent='Sent · '+text;
+  }
+  function command(type,other,name){
+    if((type==='create'||type==='accept')&&(state.ride!=null||state.loan!=null||state.open)){
+      $('crew-tip').textContent='Close seats and return to your own truck first.';return;
+    }
+    if(type==='accept'||type==='create'){
+      state.share=false;state.mark=null;state.route=[];delete state.call;
+    }
+    state.on=true;
+    state.partyAction={type,name,key:other?.key,id:Date.now()+'-'+(++sequence)};
+    $('crew-tip').textContent='Updating team…';
+  }
   function request(kind,other,offer){
     state.action={kind,key:other?.key,offer:offer?.id,id:Date.now()+'-'+(++sequence)};
     $('crew-tip').textContent=kind==='offer'?'Waiting for '+other.name+' · 20 s':'Updating seats…';
@@ -13,6 +28,15 @@ export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
   // Apply a server-approved transfer even if the player is on radar or
   // parked in a menu. A stale packet cannot move the original driver back.
   function seats(msg){
+    if(msg.partyAck&&msg.partyAck===state.partyAction?.id){
+      const op=state.partyAction.type;delete state.partyAction;
+      $('crew-tip').textContent=op==='invite'?'Invite sent · 45 seconds':op==='decline'?'Invite dismissed':msg.party?'Chasing with '+msg.party.name:'Invite unavailable. You’re on the county team.';
+    }
+    party=msg.party;
+    if(!msg.invite)ignored=null;
+    if(msg.invite?.key===ignored&&ignored)msg={...msg,invite:null};
+    if(msg.invite?.key&&msg.invite.key!==invite?.key)notice(msg.invite.from+' invited you to '+msg.invite.name+' · Radar → Chase team');
+    invite=msg.invite;
     if(msg.ack&&msg.ack===state.action?.id)delete state.action;
     if(!msg.revision||msg.revision===state.rev)return;
     const self=room.players.find(p=>p.slot===room.slot);
@@ -59,20 +83,32 @@ export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
   }
   function paint(){
     const people=room.players;
-    const signature=JSON.stringify(people.map(p=>[p.name,p.team,p.open,p.ride,p.jobs,p.share,p.key,p.offer?.id,p.relief]));
+    const signature=JSON.stringify([party,invite,state.on,state.partyAction?.id])+JSON.stringify(people.map(p=>[p.name,p.team,p.open,p.ride,p.jobs,p.share,p.key,p.offer?.id,p.relief]));
     if(previous===signature)return;previous=signature;
     const panel=$('crew-controls');panel.replaceChildren();
+    if(people.length===1&&!people[0].key){
+      const info=document.createElement('p');info.textContent='Solo practice · All tools available. Join the live county to invite players.';panel.append(info);return;
+    }
+    if(invite){
+      action(panel,'Join '+invite.name+' · '+invite.from,()=>command('accept',invite),true);
+      action(panel,'Decline invitation',()=>{if(state.on)command('decline');else {ignored=invite.key;invite=null;}});
+    }
+    if(!party)action(panel,'Create chase team',()=>{
+      const name=window.prompt('Team name · up to 28 characters','');
+      if(name?.trim())command('create',null,name.trim().slice(0,28));
+    });
     action(panel,state.on?'Leave team':'Join county team',()=>{
       if(state.loan!=null&&!stowed())return;
       if(state.ride!=null)detach();
-      state={...fresh(),rev:state.rev,earned:state.earned,on:!state.on};marking=false;
+      party=null;state={...fresh(),rev:state.rev,private:state.private,earned:state.earned,on:!state.on};
+      $('crew-tip').textContent=state.on?'Pins placed now are shared with your team.':'Your next pin will be private.';
     },state.on);
     if(!state.on)return;
-    const group=document.createElement('p');group.textContent='Pick any jobs or none. Tags tell others what you plan to do. Every tool stays available.';panel.append(group);
+    const group=document.createElement('p');group.textContent=(party?.name||'County team')+' · Pick any jobs or none. Tags tell others what you plan to do. Every tool stays available.';panel.append(group);
     names.forEach((job,i)=>action(panel,job,()=>state.jobs^=1<<i,!!(state.jobs&(1<<i))));
     for(const p of people){
       const self=p.slot===room.slot;
-      if(!self&&!p.team)continue;
+      if(!self&&!p.team){if(party)action(panel,'Invite '+p.name,()=>command('invite',p));continue;}
       const line=document.createElement('p'),jobs=self?state.jobs:p.jobs;
       line.textContent=(self?'You':p.name)+' · '+(names.filter((n,i)=>jobs&(1<<i)).join(' + ')||'Unassigned')+(p.share?' · Sharing':'');panel.append(line);
       if(!self&&p.ride===room.slot&&state.open){
@@ -102,15 +138,15 @@ export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
     else action(panel,'Return to my truck',()=>{if(!player.altitude&&player.groundSpeed<2)detach();else $('crew-tip').textContent='Wait until the driver parks.';});
     if(state.ride!=null)action(panel,state.relief?'Backup driver on':'Take over if driver leaves',()=>state.relief=!state.relief,state.relief);
     action(panel,'Share earnings',()=>state.share=!state.share,state.share);
-    const help=document.createElement('p');help.textContent='When sharing, keep 20% and split 80% with players sharing who contributed in the last minute.';panel.append(help);
-    action(panel,marking?'Tap the map…':'Place waypoint',()=>marking=!marking,marking);
-    if(state.mark)action(panel,'Clear waypoint',()=>state.mark=null);
-    for(const text of calls)action(panel,text,()=>{state.call={text,seq:Date.now()};$('crew-tip').textContent='Sent · '+text;});
+    const help=document.createElement('p');help.textContent=party?'Active sharers split 80% equally and 20% by recent tasks. Driving, route planning, probes and paid shots count.':'When sharing, keep 20% and split 80% with players sharing who contributed in the last minute.';panel.append(help);
+    const waypoints=document.createElement('p');
+    waypoints.textContent='Use Pin above the map to share a waypoint with the team.';panel.append(waypoints);
+    for(const text of calls)action(panel,text,()=>call(text));
   }
   function settle(){
     if(room.balance!==paid){credit(room.balance-paid);paid=room.balance;}
   }
-  function tick(){
+  function tick(observer=player){
     const mate=driver();
     if(!mate&&state.ride!=null)detach();
     settle();
@@ -121,14 +157,13 @@ export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
       lastCall=call.call.time;notice(call.name+' · '+call.call.text);
       $('crew-tip').textContent=call.name+' · '+call.call.text;
     }
-    const pin=state.mark||partners.find(p=>p.mark)?.mark;
     const parts=[];
     if(mate)parts.push(mate.offer?.slot===room.slot?'Wheel offered · Open radar':'Riding with '+mate.name);
     if(state.loan!=null)parts.push('Driving team truck');
-    if(pin){
-      const x=pin.x-player.x,z=pin.z-player.z;
-      parts.push('◆ '+compass(x,z)+' '+Math.round(Math.hypot(x,z))+' m');
-    }
+    const goal=destination();
+    const points=route();
+    if(goal&&points.length&&leg<points.length-1&&Math.hypot(goal.x-observer.x,goal.z-observer.z)<30)leg++;
+    if(gps&&goal)parts.push((points.length?(leg+1)+'/'+points.length+' · ':'')+guidance(observer,destination()));
     $('nav-line').textContent=parts.join(' · ');
   }
   function follow(dt){
@@ -143,12 +178,25 @@ export function crewDesk(room,player,notice,credit,onSeatChange=()=>{}){
     player.speed=p.speed;player.groundSpeed=Math.hypot(player.vx,player.vz);
     return true;
   }
-  return {driver,tick,follow,settle,seats,get state(){return state;},get pin(){return state.mark;},
-    mark(x,z){
-      if(!marking)return false;
-      if(Math.max(Math.abs(x),Math.abs(z))<=3390){state.mark={x,z};marking=false;previous='';}
-      return true;
+  function route(){
+    const points=state.route.length?state.route:state.mark?[]:state.on&&room.players.find(p=>p.slot!==room.slot&&p.team&&p.route?.length)?.route||[];
+    const key=JSON.stringify(points);
+    if(routeKey!==key){routeKey=key;leg=0;}
+    return points;
+  }
+  function destination(){
+    const points=route();
+    return points[leg]||state.mark||(state.on&&room.players.find(p=>p.team&&p.slot!==room.slot&&p.mark)?.mark)||null;
+  }
+  return {driver,call,route,set gps(value){gps=value;},tick,follow,settle,seats,destination,get state(){return state;},get pin(){return state.mark;},
+    mark(point){
+      state.mark=point;state.route=[];
     },
-    reset(){state=fresh();previous='';paid=lastCall=0;marking=false;$('nav-line').textContent='';$('crew-tip').textContent='';}
+    append(point){
+      if(state.route.length>=8)return;
+      state.route.push({x:Math.round(point.x),z:Math.round(point.z)});
+      state.mark=state.route.at(-1);
+    },
+    reset(){party=invite=null;leg=0;routeKey='';state=fresh();previous='';paid=lastCall=0;$('nav-line').textContent='';$('crew-tip').textContent='';}
   };
 }

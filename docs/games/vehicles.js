@@ -295,6 +295,10 @@ export function vehicle(scene){
   }
   car.userData.wheels=wheels;
   const paint=car.children.filter(m=>m.material?.color?.getHex()===fleet[0].color);
+  model.repaint=color=>{
+    const value=color??fleet[current]?.color;
+    if(value!=null)for(const panel of paint)panel.material.color.setHex(value);
+  };
   const variants=new Map();
   const rack=new T.Group();car.add(rack);
   for(const s of [-1,1]){
@@ -304,6 +308,46 @@ export function vehicle(scene){
   }
   box(rack,0,2.16,1.54,1.84,.13,.14,black);
   box(rack,0,1.62,1.6,1.43,.35,.65,0x22446e);
+  // Custom gear is local to this truck. Never mutate the shared chassis
+  // materials used by the dealership and remote vehicles.
+  const whip=new T.Group(),stripe=new T.Group();car.add(whip,stripe);
+  box(whip,.93,2.47,1.98,.027,2.13,.027,0x303740);
+  box(whip,.93,1.62,1.98,.092,.41,.092,0x7d8e95);
+  box(whip,.93,3.56,1.98,.056,.084,.056,0xff8243,true);
+  for(const side of [-1,1]){
+    for(let j=0;j<3;j++)box(stripe,side*1.078,1.395,1.38+.21*j,.02,.22,.114,0xf4e9ce).rotation.x=.36;
+    box(stripe,side*.73,1.39,2.47,.41,.11,.034,0xffdf85);
+  }
+  whip.visible=stripe.visible=false;
+  const lamps=stock.filter(m=>m.position.z===-2.51);
+  const sidePanel=stock.find(m=>m.position.x===.985&&m.position.z===1.49);
+  const bumper=stock.find(m=>m.position.y===.62&&m.position.z===2.54);
+  const smoke=new T.Group(),cloud=new T.IcosahedronGeometry(1,1);
+  for(let i=0;i<6;i++){
+    const fume=new T.Mesh(cloud,new T.MeshLambertMaterial({transparent:true,depthWrite:false,color:0x565f68}));
+    smoke.add(fume);
+  }
+  smoke.visible=false;car.add(smoke);
+  model.details=(options,p,t,lights)=>{
+    const standard=!variants.has(current),wear=p.wear;
+    rack.visible=standard&&(options.rack??!!fleet[current]?.trail);
+    whip.visible=standard&&!!options.antenna;
+    stripe.visible=standard&&!!options.stripes&&wear.armor<.73;
+    if(sidePanel){
+      sidePanel.visible=standard&&wear.armor<.73;
+      sidePanel.rotation.z=.3*wear.armor;
+      sidePanel.position.x=.985-.09*wear.armor;
+    }
+    if(bumper)bumper.rotation.z=.18*wear.armor;
+    lamps.forEach((m,i)=>m.material.color.setHex(lights&&wear.lights<(i?.85:.42)?0xffefbd:0x343f49));
+    const amount=Math.max(wear.engine,p.damageEnabled?(65-p.hp)/59:0);
+    smoke.visible=amount>.2;
+    if(smoke.visible)smoke.children.forEach((m,i)=>{
+      const life=(t*.63+i/6)%1;
+      m.position.set(.34+.14*Math.sin(7*life+i),1.44+life*2.65,-1.92+life*(.35+p.groundSpeed*.096));
+      m.material.opacity=.55*(1-life)*amount;m.scale.setScalar(.13+life*.48);
+    });
+  };
   let current=-1;
   model.select=(id,ram=0,time=0)=>{
     const v=fleet[id]||fleet[0];

@@ -10,19 +10,19 @@ function turntable(){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);
-  camera.position.set(0,1.65,6);camera.lookAt(0,1,0);
+  camera.position.set(0,2.29,6);camera.lookAt(0,1,0);
   scene.add(new T.HemisphereLight(0xd9edff,0xffdece,1.8));
   function light(x,y,z,color,intensity){
     const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);
   }
-  light(-3,6,4,0xfff4de,2.4);light(1,2,-3,0x83f9ec,3.6);
+  light(-4,6,3,0xfff4e9,2.2);light(2,2,-3,0xc9eeff,3.6);
   for(const [radius,y,color] of [[.73,-.045,0x162e39],[.736,-.06,0x72f9cf],[.744,-.088,0x132834]]){
     const base=new T.Mesh(new T.CylinderGeometry(radius,radius,.034,64),new T.MeshLambertMaterial({color}));
     base.position.y=y;scene.add(base);
   }
   const shadow=new T.Mesh(new T.CircleGeometry(.42,36),new T.MeshBasicMaterial({color:0x000810,transparent:true,opacity:.48}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=-.021;shadow.scale.y=.65;scene.add(shadow);
-  let fig,yaw=-.37,last,frame,walk=false,rendered=0;
+  let fig,yaw=.2,last,frame,walk=false,rendered=0;
   const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function draw(time){
     if(!fig)return;
@@ -76,7 +76,12 @@ export function characterLocker(send,preview,token){
   let data,selected,changes,stage,session,loading=false,tuning=false;
   const account=()=>preview?'practice':token();
   const current=()=>data?.items.find(x=>x.id===selected);
-  const note=(s='',error=false)=>{ $('note').textContent=s;$('note').classList.toggle('problem',error); };
+  const note=(s='',error=false)=>{
+    const stale=data?.items&&data.limit&&data.converter!==2;
+    if(stale&&!error)s=preview?'Older converter running. Close the preview console and run START.bat → 7 again.':
+      'The host is using an older avatar converter. Ask the owner to restart web hosting.';
+    $('note').textContent=s;$('note').classList.toggle('problem',!!error||!!stale);
+  };
   function add(parent,text,run){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=run;parent.append(b);return b;
   }
@@ -99,27 +104,36 @@ export function characterLocker(send,preview,token){
   }
   function customize(x){
     const root=$('options');root.replaceChildren();
+    // Legacy saves retain their original field suit until a new version is saved.
+    const values={outer:'gear',facial:'none',build:'classic',bottom:'pants',
+      graphic:'none',footwear:'shoes',shoeColor:x.style.outer==='suit'?'#19181a':'#222533',...x.style};
     function field(label,key,options){
       const row=document.createElement('label');row.textContent=label;
       const input=document.createElement(options?'select':'input');
       if(options)for(const [value,name] of Object.entries(options))input.add(new Option(name,value));
       else input.type='color';
-      input.value=x.style[key];
+      input.value=values[key];
       input.oninput=()=>{
-        if(x.style[key].toLowerCase()===input.value)delete changes[key];
+        if(values[key].toLowerCase()===input.value)delete changes[key];
         else changes[key]=input.value;
         const style={...x.style,...changes};
-        if(changes.top){delete style.armL;delete style.armR;}
-        if(changes.pants)delete style.legR;
+        if(changes.top||changes.outer==='suit'){delete style.armL;delete style.armR;}
+        if(changes.pants||changes.outer==='suit')delete style.legR;
         stage.show(style);controls();
       };
       row.append(input);root.append(row);
     }
-    field('Hair','hairdo',{none:'None',short:'Short',long:'Long',pony:'Ponytail',twins:'Twins',curls:'Curls'});
-    field('Headwear','hat',{none:'None',cap:'Cap',beanie:'Beanie',brim:'Wide brim',ears:'Ears',crown:'Crown',phones:'Headphones'});
-    field('Face','eyes',{none:'None',shades:'Sunglasses',mask:'Mask'});
+    field('Hair','hairdo',{none:'None',short:'Short',long:'Long',layers:'Layered',pony:'Ponytail',twins:'Twins',curls:'Curls'});
+    field('Headwear','hat',{none:'None',cap:'Cap',santa:'Santa',beanie:'Beanie',brim:'Wide brim',ears:'Ears',crown:'Crown',phones:'Headphones'});
+    field('Face','eyes',{none:'None',shades:'Sport shades',aviators:'Aviators',mask:'Mask',lashes:'Lashes'});
     field('Back','pack',{none:'None',pack:'Radio pack',wings:'Wings'});
-    for(const [label,key] of [['Skin','head'],['Hair tint','hair'],['Jacket','top'],['Pants','pants'],['Trim','trim']])field(label,key);
+    field('Outfit','outer',{plain:'Plain',suit:'Suit & tie',hoodie:'Hoodie',tee:'T-shirt',gear:'Field gear'});
+    field('Beard','facial',{none:'None',goatee:'Goatee',stache:'Mustache',beard:'Full'});
+    field('Build','build',{classic:'Classic',broad:'Broad',slim:'Slim',slender:'Slender'});
+    field('Print','graphic',{none:'None',monster:'Monster'});
+    field('Bottoms','bottom',{pants:'Pants',shorts:'Shorts'});
+    field('Footwear','footwear',{shoes:'Shoes',boots:'Boots',fur:'Fur boots'});
+    for(const [label,key] of [['Shoe tint','shoeColor'],['Skin','head'],['Hair tint','hair'],['Top','top'],['Bottom tint','pants'],['Trim','trim']])field(label,key);
   }
   function select(id,edit=false){
     selected=id;changes={};note();
@@ -160,7 +174,7 @@ export function characterLocker(send,preview,token){
     }
     select(data.items.find(a=>a.id===next)?.id||data.active||data.items[0]?.id);
     const pick=list.querySelector('[aria-pressed="true"]');
-    if(pick)list.scrollTop=pick.offsetTop;
+    if(pick)list.scrollTop=Math.max(0,pick.offsetTop+pick.offsetHeight-list.clientHeight);
   }
   async function request(action,fields={}){
     if(loading)return;
@@ -196,7 +210,7 @@ export function characterLocker(send,preview,token){
   open.onclick=()=>{
     if(!preview&&!token())return;
     document.getElementById('locker-type').textContent=preview?'Practice · this PC':'Your account';
-    session={account:account()};data={items:[],active:null,limit:64};selected=null;
+    session={account:account()};data={items:[],active:null,limit:64,converter:2};selected=null;
     dialog.showModal();stage??=turntable();populate();request('list');
   };
   window.addEventListener('storage',()=>{

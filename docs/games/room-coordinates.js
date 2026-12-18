@@ -19,6 +19,11 @@ export function roomCoordinates(limit,ceiling=60){
       if(factor===1&&!state.altitude)return state;
       const next=point(state);
       if(state.altitude)next.altitude=state.altitude*up;
+      if(state.foot)next.foot=point(state.foot);
+      if(state.mark)next.mark=point(state.mark);
+      if(state.team?.mark)next.team={...state.team,mark:point(state.team.mark)};
+      if(state.route)next.route=state.route.map(point);
+      if(state.team?.route)next.team={...next.team,route:state.team.route.map(point)};
       if(state.probe)next.probe=point(state.probe);
       if(state.probes)next.probes=state.probes.map(point);
       return next;

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c16">
+  <meta name="referrer" content="no-referrer">
+  <title>Twisters · AccidentallySmart</title>
+  <link rel="icon" href="/art/mark.svg">
+  <script src="/app-config.js"></script>
+  <script defer src="/sign-in.js"></script>
+  <link rel="stylesheet" href="../arcade.css">
+  <link rel="stylesheet" href="../expedition.css">
+  <script type="module" src="../arcade.js"></script>
+</head>
+<body>
+  <main id="game-room" class="wide" data-game="twisters" aria-label="Twisters">
+    <nav class="game-switch" aria-label="Game controls">
+      <a href="/#games"><img src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>
+      <div>
+        <a href="/wiki/twisted/" target="_blank" rel="noopener">Field guide ↗</a>
+        <button id="game-wide" aria-pressed="true" aria-label="Exit expanded view" title="Exit expanded view"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></svg></button>
+      </div>
+    </nav>
+    <article id="storm" class="game-frame" tabindex="0" aria-label="Twisters storm chasing">
+      <canvas id="county" aria-label="3D storm chase"></canvas><canvas id="windscreen" hidden width="840" height="460" aria-hidden="true"></canvas><div id="glass-wear" hidden></div>
+      <div id="storm-info" hidden>
+        <button id="visit-hq" hidden>Research HQ</button>
+        <button id="forecast-toast" hidden aria-label="Dismiss morning outlook"></button>
+        <div id="intercept"><small id="mission"></small><span id="nav-line"></span><strong id="directive"></strong><progress id="scan" max="1"></progress><span id="income" hidden></span><span id="town-alert" hidden></span></div>
+        <div id="bearing"></div><div id="telemetry"><time id="county-time"></time><span id="sky-data"></span><span id="air-rh"><meter min="0" max="100" id="humidity" aria-label="Relative humidity"></meter><span id="rh-value"></span></span></div>
+        <div id="instruments"><b id="ground-speed"></b><small id="speed-unit">km/h</small><div id="readings"></div><span id="stability"></span><progress id="integrity" max="100"></progress></div>
+        <button id="scope" aria-label="Toggle full radar"><canvas width="420" height="420" id="radar"></canvas></button>
+        <div id="storm-tools"><button id="photo" title="Photo mode (F)">Photo</button><button id="camera" title="Switch camera (C)">Cam</button><button id="sound">Sound off</button><button id="exit-cab" title="Step outside or return (E)">Exit cab</button><button id="hold">Menu</button></div>
+        <div id="drive-pad"><div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div><div><button data-drive="back">Brake</button><button data-drive="go">Gas</button></div></div>
+        <button id="hydraulics" title="Deploy or retract hydraulics (H)" hidden>Deploy · H</button><button id="probe">Drop probe</button>
+      </div>
+      <div id="feed-panel" hidden><div><b id="feed-name"></b><span id="feed-data"></span></div><button id="feed-photo">Photo</button><button id="feed-close">Return to truck</button></div>
+      <section id="weather-map" hidden aria-label="County radar">
+        <header><strong>Joplin</strong><span id="headcount"></span><button id="open-log">Chase log</button><button id="open-thermo">Outlook</button><button id="radar-console">Desk</button><button id="close-map">Back to truck</button></header>
+        <div class="map-panels">
+          <div class="atlas-column">
+            <div id="radar-modes" aria-label="Radar layer"><button>Reflectivity</button><button>Velocity</button><button>Damage</button><button id="dow-mode" hidden>DOW</button><button>Roads</button></div>
+            <div id="map-tools"><select id="radar-site" aria-label="Radar site"><option value="0">Joplin · Long range</option><option value="1">Carthage · Local</option></select><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="map-reset" title="Show the whole region">Fit</button><button id="map-me" title="Zoom to my location">Me</button><button id="map-pin" aria-pressed="false" title="Place a waypoint">Pin</button><button id="map-route" aria-pressed="false">Route</button><button id="map-measure" aria-pressed="false">Ruler</button></div>
+            <canvas id="atlas" width="800" height="800" aria-label="County roads, storms and players"></canvas>
+          <div id="radar-scale"></div><div id="ruler-info" role="status" hidden></div></div>
+          <div class="forecast">
+            <section id="briefing" class="chase-card"><strong id="outlook-title"></strong><p id="outlook-body"></p><button id="dismiss-brief">Dismiss</button></section>
+            <div id="cell-picks" aria-label="Track a storm"></div>
+            <section id="pass-card" aria-label="Storm approach">
+              <div><strong id="pass-title"></strong><button id="clear-pin" hidden>Clear route</button></div>
+              <p id="pass-distance"></p><small id="pass-note"></small>
+            </section>
+            <details class="chase-card" id="radar-layers"><summary>Overlay weather &amp; tracks</summary>
+              <div id="overlay-controls"><button id="overlay-env" aria-pressed="false">Energy</button><button id="overlay-strikes" aria-pressed="true">Lightning</button><button id="overlay-tracks" aria-pressed="false">Past tracks</button></div>
+              <p>Energy shows local CAPE in J/kg. Gold bolts mark strikes seen in the last 45 seconds. Red trails show where tornadoes have been.</p>
+            </details>
+            <details class="chase-card" id="crew-desk"><summary>Chase team &amp; waypoints</summary>
+              <p id="crew-tip" aria-live="polite"></p><div id="crew-controls"></div>
+            </details>
+            <section id="repairs" aria-label="Town repairs" hidden>
+              <strong>Town repairs</strong>
+              <p id="crew-help">Select a town to zoom in. Crews work while you look away.</p>
+              <div id="crew-list"></div>
+            </section>
+            <div id="dow-report" hidden></div><button id="reading-mode" aria-pressed="false">Show measurements</button><div id="wx-data"></div><div id="radar-town"></div>
+            <div id="survey" hidden></div><div id="probe-stations"></div><div id="probe-data"></div><div id="probe-feeds"></div>
+            <div id="legend"></div><div id="roster"></div></div>
+        </div>
+      </section>
+      <div id="photo-panel" hidden><div><small>FIELD CAMERA</small><span id="exposure"></span></div><div><button id="photo-zoom">Zoom 1×</button><button id="focus-mode">Auto focus</button><button id="exposure-mode">EV 0</button><button id="roof-mode" aria-pressed="false" hidden>Roof</button><button id="burst-mode" aria-pressed="false" hidden>Burst</button><button id="night-lens" hidden>Night</button><button id="trigger" hidden>Arm shutter</button><button id="movie">Record clip</button><button id="photo-save">Download PNG</button><button id="snap">Take photo</button><button id="exit-photo">Back</button></div></div>
+      <div id="brief"><small>WEATHER DIVISION &nbsp; / &nbsp; 01</small><h1>Twisters</h1>
+        <p id="dispatch">Loading the field station…</p>
+        <a id="join-discord" data-discord-login href="/dashboard/">Sign in with Discord</a>
+        <div class="identity-tools"><button id="open-characters" hidden>Characters</button><div id="chase-account"></div></div>
+        <div id="station-row"><select id="station" aria-label="Deployment station"></select><button id="transfer" hidden>Relocate</button><button id="menu-log">Chase log</button><button id="tape-open">Replays</button><button id="open-gallery">Gallery</button><button id="open-console">Field desk</button></div>
+        <label id="rank-opt-in" hidden><input id="publish-wind" type="checkbox"> Show my name and peak probe wind on the public leaderboard</label>
+        <div id="storm-actions"></div>
+        <div id="field-settings"><button id="damage-mode" aria-pressed="false">Vehicle damage · Off</button><button id="shop-mode">Field gear</button></div>
+        <div id="garage"></div><div id="vehicle-info"></div>
+      </div>
+      <dialog id="characters" aria-labelledby="locker-title">
+        <div class="locker-head"><strong id="locker-title">Characters</strong><span id="locker-type"></span><button id="locker-close">Close</button></div>
+        <div class="locker-grid">
+          <section class="turntable">
+            <div class="kit-view">
+              <canvas id="kit-canvas" aria-label="3D outfit preview. Drag or use the left and right arrows to turn." tabindex="0"></canvas>
+              <span id="kit-tag"></span>
+              <button id="kit-walk" aria-pressed="false">Walk</button>
+            </div>
+            <div class="locker-head">
+              <div><strong id="kit-name"></strong><span id="kit-label"></span></div>
+              <button id="kit-wear" class="locker-main">Wear</button>
+            </div>
+          </section>
+          <section class="kit-library">
+            <form id="kit-form">
+              <label for="kit-user">Roblox username</label>
+              <div><input id="kit-user" name="username" placeholder="@username" maxlength="21" autocapitalize="none" autocomplete="off" spellcheck="false" required><button class="locker-main" id="kit-create">Create avatar</button></div>
+              <p>Twisters estimates your look from public item names and colors. Custom shapes and prints may differ. Each creation saves a new version.</p>
+            </form>
+            <div id="kit-note" role="status"></div>
+            <div class="kit-tabs"><button id="kit-collection">Saved</button><button id="kit-tune">Customize</button></div>
+            <div id="kit-entries"></div>
+            <div id="kit-options" hidden></div>
+            <div id="kit-tools"></div>
+          </section>
+        </div>
+      </dialog>
+      <dialog id="field-desk" class="field-modal" aria-labelledby="desk-name">
+        <header><strong id="desk-name">Field desk</strong><button id="desk-close">Close</button></header>
+        <div id="desk-tabs"><button>Contracts</button><button>Vehicle</button><button>Assists</button><button>Recovery</button></div>
+        <div id="desk-content"></div>
+        <button id="survey-open">County tornado archive</button>
+      </dialog>
+      <dialog id="gallery" class="field-modal" aria-labelledby="gallery-heading">
+        <header><strong id="gallery-heading">Photo gallery</strong><button id="gallery-close">Close</button></header>
+        <p id="gallery-status" role="status"></p><div id="pictures"></div><button id="gallery-more" hidden>More photos</button>
+      </dialog>
+      <dialog id="county-survey" class="field-modal" aria-labelledby="survey-title">
+        <header><strong id="survey-title">County tornado archive</strong><button id="survey-close">Close</button></header>
+        <div id="survey-tools"><button id="survey-back" aria-label="Earlier day">←</button><strong id="survey-day"></strong><button id="survey-next" aria-label="Later day">→</button>
+          <select id="survey-grade" aria-label="Minimum tornado rating"><option value="0">All EF</option><option value="1">EF1+</option><option value="2">EF2+</option><option value="3">EF3+</option><option value="4">EF4+</option><option value="5">EF5</option></select></div>
+        <p id="survey-count" role="status"></p><div id="survey-list"></div>
+      </dialog>
+      <dialog id="tape" aria-labelledby="tape-title">
+        <header><strong id="tape-title">Chase replay</strong><button id="tape-close">Close</button></header>
+        <p id="tape-note" role="status"></p>
+        <div id="tape-body">
+          <div id="tape-library" class="tape-row"><input id="tape-filter" type="search" aria-label="Filter history" placeholder="Town, EF, crew, date or truck"><select id="tape-order" aria-label="Sort chases"><option>Newest</option><option>Peak wind</option><option>Profit</option><option>Favorites</option><option>Records</option></select><span id="tape-results"></span></div>
+          <div class="tape-row"><select id="tape-picker" aria-label="Chase history"></select><button id="tape-star"></button><button id="tape-share">Share to Discord</button></div>
+          <div class="tape-grid">
+            <canvas id="route" width="640" height="640" aria-label="Recorded chase route"></canvas>
+            <div><strong id="tape-total"></strong><p id="tape-stats"></p>
+              <button id="highlight" title="Next photo"><img id="best-shot" alt="Chase photograph"><span id="best-label"></span></button>
+              <p><span style="color:#4aa6ff">Your route</span> · <span style="color:#ff6079">Tornadoes</span> · <span style="color:#d68bff">Probes</span> · <span style="color:#8df3cc">Team</span> · <span style="color:#ffec5d">ϟ Lightning</span> · ▣ Photos</p>
+              <small>Drag to orbit a 3D view. Storms are reconstructed from the chase time. Damage to towns may differ.</small>
+            </div>
+          </div>
+          <div class="tape-row"><select id="perspective" aria-label="Replay view"><option>Map</option><option>Truck</option><option>Funnel</option><option>Orbit</option><option>Probe</option><option>Teammate</option><option>Cinematic</option><option>Free camera</option></select>
+            <select id="tape-source" hidden aria-label="Select camera source"></select>
+            <button id="fly-lower" hidden>Descend</button><button id="fly-higher" hidden>Climb</button>
+            <select id="tape-events" aria-label="Skip to event"></select><span id="tape-clock"></span></div>
+          <input id="timebar" aria-label="Chase time" type="range" min="0" step=".05">
+          <div class="tape-row"><button id="step-back">−0.25 s</button><button id="play-tape">Play</button><button id="step-next">+0.25 s</button>
+            <select id="tape-rate" aria-label="Replay speed"><option value=".25">¼×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="16">16×</option></select>
+          </div>
+        </div>
+      </dialog>
+      <dialog id="thermo" aria-labelledby="thermo-heading">
+        <header><strong id="thermo-heading">Storm outlook</strong><button id="thermo-close">Close</button></header>
+        <p id="daily-forecast"></p>
+        <label>Sounding location <select id="sounding-site"><option value="">Selected cell</option></select></label>
+        <div id="risk-days"></div><button id="thermo-toggle">Show numbers</button><p id="thermo-caption"></p>
+        <div class="sounding"><div id="thermo-values"></div><div><canvas id="hodograph" width="360" height="360" aria-label="Modeled winds at different heights"></canvas><small>Wind in km/h · Surface to 6 km</small></div></div>
+        <p id="thermo-tip" aria-live="polite">Choose a reading to learn how to use it.</p>
+      </dialog>
+      <dialog id="showroom" aria-labelledby="truck-name">
+        <header><strong id="truck-name"></strong><button id="truck-close">Close</button></header>
+        <canvas id="truck-model" aria-label="Vehicle preview. Drag to rotate."></canvas>
+        <div class="model-tools"><span>Drag to rotate</span><button id="truck-deploy">Deploy</button></div>
+        <div id="truck-specs"></div><p id="truck-gear"></p>
+        <div class="purchase"><div id="truck-price" aria-live="polite"></div><button id="truck-action"></button></div>
+      </dialog>
+      <dialog id="chase-log" aria-labelledby="log-title">
+        <header><strong id="log-title">Chase log</strong><button id="log-download">Export CSV</button><button id="log-close">Close</button></header>
+        <div id="chase-profile"></div>
+        <p>Confirmed tornadoes recorded on this device · Last 60 passes</p>
+        <section id="records"></section>
+      </dialog>
+    </article>
+    <section class="game-notes" id="field-guide" aria-label="Twisters quick start">
+      <div><strong>Your first intercept</strong><a href="/wiki/twisted/" target="_blank" rel="noopener">Full field guide ↗</a></div>
+      <ol>
+        <li><b>Read the storm</b>Tap radar or press <kbd>M</kbd>. Select a storm letter. Each white dot is another 15 seconds along its expected path.</li>
+        <li><b>Plan a crossing</b>Choose <strong>Pin</strong> and tap a road ahead of the storm. Compare its closest pass with your distance to the pin. Use <strong>Me</strong> to find your truck.</li>
+        <li><b>Collect a reading</b>Tap <strong>Drop probe</strong> or press <kbd>Space</kbd>. Watch wind and income on radar as the storm gets closer. The probe keeps earning when you leave the spot.</li>
+      </ol>
+      <details><summary>Driving, walking and camera controls</summary>
+        <p><b>Drive</b>Use WASD, arrows or the touch controls. Hold Brake after stopping to reverse. Drag to look, hold R to check behind you or press C for another view. Tap Menu or press P to park.</p>
+        <p><b>Walk</b>Park and use Exit cab or E. Drag to look and walk in any direction. Tap Lock off or press Shift to strafe. Tap Return or press E to get back in.</p>
+        <p><b>Photograph</b>Tap Photo or press F. Drag to frame a storm. Tap Take photo or press Space to capture it. Step outside first for an eye-level shot.</p>
+      </details>
+      <details><summary>Vehicles, equipment and upgrades</summary>
+        <p>Preview any vehicle for free. Only <strong>Buy now</strong> spends credits. Choose a station before joining or relocate while parked. Vehicle damage is optional in Menu.</p>
+        <p>Stop and press H or tap the deployment button on equipped vehicles. Dominator 1 lowers without anchors. Level the Doppler on Wheels and open radar for a close-up velocity scan.</p>
+        <p>Open Field gear for extra probes and camera upgrades. When all probes are out, a drop moves the oldest unless you choose a different probe on radar.</p>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

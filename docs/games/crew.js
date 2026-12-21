@@ -128,7 +128,7 @@ export function crew(scene,sample,onLost,onSnapshot){
   window.addEventListener('pagehide',leave);
   window.addEventListener('pageshow',e=>{if(e.persisted&&!lease&&!preview)onLost('Welcome back. Join the county again.');});
   return {
-    async join(){
+    async join(publishWind=false){
       const v=++revision;
       if(preview){
         const saved=await send('characters',{action:'list'}).catch(()=>null);
@@ -138,7 +138,7 @@ export function crew(scene,sample,onLost,onSnapshot){
         slot=0;serverOffset=Date.now()-performance.now();players=[{slot,name:'You',model:worn?.id}];
         return {x:2.5,z:-18,yaw:0};
       }
-      const start=performance.now(),result=await send('join',{});
+      const start=performance.now(),result=await send('join',{publishWind});
       if(v!==revision){send('leave',{lease:result.lease},true).catch(()=>{});return null;}
       receive(result,start);lease=result.lease;
       timer=setTimeout(()=>sync(v),170);

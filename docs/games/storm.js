@@ -279,6 +279,7 @@ export function createGame() {
     $('dispatch').textContent=message;
     $('chase-account').hidden=mode!=='intro';
     $('open-characters').hidden=mode!=='intro'||(!preview&&!token());
+    $('rank-opt-in').hidden=mode!=='intro'||preview||!token();
     $('join-discord').hidden=mode!=='intro'||preview||!!token();
     if(mode==='intro'){
       if(preview||token())button('storm-actions',preview?'Drive locally →':'Join county →',join);
@@ -336,7 +337,7 @@ export function createGame() {
     joining=true;$('dispatch').textContent='Connecting to the Joplin region…';
     try{
       reset();
-      const entry=await team.join();
+      const entry=await team.join($('publish-wind').checked);
       if(!entry||!visible)return;
       resetTruck(player,entry.x,entry.z,entry.yaw);
       chaseYaw=entry.yaw;

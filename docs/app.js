@@ -6,10 +6,6 @@ const FRONTEND_ORIGIN = String(window.ASS_CONFIG?.frontendOrigin || window.locat
 const TOKEN_KEY = 'ass_api_token';
 const BROWSER_STATE_KEY = 'ass_oauth_browser_state';
 const ME_CACHE_KEY = 'ass_me_cache_v1';
-const PRODUCT_PAGES = new Set(['product', 'dashboard', 'games', 'download', 'whats-new', 'social']);
-const OWNER_VIEWS = new Set(["studio","automation","games","developer","desktop","system"]);
-const RELEASE_REPO = 'accidentallysmart/accidentallysmart.github.io';
-const INSTALLER_NAME = 'AccidentallySmartConsumer-Setup-x64.msi';
 let workspaceSyncTimer = null;
 let backgroundRefreshTimer = null;
 let workspaceSyncBusy = false;
@@ -18,56 +14,19 @@ let globalSearchSequence = 0;
 const getApiToken = () => localStorage.getItem(TOKEN_KEY) || '';
 const setApiToken = (token) => token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
 
-function makeBrowserState() {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-function configureLoginLinks(desktopIntent = null) {
-  const loginUrl = `${API_BASE}/auth/login`;
-  $$('[data-discord-login]').forEach((link) => {
-    link.href = loginUrl;
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      if (desktopIntent) {
-        // Use this website's existing Discord login. The OAuth callback will
-        // deliver a one-time code directly to the desktop's loopback listener.
-        const target = new URL(loginUrl);
-        target.searchParams.set('client_state', desktopIntent.clientState);
-        target.searchParams.set('redirect_uri', desktopIntent.redirectUri);
-        target.searchParams.set('device_name', desktopIntent.deviceName);
-        target.searchParams.set('device_id', desktopIntent.deviceId);
-        window.location.assign(target.toString());
-        return;
-      }
-      const browserState = makeBrowserState();
-      sessionStorage.setItem(BROWSER_STATE_KEY, browserState);
-      if(location.hash==='#games'){
-        sessionStorage.setItem('arcade-login-state',browserState);
-        sessionStorage.setItem('arcade-selection',link.id==='join-discord'?'storm':'space');
-      }
-      else sessionStorage.removeItem('arcade-login-state');
-      window.location.assign(`${loginUrl}?client_state=${encodeURIComponent(browserState)}`);
-    });
-  });
-}
-
 function readDesktopLoginIntent(params) {
   if (params.get('ass_desktop_login') !== '1') return null;
   const clientState = params.get('client_state') || '';
   const redirectUri = params.get('redirect_uri') || '';
   const deviceId = params.get('device_id') || '';
-  const deviceName = params.get('device_name') || 'A.S.S. desktop';
+  const deviceName = params.get('device_name') || 'AccidentallySmart desktop';
   if (!/^[A-Za-z0-9_-]{32,100}$/.test(clientState)) throw new Error('The desktop sign-in request is invalid. Start sign-in again from AccidentallySmart.');
   let target;
   try { target = new URL(redirectUri); } catch { throw new Error('The desktop callback address is invalid. Start sign-in again from AccidentallySmart.'); }
   const loopback = target.protocol === 'http:' && ['127.0.0.1', '[::1]', 'localhost'].includes(target.hostname);
   const validPort = Number(target.port) >= 1024 && Number(target.port) <= 65535;
   if (!loopback || !validPort || target.pathname !== '/auth/complete' || target.search || target.hash || target.username || target.password)
-    throw new Error('The desktop callback address is not a valid local A.S.S. sign-in endpoint.');
+    throw new Error('The desktop callback address is not a valid local AccidentallySmart sign-in endpoint.');
   return { clientState, redirectUri: target.origin + target.pathname, deviceId: deviceId.slice(0, 80), deviceName: deviceName.slice(0, 80) };
 }
 
@@ -124,7 +83,7 @@ function workflowActionLabel(value) {
 }
 
 function showToast(message, isError = true) {
-  const toast = $('#app-toast') || $('#landing-alert');
+  const toast = $('#app-toast');
   if (!toast) return;
   toast.textContent = message;
   toast.classList.toggle('toast-error', isError);
@@ -143,7 +102,7 @@ async function api(url, options = {}) {
   try {
     response = await fetch(targetUrl, { credentials: 'omit', ...requestOptions, headers, mode: 'cors', cache: 'no-store' });
   } catch (cause) {
-    const error = new Error('The A.S.S. API could not be reached. Your saved login has been kept.');
+    const error = new Error('The AccidentallySmart API could not be reached. Your saved login has been kept.');
     error.networkError = true;
     error.cause = cause;
     throw error;
@@ -155,7 +114,7 @@ async function api(url, options = {}) {
       const hadSession = Boolean(getApiToken());
       setApiToken('');
       localStorage.removeItem(ME_CACHE_KEY);
-      showLanding();
+      showSignIn();
       if (hadSession) showToast(payload.error || 'Your Discord session expired. Please sign in again.');
     }
     const error = new Error(payload.error || `Request failed (${response.status}).`);
@@ -174,91 +133,79 @@ async function exchangeOAuthCode(code, clientState) {
   setApiToken(result.accessToken);
 }
 
-function showLanding() {
-  clearDeveloperBuffers();
-  $('#landing').classList.remove('hidden');
-  $('#dashboard').classList.add('hidden');
-  updateLandingSessionState();
-}
+const navigation = [
+  ['Workspace', [
+    ['overview', 'Home', 'M3 11 12 3l9 8v10h-6v-7H9v7H3Z'],
+    ['ai', 'AI Chat', 'm10 3 2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5ZM19 2v5m-2.5-2.5h5'],
+    ['projects', 'Projects & Files', 'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Zm0 4h20'],
+    ['pastebin', 'Pastebin', 'M8 5H4v16h16V5h-4M8 3h8v4H8ZM8 12h8m-8 4h6']
+  ]],
+  ['Community', [
+    ['servers', 'Discord Hub', 'M4 20v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3M6 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0Zm12-3q6 3 0 6m1 4q3 1 3 6'],
+    ['community', 'Community Chat', 'M3 4h18v13H9l-6 4ZM7 9h10m-10 4h6'],
+    ['events', 'Events', 'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18']
+  ]],
+  ['Host & Gaming', [
+    ['minecraft', 'Minecraft Servers', 'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10'],
+    ['studio', 'Creative Studio', 'M3 4h18v16H3Zm0 13 5-5 3 3 5-6 5 6M8 8h.1'],
+    ['automation', 'Automation', 'M14 2 4 14h7l-1 8 10-12h-7Z']
+  ]],
+  ['System', [
+    ['system', 'System Control Center', 'M2 12h5l3-9 4 18 3-9h5'],
+    ['desktop', 'Desktop Link', 'M2 3h20v14H2ZM12 17v4m-5 0h10'],
+    ['developer', 'Developer Studio', 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18']
+  ]]
+];
+const memberViews = new Set(['ai','projects','pastebin','community','account','settings','analytics','ai-tasks','favorites']);
+const canOpen = view => state.ownerVerified === true || memberViews.has(view);
 
-function showPublicLanding() {
-  if (window.location.hash !== '#product') window.location.hash = 'product';
-  renderProductPage();
-}
-
-function updateLandingSessionState() {
-  const signedIn = Boolean(getApiToken() && state.me?.user?.id);
-  $$('[data-discord-login]').forEach((element) => element.classList.toggle('hidden', signedIn));
-  $$('[data-open-dashboard]').forEach((element) => element.classList.toggle('hidden', !signedIn));
-}
-
-function renderProductPage() {
-  const hash = window.location.hash.slice(1);
-  const page = PRODUCT_PAGES.has(hash) ? hash : 'product';
-  for (const panel of $$('[data-product-panel]')) panel.hidden = panel.dataset.productPanel !== page;
-  for (const link of $$('[data-product-nav]')) {
-    if (link.dataset.productNav === page) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-  if (page === 'dashboard' && getApiToken() && state.me?.user?.id) {
-    showDashboard();
-  } else {
-    $('#landing').classList.remove('hidden');
-    $('#dashboard').classList.add('hidden');
-    updateLandingSessionState();
-  }
-}
-
-async function loadDesktopReleaseInfo() {
-  const list = $('#product-downloads');
-  const note = $('#product-download-note');
-  const releaseStatus = $('#release-news-status');
-  const news = $('#release-news');
-  const history = fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=30`, {signal: AbortSignal.timeout(8000)})
-    .then(response => response.ok ? response.json() : []).catch(() => []);
-  let current;
-  try {
-    const response = await fetch('./downloads/builds.json', {cache:'no-store', signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw new Error('Download unavailable');
-    const published = await response.json();
-    current = published.find(build => build?.file === INSTALLER_NAME && /^\d+\.\d+\.\d+$/.test(build.version));
-    if (!current) throw new Error('Installer unavailable');
-    const size = Number.isSafeInteger(current.size) ? ' · ' + Math.ceil(current.size / 1048576) + ' MB' : '';
-    list.innerHTML = downloadLink('./downloads/' + INSTALLER_NAME + '?v=' + current.version,
-      'Download Windows installer', 'x64 · MSI · v' + current.version + size);
-    note.textContent = 'Open the MSI and approve the installation, then launch AccidentallySmart from Start. Setup includes .NET and requires Microsoft Edge WebView2. Java is needed only for Minecraft hosting.';
-    const article = document.createElement('article');
-    const heading = document.createElement('h2');
-    heading.textContent = 'Windows app ' + current.version;
-    const notes = document.createElement('ul');
-    for (const line of current.notes || []) {
-      const item = document.createElement('li');
-      item.textContent = line;
-      notes.append(item);
+function renderNavigation() {
+  const nav = $('#workspace-nav');
+  nav.replaceChildren();
+  function link([view, label, path]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'side-link';
+    button.dataset.view = view;
+    button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+    button.append(label);
+    if (view === 'community') {
+      const badge = document.createElement('span');
+      badge.id = 'community-nav-count';
+      badge.className = 'nav-count hidden';
+      button.append(badge);
     }
-    article.append(heading, notes);
-    news.append(article);
-    releaseStatus.textContent = '';
-  } catch {
-    note.textContent = 'The Windows installer is currently unavailable. You can still use the Dashboard tab.';
+    button.addEventListener('click', () => setView(view));
+    return button;
   }
-  const result = await history;
-  const releases = Array.isArray(result) ? result.filter(release => !release.draft && !release.prerelease &&
-    /^v?\d+\.\d+\.\d+$/.test(release.tag_name) && release.tag_name.replace(/^v/,'') !== current?.version) : [];
-  if (!current) releaseStatus.textContent = releases.length ? '' : 'Release notes are currently unavailable.';
-  for (const release of releases.slice(0, 5)) {
-    const article = document.createElement('article');
-    const heading = document.createElement('h2');
-    const body = document.createElement('p');
-    heading.textContent = release.name || release.tag_name;
-    body.textContent = release.body?.trim().slice(0, 2400) || 'See GitHub Releases for package details.';
-    article.append(heading, body);
-    news.append(article);
+  for (const [name, entries] of navigation) {
+    const views = entries.filter(([view]) => canOpen(view));
+    if (!views.length) continue;
+    const group = document.createElement('details');
+    group.open = ['Workspace','Community'].includes(name);
+    const heading = document.createElement('summary');
+    heading.textContent = name;
+    group.append(heading, ...views.map(link));
+    nav.append(group);
   }
+  nav.append(link(['account', 'My Account', 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z']));
+  for (const element of $$('[data-owner-nav]')) element.classList.toggle('hidden', !state.ownerVerified);
+  for (const element of $$('[data-open-view]')) {
+    if (!element.hasAttribute('data-moderation-tab')) element.hidden = !canOpen(element.dataset.openView);
+  }
+  $('#view-community .area-links').hidden = !state.ownerVerified;
 }
 
-function downloadLink(url, label, format) {
-  return `<a href="${escapeHtml(url)}" download><span class="product-feature-icon ai-icon" aria-hidden="true">↓</span><span><b>${label}</b><small>${format}</small></span><span aria-hidden="true">↓</span></a>`;
+function showSignIn() {
+  clearDeveloperBuffers();
+  state.ownerVerified = false;
+  state.platform = null;
+  state.me = null;
+  $('#workspace-nav').replaceChildren();
+  $('#sign-in').classList.remove('hidden');
+  $('#dashboard').classList.add('hidden');
+  $('#sign-in-status').textContent = 'Sign in to access your chats, projects, and saved pastes.';
+  $('[data-discord-login]').classList.remove('hidden');
 }
 
 function clearDeveloperBuffers() {
@@ -288,11 +235,6 @@ function clearDeveloperBuffers() {
   renderDeveloperTabs();
 }
 
-function showDashboard() {
-  $('#landing').classList.add('hidden');
-  $('#dashboard').classList.remove('hidden');
-}
-
 function guildAvatarMarkup(guild, className = 'guild-avatar') {
   const icon = guildIconUrl(guild);
   const fallback = escapeHtml((guild.name || '?').slice(0, 1).toUpperCase());
@@ -300,24 +242,29 @@ function guildAvatarMarkup(guild, className = 'guild-avatar') {
 }
 
 function setView(view, { skipGuildLoad = false } = {}) {
-  if (OWNER_VIEWS.has(view) && !state.platform?.isDesktopOwner) { showToast('This view requires the owner account.'); return; }
+  if (!state.me || !canOpen(view)) return;
   if (view === 'moderation' && !state.guilds.some(guild => guild.moderationReady)) return;
   if (!document.getElementById(`view-${view}`)) return;
-  if (state.view === 'developer' && view !== 'developer' && hasDirtyDeveloperTabs() && !window.confirm('You have unsaved files open in Developer Studio. Leave and keep their unsaved buffers in memory until this page is closed?')) return;
+  if (state.ownerVerified && state.view === 'developer' && view !== 'developer' && hasDirtyDeveloperTabs() && !window.confirm('You have unsaved files open in Developer Studio. Leave and keep their unsaved buffers in memory until this page is closed?')) return;
   state.view = view;
+  $('#menu-toggle').setAttribute('aria-expanded', 'false');
   try { localStorage.setItem('ass_last_view', view); } catch { /* Storage can be disabled. */ }
   $$('.dash-view').forEach((element) => element.classList.add('hidden'));
   $(`#view-${view}`)?.classList.remove('hidden');
-  const area = { analytics: 'account', settings: 'account', favorites: 'ai', 'ai-tasks': 'ai', servers: 'community', moderation: 'community', events: 'community', notifications: 'overview', games: 'minecraft' };
+  const area = { analytics: 'account', settings: 'account', favorites: 'ai', 'ai-tasks': 'ai', moderation: 'servers', notifications: 'overview', games: 'minecraft' };
   $$('.side-link').forEach(button => {
     const active = button.dataset.view === view || button.dataset.view === area[view];
     button.classList.toggle('active', active);
-    if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    if (active) {
+      button.setAttribute('aria-current', 'page');
+      const group = button.closest('details');
+      if (group) group.open = true;
+    } else button.removeAttribute('aria-current');
   });
   $$('.area-links [data-open-view]').forEach(button => {
     if (button.dataset.openView === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
-  const names = { overview: 'Home', analytics: 'Usage', ai: 'AI', 'ai-tasks': 'AI / Background tasks', community: 'Discord / Messages', servers: 'Discord / Servers', events: 'Discord / Events', studio: 'Creative Studio', automation: 'Automation', notifications: 'Home / Notifications', favorites: 'AI / Saved items', minecraft: 'Minecraft', games: 'Host servers', account: 'Account', moderation: 'Discord / Moderation', projects: 'Files & Projects', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Devices & preferences' };
+  const names = { overview: 'Home', analytics: 'Usage', ai: 'AI Chat', pastebin: 'Pastebin', 'ai-tasks': 'AI / Background tasks', community: 'Discord / Messages', servers: 'Discord / Servers', events: 'Discord / Events', studio: 'Creative Studio', automation: 'Automation', notifications: 'Home / Notifications', favorites: 'AI / Saved items', minecraft: 'Minecraft', games: 'Host servers', account: 'Account', moderation: 'Discord / Moderation', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Devices & preferences' };
   $('#current-breadcrumb').textContent = names[view] || 'Home';
   if (view === 'desktop' || view === 'system') refreshDesktopData();
   if (view === 'studio') refreshDesktopJobs();
@@ -329,6 +276,8 @@ function setView(view, { skipGuildLoad = false } = {}) {
   if (view === 'moderation' && !skipGuildLoad && state.selectedGuildId && !state.guildData) loadGuild(state.selectedGuildId);
   if (view === 'projects') { renderWorkspace(); loadChatSummaries().catch(error => showToast(error.message)); }
   if (view === 'developer') { renderDeveloperStudio(); loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)); refreshProjectAudit().catch(error => showToast(error.message)); refreshProjectSyncIssues().catch(error => showToast(error.message)); refreshProjectBackups().catch(error => showToast(error.message)); }
+  if (view === 'pastebin') loadPastes();
+  else if (location.hash.startsWith('#paste=')) history.replaceState({}, '', location.pathname);
   if (view === 'automation') renderWorkspace();
   if (view === 'ai-tasks') { renderAgentTasks(); loadAgentTasks().catch(error => showToast(error.message)); }
   if (view === 'notifications') loadNotifications().catch((error) => showToast(error.message));
@@ -341,7 +290,7 @@ function renderGuildCards() {
   const grid = $('#guild-grid');
   const accountList = $('#account-guild-list');
   const available = state.guilds;
-  $$('[data-moderation-tab]').forEach(tab => { tab.hidden = !available.some(guild => guild.moderationReady); });
+  $$('[data-moderation-tab]').forEach(tab => { tab.hidden = !state.ownerVerified || !available.some(guild => guild.moderationReady); });
   $('#guild-total-label').textContent = `${state.me.totalGuilds} found`;
 
   if (!available.length) {
@@ -351,7 +300,7 @@ function renderGuildCards() {
   }
 
   grid.innerHTML = available.map((guild) => {
-    const status = guild.moderationReady ? 'Moderation ready' : guild.canModerate ? 'A.S.S. bot not detected' : 'Member access';
+    const status = guild.moderationReady ? 'Moderation ready' : guild.canModerate ? 'AccidentallySmart bot not detected' : 'Member access';
     const tag = guild.moderationReady ? 'button' : 'div';
     const openAttrs = guild.moderationReady ? `data-select-guild="${escapeHtml(guild.id)}" type="button"` : '';
     const arrow = guild.moderationReady ? '<span class="guild-open">↗</span>' : '';
@@ -375,8 +324,11 @@ function renderGuildCards() {
 function renderProfile() {
   const user = state.me.user;
   const displayName = user.global_name || user.username || 'Discord user';
-  const balance = formatMoney(state.me.summary.balance);
+  const balance = formatMoney(state.me.summary?.balance || 0);
   const avatar = avatarUrl(user);
+  for (const image of [$('#top-avatar'), $('#profile-avatar')]) {
+    image.onerror = () => { image.onerror = null; image.src = '/art/mark.svg'; };
+  }
   $('#top-avatar').src = avatar;
   $('#top-avatar').alt = `${displayName} avatar`;
   $('#top-username').textContent = displayName;
@@ -386,11 +338,11 @@ function renderProfile() {
   $('#profile-handle').textContent = `@${user.username || 'discord-user'}`;
   $('#profile-id').textContent = user.id;
   $('#profile-balance').textContent = balance;
-  $('#profile-warnings').textContent = formatNumber(state.me.summary.warningCount);
+  $('#profile-warnings').textContent = formatNumber(state.me.summary?.warningCount || 0);
   $('#metric-balance').textContent = balance;
   $('#metric-servers').textContent = formatNumber(state.me.totalGuilds);
-  $('#metric-warnings').textContent = formatNumber(state.me.summary.warningCount);
-  $('#welcome-line').textContent = `Welcome back, ${displayName}. Here’s what’s happening across your A.S.S. workspace.`;
+  $('#metric-warnings').textContent = formatNumber(state.me.summary?.warningCount || 0);
+  $('#welcome-line').textContent = `Welcome back, ${displayName}. Here’s what’s happening across your AccidentallySmart workspace.`;
   const today = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   $('#today-label').textContent = today.toUpperCase();
 }
@@ -431,7 +383,7 @@ function renderGuildWorkspace() {
   const icon = guildIconUrl(guild, 96);
   bannerIcon.innerHTML = icon ? `<img src="${icon}" alt="">` : escapeHtml(guild.name.slice(0, 1).toUpperCase());
   $('#active-guild-name').textContent = guild.name;
-  $('#active-guild-subtitle').textContent = guild.memberCount ? `${formatNumber(guild.memberCount)} members · A.S.S. connected` : 'A.S.S. connected · Moderator tools ready';
+  $('#active-guild-subtitle').textContent = guild.memberCount ? `${formatNumber(guild.memberCount)} members · AccidentallySmart connected` : 'AccidentallySmart connected · Moderator tools ready';
   $('#server-settings-panel').classList.toggle('hidden', !data.permissions.canAdmin);
   $('#moderation-message').classList.add('hidden');
   $('#settings-message').classList.add('hidden');
@@ -661,10 +613,10 @@ function renderFavorites() {
     ['tasks', 'Task', 'projects'], ['projects', 'Project', 'projects'],
     ['notes', 'Note', 'projects'], ['automations', 'Workflow', 'automation'],
   ];
-  const items = groups.flatMap(([key, type, targetView]) => (state.workspace?.[key] || []).filter((item) => item.favorite).map((item) => ({ ...item, key, type, targetView })));
+  const items = groups.filter(([, , view]) => canOpen(view)).flatMap(([key, type, targetView]) => (state.workspace?.[key] || []).filter((item) => item.favorite).map((item) => ({ ...item, key, type, targetView })));
   items.push(...state.chats.filter(chat => chat.favorite).map(chat => ({ ...chat, key: 'chats', type: 'Chat' })));
   items.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
-  host.innerHTML = items.length ? items.map((item) => `<article class="stack-item"><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.type)} · ${escapeHtml(item.description || item.body || item.status || 'Saved item')}</small></div><span class="workflow-actions"><button class="button button-secondary button-small" type="button" ${item.key === 'chats' ? 'data-open-chat="' + escapeHtml(item.id) + '"' : 'data-open-favorite="' + escapeHtml(item.targetView) + '"'}>Open</button><button class="favorite-toggle is-favorite" type="button" data-favorite-kind="${escapeHtml(item.key)}" data-favorite-id="${escapeHtml(item.id)}" aria-label="Remove from favorites">★</button></span></article>`).join('') : '<div class="muted-empty">Star a chat, task, project, note or workflow to save it here.</div>';
+  host.innerHTML = items.length ? items.map((item) => `<article class="stack-item"><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.type)} · ${escapeHtml(item.description || item.body || item.status || 'Saved item')}</small></div><span class="workflow-actions"><button class="button button-secondary button-small" type="button" ${item.key === 'chats' ? 'data-open-chat="' + escapeHtml(item.id) + '"' : 'data-open-favorite="' + escapeHtml(item.targetView) + '"'}>Open</button><button class="favorite-toggle is-favorite" type="button" data-favorite-kind="${escapeHtml(item.key)}" data-favorite-id="${escapeHtml(item.id)}" aria-label="Remove from favorites">★</button></span></article>`).join('') : '<div class="muted-empty">Star a chat, task, project or note to save it here.</div>';
 }
 
 function renderNotifications() {
@@ -672,8 +624,10 @@ function renderNotifications() {
   const list = $('#notification-list');
   const notifications = state.notifications || state.workspace?.notifications || [];
   const unread = notifications.filter((item) => !item.readAt).length;
-  const navCount = $('#notification-nav-count');
-  if (navCount) { navCount.textContent = String(unread); navCount.classList.toggle('hidden', unread === 0); }
+  for (const navCount of $$('[data-notification-count]')) {
+    navCount.textContent = String(unread);
+    navCount.classList.toggle('hidden', unread === 0);
+  }
   const label = $('#notification-unread-label');
   if (label) label.textContent = `${unread} unread · ${notifications.length} total`;
   if (!list) return;
@@ -817,7 +771,7 @@ function renderConsumerMinecraft() {
       }).join('');
       return `<section class="panel minecraft-host"><div class="panel-heading"><div><h2>${escapeHtml(host.name)}</h2><p>${host.online ? (busy || !host.ready ? 'Online · busy' : 'Online') : 'Offline · open the Windows app on this PC'}${!host.online && host.lastSeenAt ? ' · last seen ' + escapeHtml(new Date(host.lastSeenAt).toLocaleString()) : ''}</p></div></div>
         <div class="minecraft-host-servers">${servers || '<p>Create a server in the Windows app to see it here.</p>'}</div></section>`;
-    }).join('') : '<section class="panel"><h2>No Minecraft hosts connected yet</h2><p>Open the Windows app, sign in with this Discord account, and create a server. Your PC will appear here.</p><a class="button button-secondary" href="#download">Download the Windows app</a></section>';
+    }).join('') : '<section class="panel"><h2>No Minecraft hosts connected yet</h2><p>Open the Windows app, sign in with this Discord account, and create a server. Your PC will appear here.</p><a class="button button-secondary" href="/#download">Download the Windows app</a></section>';
     for (const select of $$('[data-host-backup]', hostList)) {
       const value = previousSelection.get(select.dataset.hostBackup);
       if ([...select.options].some(option => option.value === value)) select.value = value;
@@ -879,7 +833,7 @@ async function runWorkspaceSearch(query) {
   try {
     const result = await api(`/api/search?q=${encodeURIComponent(term)}`);
     if (sequence !== globalSearchSequence || $('#global-search-input')?.value.trim() !== term) return;
-    state.globalSearchResults = result.results || [];
+    state.globalSearchResults = (result.results || []).filter(item => canOpen(item.targetView || 'projects'));
     resultsHost.innerHTML = state.globalSearchResults.length ? state.globalSearchResults.map((item, index) => `<button class="global-search-result" type="button" data-search-result="${index}"><span class="search-result-type">${escapeHtml(item.type)}</span><span class="search-result-copy"><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.excerpt || '')}</small></span></button>`).join('') : '<div class="muted-empty">No matching chats, files or workspace items.</div>';
     resultsHost.classList.remove('hidden');
   } catch (error) { if (sequence !== globalSearchSequence) return; resultsHost.innerHTML = `<div class="muted-empty">${escapeHtml(error.message)}</div>`; resultsHost.classList.remove('hidden'); }
@@ -912,10 +866,10 @@ async function downloadWorkspaceFile(id) {
   let response;
   try {
     response = await fetch(`${API_BASE}/api/workspace/files/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` }, mode: 'cors', cache: 'no-store' });
-  } catch { throw new Error('The A.S.S. host could not be reached.'); }
+  } catch { throw new Error('The AccidentallySmart host could not be reached.'); }
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
-    if (response.status === 401) { setApiToken(''); localStorage.removeItem(ME_CACHE_KEY); showLanding(); }
+    if (response.status === 401) { setApiToken(''); localStorage.removeItem(ME_CACHE_KEY); showSignIn(); }
     throw new Error(payload.error || `Download failed (${response.status}).`);
   }
   const blob = await response.blob();
@@ -1013,15 +967,15 @@ function renderCommunityChat() {
   $('#community-thread-avatar').classList.toggle('is-user-avatar', !isRoom);
   $('#community-thread-kicker').textContent = isRoom ? 'SHARED CHANNEL' : 'PRIVATE CONVERSATION';
   $('#community-thread-title').textContent = isRoom ? 'Global room' : (user.displayName || user.username || 'Discord member');
-  $('#community-thread-subtitle').textContent = isRoom ? 'Visible to all signed-in A.S.S. members' : 'Access is scoped to these two Discord accounts';
-  $('#community-composer-hint').textContent = isRoom ? 'Messages are visible to signed-in A.S.S. members.' : 'Private between the two Discord accounts in this chat.';
+  $('#community-thread-subtitle').textContent = isRoom ? 'Visible to all signed-in AccidentallySmart members' : 'Access is scoped to these two Discord accounts';
+  $('#community-composer-hint').textContent = isRoom ? 'Messages are visible to signed-in AccidentallySmart members.' : 'Private between the two Discord accounts in this chat.';
   $('#community-chat-input').placeholder = isRoom ? 'Message the community…' : `Message ${user.displayName || 'this member'}…`;
   $('#community-chat-input').maxLength = isRoom ? 1000 : 2000;
   $('#community-send').disabled = state.communitySending;
   const wasAtBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 100;
   const messages = isRoom ? state.communityRoomMessages : state.communityMessages;
   if (!messages.length) {
-    feed.innerHTML = `<div class="community-empty-state"><span>${isRoom ? '◎' : '✦'}</span><h3>${isRoom ? 'Welcome to the room' : `Start a private chat with ${escapeHtml(user.displayName || 'this member')}`}</h3><p>${isRoom ? 'Start a conversation with the A.S.S. community.' : 'This conversation is only visible to the two Discord accounts.'}</p></div>`;
+    feed.innerHTML = `<div class="community-empty-state"><span>${isRoom ? '◎' : '✦'}</span><h3>${isRoom ? 'Welcome to the room' : `Start a private chat with ${escapeHtml(user.displayName || 'this member')}`}</h3><p>${isRoom ? 'Start a conversation with the AccidentallySmart community.' : 'This conversation is only visible to the two Discord accounts.'}</p></div>`;
   } else {
     feed.innerHTML = messages.map((message) => {
       const author = message.author || {};
@@ -1144,7 +1098,7 @@ function renderChatApp() {
     projectSelect.disabled = !chat || state.chatSending;
   }
   $('#chat-export').disabled = !chat;
-  $('#chat-mode-label').textContent = ({ chat: 'ABLITERATED CHAT', think: 'REASONING MODE', code: 'CODING MODE' })[state.chatMode] || 'CHAT';
+  $('#chat-mode-label').textContent = ({ chat: 'AI CHAT', think: 'REASONING MODE', code: 'CODING MODE' })[state.chatMode] || 'CHAT';
   $$('[data-chat-mode]').forEach((button) => button.classList.toggle('selected', button.dataset.chatMode === state.chatMode));
   const modelName = state.chatModels?.models?.[state.chatMode] || (state.chatMode === 'chat' ? 'mannix/llama3.1-8b-abliterated:q4_k_m' : state.chatMode === 'think' ? 'deepseek-r1:8b' : 'qwen2.5-coder:7b');
   const modelReady = state.chatModels?.ready?.[state.chatMode];
@@ -1153,13 +1107,13 @@ function renderChatApp() {
   $('#chat-runtime-state').classList.toggle('is-online', Boolean(state.chatModels?.runtimeOnline));
 
   if (!chat || !chat.messages?.length) {
-    feed.innerHTML = `<div class="chat-welcome-card"><div class="chat-welcome-mark">A<span>.</span>S<span>.</span>S<span>.</span></div><div class="chat-welcome-kicker">YOUR PRIVATE AI WORKSPACE</div><h2>What are we working on?</h2><p>Ask anything, build something, or drop files into this chat. Your files stay in this chat's private workspace. Other users cannot open it; the configured A.S.S. owner can administer workspaces.</p><div class="chat-prompt-suggestions"><button type="button" data-chat-suggestion="Help me plan a new project from scratch.">Plan a project</button><button type="button" data-chat-suggestion="Review this code and help me improve it.">Review some code</button><button type="button" data-chat-suggestion="Explain this document in plain language.">Understand a document</button></div></div>`;
+    feed.innerHTML = `<div class="chat-welcome-card"><img class="chat-welcome-mark" src="/art/mark.svg" width="46" height="46" alt=""><div class="chat-welcome-kicker">YOUR PRIVATE AI WORKSPACE</div><h2>What are we working on?</h2><p>Ask anything, build something, or drop files into this chat. Your files stay in this chat's private workspace. The site owner can review workspaces for administration.</p><div class="chat-prompt-suggestions"><button type="button" data-chat-suggestion="Help me plan a new project from scratch.">Plan a project</button><button type="button" data-chat-suggestion="Review this code and help me improve it.">Review some code</button><button type="button" data-chat-suggestion="Explain this document in plain language.">Understand a document</button></div></div>`;
   } else {
     feed.innerHTML = chat.messages.map((message) => {
       const files = (message.fileIds || []).map((id) => chatFileForId(id)).filter(Boolean);
       const modelTag = message.role === 'assistant' && message.model ? `<small class="message-model">${escapeHtml(message.model)}</small>` : '';
       const attachmentMarkup = files.length ? `<div class="message-attachments">${files.map((file) => `<span class="message-attachment">▧ ${escapeHtml(file.name)}</span>`).join('')}</div>` : '';
-      return `<article class="chat-message ${message.role === 'assistant' ? 'assistant-message' : 'user-message'}"><div class="chat-message-meta"><b>${message.role === 'assistant' ? 'A.S.S.' : 'YOU'}</b>${modelTag}<small>${new Date(message.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div><p>${escapeHtml(message.content)}</p>${attachmentMarkup}</article>`;
+      return `<article class="chat-message ${message.role === 'assistant' ? 'assistant-message' : 'user-message'}"><div class="chat-message-meta"><b>${message.role === 'assistant' ? 'AccidentallySmart' : 'YOU'}</b>${modelTag}<small>${new Date(message.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div><p>${escapeHtml(message.content)}</p>${attachmentMarkup}</article>`;
     }).join('');
     if (state.chatSending) feed.insertAdjacentHTML('beforeend', '<div class="chat-thinking"><span></span><span></span><span></span> Thinking…</div>');
   }
@@ -1415,7 +1369,7 @@ async function viewOwnerWorkspace(userId, chatId) {
   const detail = $('#owner-workspace-detail');
   if (!detail) return;
   const chat = result.chat;
-  detail.innerHTML = `<div class="panel-heading"><div><div class="section-kicker">OWNER READ-ONLY VIEW · ${escapeHtml(userId)}</div><h3>${escapeHtml(chat.title || 'Untitled chat')}</h3><p>${chat.messages.length} messages · ${chat.files.length} files · Chat ID ${escapeHtml(chat.id)}</p></div><button type="button" class="button button-secondary button-small" data-owner-close-detail>Close</button></div><div class="owner-detail-files"><b>Workspace files</b><span>${chat.files.length ? chat.files.map((file) => escapeHtml(file.name)).join(' · ') : 'No files'}</span></div><div class="owner-detail-messages">${chat.messages.map((message) => `<article><b>${message.role === 'assistant' ? 'A.S.S.' : 'USER'}</b><p>${escapeHtml(message.content)}</p></article>`).join('') || '<div class="muted-empty">No messages in this chat yet.</div>'}</div>`;
+  detail.innerHTML = `<div class="panel-heading"><div><div class="section-kicker">OWNER READ-ONLY VIEW · ${escapeHtml(userId)}</div><h3>${escapeHtml(chat.title || 'Untitled chat')}</h3><p>${chat.messages.length} messages · ${chat.files.length} files · Chat ID ${escapeHtml(chat.id)}</p></div><button type="button" class="button button-secondary button-small" data-owner-close-detail>Close</button></div><div class="owner-detail-files"><b>Workspace files</b><span>${chat.files.length ? chat.files.map((file) => escapeHtml(file.name)).join(' · ') : 'No files'}</span></div><div class="owner-detail-messages">${chat.messages.map((message) => `<article><b>${message.role === 'assistant' ? 'AccidentallySmart' : 'USER'}</b><p>${escapeHtml(message.content)}</p></article>`).join('') || '<div class="muted-empty">No messages in this chat yet.</div>'}</div>`;
   detail.classList.remove('hidden');
 }
 
@@ -1503,7 +1457,7 @@ async function refreshDesktopJobs() {
     try { state.platform = await api('/api/platform/status'); } catch (error) { renderJobs(error.message); return; }
   }
   if (!state.platform.isDesktopOwner) { renderJobs('Only the configured desktop owner can view local generation jobs.'); return; }
-  if (!state.platform.desktopOnline) { renderJobs('The A.S.S. desktop app is offline.'); return; }
+  if (!state.platform.desktopOnline) { renderJobs('The AccidentallySmart desktop app is offline.'); return; }
   try {
     const result = await api('/api/desktop/jobs');
     state.desktopJobs = result.jobs || [];
@@ -2510,7 +2464,7 @@ function renderDesktopStatus(errorMessage = '') {
   warning.classList.toggle('hidden', Boolean(platform?.isDesktopOwner));
   renderOwnerWorkspaces();
   if (!platform?.isDesktopOwner) warning.textContent = platform?.ownerConfigured
-    ? 'This Discord account is not configured as the A.S.S. desktop owner. Local computer and AI controls are restricted to the owner account.'
+    ? 'This Discord account is not configured as the AccidentallySmart desktop owner. Local computer and AI controls are restricted to the owner account.'
     : 'Desktop controls are locked until you set discord_owner_id in %APPDATA%\\.ASS\\web-backend\\settings.json to your Discord user ID.';
   const detail = $('#desktop-detail-list');
   if (detail) detail.innerHTML = state.desktopStatus ? `
@@ -2725,7 +2679,7 @@ function renderAnalytics(data) {
   $('#analytics-projects').textContent = formatNumber(overview.projects);
   $('#analytics-project-detail').textContent = `${formatNumber(overview.activeProjects)} active · ${formatNumber(overview.tasks)} tasks in workspace`;
   $('#analytics-workflows').textContent = formatNumber(overview.workflowRuns);
-  $('#analytics-workflow-detail').textContent = `${formatNumber(overview.workflowLastRunsInPeriod)} workflows with a run in this period`; 
+  $('#analytics-workflow-detail').textContent = `${formatNumber(overview.workflowLastRunsInPeriod)} workflows with a run in this period`;
   $('#analytics-active-days').textContent = `${formatNumber(overview.activeDays)} active days`;
   const comparison = data?.comparison;
   const comparisonHost = $('#analytics-comparison');
@@ -2870,9 +2824,8 @@ function renderSettingsServices(errorMessage = '') {
   const host = $('#settings-services');
   if (!host) return;
   host.innerHTML = `
-    <div class="detail-row"><span>A.S.S. API</span><b class="${errorMessage ? 'state-bad' : 'state-good'}">${errorMessage ? 'Unavailable' : 'Connected'}</b></div>
-    <div class="detail-row"><span>Desktop host</span><b class="${state.platform?.desktopOnline ? 'state-good' : 'state-bad'}">${state.platform?.desktopOnline ? 'Online' : 'Offline'}</b></div>
-    <div class="detail-row"><span>Desktop ownership</span><b>${state.platform?.isDesktopOwner ? 'Verified' : state.platform?.ownerConfigured ? 'Not this account' : 'Not configured'}</b></div>
+    <div class="detail-row"><span>AccidentallySmart API</span><b class="${errorMessage ? 'state-bad' : 'state-good'}">${errorMessage ? 'Unavailable' : 'Connected'}</b></div>
+    ${state.ownerVerified ? '<div class="detail-row"><span>Desktop host</span><b>' + (state.platform?.desktopOnline ? 'Online' : 'Offline') + '</b></div>' : ''}
     <div class="detail-row"><span>Workspace sync</span><b class="state-good">Server-backed</b></div>
     ${errorMessage ? `<small class="settings-security-note">${escapeHtml(errorMessage)}</small>` : ''}`;
 }
@@ -2890,7 +2843,7 @@ async function refreshMinecraft() {
     return;
   }
   if (!state.platform.desktopOnline) {
-    list.innerHTML = '<div class="muted-empty">The A.S.S. desktop app is offline. Open it on the host PC to connect.</div>';
+    list.innerHTML = '<div class="muted-empty">The AccidentallySmart desktop app is offline. Open it on the host PC to connect.</div>';
     $('#mc-create-button').disabled = true;
     return;
   }
@@ -2982,10 +2935,11 @@ function bindEvents() {
     event.preventDefault();
     event.returnValue = '';
   });
-  $('#year').textContent = String(new Date().getFullYear());
-  $$('[data-open-dashboard]').forEach((button) => button.addEventListener('click', showDashboard));
-  window.addEventListener('hashchange', renderProductPage);
-  $$('[data-open-public-home]').forEach((button) => button.addEventListener('click', showPublicLanding));
+  $('#menu-toggle').addEventListener('click', event => {
+    const button = event.currentTarget;
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+  });
+  bindPastebin();
   $('#global-search-input')?.addEventListener('input', () => {
     globalSearchSequence++;
     window.clearTimeout(globalSearchTimer);
@@ -3006,7 +2960,6 @@ function bindEvents() {
   });
   $('#notifications-clear-read')?.addEventListener('click', clearReadNotifications);
   $('#notifications-filter')?.addEventListener('change', event => { state.notificationFilter = event.target.value; renderNotifications(); });
-  $$('.side-link').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
   const profileToggle = $('#profile-toggle');
   const profileOptions = $('#profile-options');
   const showProfile = open => {
@@ -3224,7 +3177,7 @@ function bindEvents() {
   $$('[data-open-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.openView)));
   document.addEventListener('click', (event) => {
     const card = event.target.closest('[data-select-guild]');
-    if (!card) return;
+    if (!card || !state.ownerVerified) return;
     const guildId = card.dataset.selectGuild;
     if (!state.guilds.some(guild => guild.id === guildId && guild.moderationReady)) return;
     const loading = loadGuild(guildId);
@@ -3622,7 +3575,7 @@ function bindEvents() {
     }
     const deleteFileButton = event.target.closest('[data-delete-file]');
     if (deleteFileButton) {
-      if (!window.confirm('Delete this file from your A.S.S. workspace?')) return;
+      if (!window.confirm('Delete this file from your AccidentallySmart workspace?')) return;
       deleteFileButton.disabled = true;
       try {
         const result = await api(`/api/workspace/files/${encodeURIComponent(deleteFileButton.dataset.deleteFile)}`, { method: 'DELETE' });
@@ -3746,7 +3699,8 @@ function bindEvents() {
     setApiToken('');
     localStorage.removeItem(ME_CACHE_KEY);
     localStorage.removeItem('ass_last_view');
-    window.location.assign(FRONTEND_ORIGIN + '/');
+    showSignIn();
+    window.location.replace(FRONTEND_ORIGIN + '/');
   });
 }
 
@@ -3786,13 +3740,20 @@ function renderHomeStatus() {
 
 function loadMeIntoDashboard(data, offline = false) {
   state.me = data;
-  updateLandingSessionState();
+  // Cached profiles are for offline use only. Only a live /api/me can grant owner navigation.
+  state.ownerVerified = !offline && Boolean(data.user?.id) && data.isDesktopOwner === true;
+  if (!state.ownerVerified) {
+    state.platform = null;
+    clearDeveloperBuffers();
+  }
+  renderNavigation();
   state.guilds = data.guilds || [];
   renderProfile();
   renderGuildCards();
-  renderProductPage();
+  $('#sign-in').classList.add('hidden');
+  $('#dashboard').classList.remove('hidden');
   setConnectionState(!offline, offline ? 'BACKEND OFFLINE' : 'API CONNECTED');
-  setView('overview');
+  setView(/^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
   $('#settings-account').innerHTML = `
     <div class="detail-row"><span>Discord account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
     <div class="detail-row"><span>Discord user ID</span><b>${escapeHtml(data.user.id)}</b></div>
@@ -3823,7 +3784,13 @@ async function refreshWorkspaceFromServer() {
     }
     const wasOffline = state.backendOnline === false;
     setConnectionState(true, 'API CONNECTED');
-    if (wasOffline) { refreshPlatformStatus(); refreshHome(); }
+    if (wasOffline) {
+      const profile = await api('/api/me');
+      cacheMe(profile);
+      if ((profile.isDesktopOwner === true) !== state.ownerVerified) loadMeIntoDashboard(profile);
+      refreshPlatformStatus();
+      if (state.view === 'overview') refreshHome();
+    }
   } catch (error) {
     if (error.networkError || error.status >= 500) setConnectionState(false, 'BACKEND OFFLINE');
   } finally { workspaceSyncBusy = false; }
@@ -3850,6 +3817,10 @@ function startWorkspaceSync() {
 }
 
 async function refreshPlatformStatus() {
+  if (!state.ownerVerified) {
+    renderSettingsServices();
+    return;
+  }
   try {
     state.platform = await api('/api/platform/status');
     const userId = String(state.me?.user?.id || '');
@@ -3857,8 +3828,16 @@ async function refreshPlatformStatus() {
       try { await removeDeveloperDraftsExcept(state.platform.isDesktopOwner ? userId : ''); }
       catch { /* Draft recovery is optional; keep the host status available. */ }
     }
+    if (!state.platform.isDesktopOwner) {
+      state.ownerVerified = false;
+      clearDeveloperBuffers();
+      renderNavigation();
+      renderGuildCards();
+      setView('ai');
+      return;
+    }
     await restoreDeveloperDrafts();
-    for (const link of $$('[data-owner-nav]')) link.classList.toggle('hidden', !state.platform.isDesktopOwner);
+
     if (state.view === 'developer') renderDeveloperStudio();
     const online = Boolean(state.platform.desktopOnline);
     setConnectionState(true, 'API CONNECTED');
@@ -3876,13 +3855,22 @@ async function refreshPlatformStatus() {
 
 async function initialize() {
   bindEvents();
+  window.addEventListener('storage', event => {
+    if (event.key === TOKEN_KEY || event.key === null) location.reload();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
 
   const params = new URLSearchParams(window.location.search);
   let desktopIntent = null;
   try { desktopIntent = readDesktopLoginIntent(params); }
-  catch (error) { showLanding(); showToast(error.message || 'Invalid desktop sign-in request.'); return; }
+  catch (error) { showSignIn(); showToast(error.message || 'Invalid desktop sign-in request.'); return; }
   configureLoginLinks(desktopIntent);
-  if(!window.ASS_CONFIG?.preview)loadDesktopReleaseInfo().catch(() => {});
+  if (getApiToken() || location.hash.includes('oauth_code=')) {
+    $('#sign-in-status').textContent = 'Connecting your Discord account…';
+    $('[data-discord-login]').classList.add('hidden');
+  }
 
   if (desktopIntent) {
     if (getApiToken()) {
@@ -3891,17 +3879,16 @@ async function initialize() {
         return; // navigation to the desktop callback has started
       } catch (error) {
         if (error.status !== 401) {
-          showLanding();
+          showSignIn();
           showToast(error.networkError
-            ? 'Your website login is saved, but the A.S.S. host is offline. Reopen the desktop login when the host is available.'
+            ? 'Your website login is saved, but the AccidentallySmart host is offline. Reopen the desktop login when the host is available.'
             : (error.message || 'Could not reuse your website login for this desktop.'));
           return;
         }
         // A stale website token is cleared by api(); let the user sign in again below.
       }
     }
-    window.history.replaceState({}, '', '#dashboard');
-    renderProductPage();
+    showSignIn();
     showToast('Sign in with Discord on this website to finish connecting the desktop app.', false);
     return;
   }
@@ -3909,40 +3896,45 @@ async function initialize() {
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   if (params.get('login') === 'failed') showToast('Discord sign-in did not complete. Please try again.');
   if (params.get('login') === 'rate-limited') showToast('Discord is temporarily rate limiting sign-in. Wait a moment before trying again.');
-  if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the A.S.S. host yet. Try again when the host is available.');
-  if (params.get('setup') === 'discord') showToast('Discord login is not configured on the A.S.S. host yet.');
+  if (params.get('login') === 'not-configured') showToast('Discord login is not configured on the AccidentallySmart host yet. Try again when the host is available.');
+  if (params.get('setup') === 'discord') showToast('Discord login is not configured on the AccidentallySmart host yet.');
 
   const handoffCode = fragment.get('oauth_code');
   const handoffState = fragment.get('oauth_state');
   if (handoffCode) {
-    window.history.replaceState({}, document.title, window.location.pathname + '#dashboard');
+    window.history.replaceState({}, document.title, window.location.pathname);
     try {
       await exchangeOAuthCode(handoffCode, handoffState);
-      if(handoffState && sessionStorage.getItem('arcade-login-state')===handoffState){
-        sessionStorage.removeItem('arcade-login-state');
-        sessionStorage.setItem('arcade-return',sessionStorage.getItem('arcade-selection')||'storm');
-        history.replaceState({},document.title,location.pathname+'#games');
-      }
       localStorage.removeItem(ME_CACHE_KEY);
+      if (sessionStorage.getItem('arcade-login-state') === handoffState) {
+        const game = sessionStorage.getItem('arcade-selection');
+        sessionStorage.removeItem('arcade-login-state');
+        sessionStorage.removeItem('arcade-selection');
+        location.replace(['space','asteroid'].includes(game) ? '/games/asteroid/' : '/games/twisters/');
+        return;
+      }
+      const paste = sessionStorage.getItem('paste-return');
+      sessionStorage.removeItem('paste-return');
+      if (/^#paste=[a-f0-9]{64}$/.test(paste)) history.replaceState({}, '', paste);
       showToast('Discord account connected. Your login will persist between refreshes.', false);
     } catch (error) {
       sessionStorage.removeItem(BROWSER_STATE_KEY);
-      showLanding();
+      showSignIn();
       showToast(error.message || 'Could not finish Discord sign-in. Please try again.');
       return;
     }
   } else if (params.has('login') || params.has('setup')) {
-    window.history.replaceState({}, document.title, window.location.pathname + '#dashboard');
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
 
-  renderProductPage();
   if (!getApiToken()) {
-    showLanding();
+    showSignIn();
     return;
   }
 
   try {
-    const data = await api('/api/me');
+    const data = await api('/api/me', { signal: AbortSignal.timeout(12000) });
+    if (!data.user?.id) throw new Error('Discord could not verify this account.');
     cacheMe(data);
     loadMeIntoDashboard(data, false);
     try { await loadWorkspace(); startWorkspaceSync(); } catch (error) { showToast(`Workspace sync is temporarily unavailable: ${error.message}`); startWorkspaceSync(); }
@@ -3951,16 +3943,16 @@ async function initialize() {
     const cached = restoreCachedMe();
     if (getApiToken() && cached && error.status !== 401) {
       loadMeIntoDashboard(cached, true);
-      showToast('Your saved Discord session is still here. The A.S.S. host is unreachable, so this view is read-only until it reconnects.');
+      showToast('Your saved Discord session is still here. The AccidentallySmart host is unreachable, so this view is read-only until it reconnects.');
       state.workspace = { revision: 0, projects: [], tasks: [], notes: [], automations: [], conversations: [], files: [], notifications: [] };
       renderWorkspace();
       startWorkspaceSync();
       return;
     }
-    showLanding();
+    showSignIn();
     if (error.status === 401 || !getApiToken()) return;
-    if (error.networkError) showToast('The A.S.S. host is temporarily offline. Your login was kept; refresh when the host reconnects.');
-    else showToast(error.message || 'Could not load your A.S.S. workspace. Your login was kept.');
+    if (error.networkError) showToast('The AccidentallySmart host is temporarily offline. Your login was kept; refresh when the host reconnects.');
+    else showToast(error.message || 'Could not load your AccidentallySmart workspace. Your login was kept.');
   }
 }
 
@@ -3975,7 +3967,7 @@ window.setInterval(() => {
 
 // Collect one hardware sample per minute while the owner actively views the System Control Center.
 window.setInterval(() => {
-  if (state.view === 'system' && !document.hidden && getApiToken() && state.platform?.isDesktopOwner) {
+  if (state.view === 'system' && state.ownerVerified && !document.hidden && getApiToken() && state.platform?.isDesktopOwner) {
     refreshHardwareHistory().catch(() => {});
   }
 }, 60_000);

@@ -1,3 +1,15 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0d1221;color:#f4f6ff;font-family:system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit}
+[hidden],.hidden{display:none!important}
+#game-room:not(.wide){max-width:1250px;margin:auto;padding:12px}
+.game-switch a{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;padding:6px}
+.game-switch a:hover{color:var(--mint)}
+#join-discord{display:inline-flex;padding:12px 16px;border-radius:8px;font-weight:700}
+#rank-opt-in{font-size:14px;margin:8px 0 12px;max-width:42ch;cursor:pointer}
+#rank-opt-in input{accent-color:var(--mint)}
+@media(max-width:500px){.game-switch a{font-size:12px;gap:4px}.game-switch .preview-label{display:none}}
 #game-room{--mint:#a6ffcf;--panel:#08191ede;width:100%;padding:22px 0;line-height:1.4}
 #game-room button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #ffffff30;border-radius:9px;background:#10162ccb;color:#f6f8ff;line-height:1.2;font-family:inherit;font-size:14px;font-weight:650;min-height:42px;padding:9px 15px;cursor:pointer;touch-action:manipulation}
 #game-room button:hover{border-color:#ffffff90}
@@ -66,7 +78,7 @@ html.playing-wide{overflow:hidden}
 #game-room.wide{position:fixed;inset:0;z-index:4000;background:#0d1221;height:100dvh;display:flex;flex-direction:column;padding:0;overflow:auto}
 .wide .game-frame{flex:1;border-radius:0;min-height:260px}
 .wide .game-switch{margin:5px 8px}
-.wide .game-notes{display:none}
+.wide #field-guide{display:none}
 @media(pointer:coarse),(max-width:850px){
  #drive-pad{display:flex}
  #instruments,#game-room #scope,#game-room #probe{bottom:86px}
@@ -94,7 +106,7 @@ html.playing-wide{overflow:hidden}
  .game-switch,.game-switch>div{gap:5px}
  .game-switch svg{width:15px}
 }
-@media(max-width:425px){.game-switch>div svg{display:none}#game-room #drive-pad button{min-width:50px}#game-room #storm-tools button{font-size:10px;padding:4px}}
+@media(max-width:425px){#game-room #drive-pad button{min-width:50px}#game-room #storm-tools button{font-size:10px;padding:4px}}
 @media(max-height:540px) and (orientation:landscape){
  #game-room.wide .game-switch{margin:2px 8px}
  #game-room.wide .game-switch button{min-height:30px;padding:5px 10px}
@@ -150,7 +162,7 @@ html.playing-wide{overflow:hidden}
 .score-tables li span{font:600 14px var(--mono,monospace);color:#abaace}
 .score-tables li:first-child span{color:#ffd17e}
 .score-tables li strong{font-family:var(--mono,monospace);color:var(--mint)}
-.wide #space{width:min(100%,(100dvh - 140px)*1.6);min-width:min(400px,100%)}
+.wide #space{width:min(100% - 28px,(100dvh - 155px)*1.6);min-width:min(380px,100% - 28px);max-width:none}
 @media(max-width:660px){
  .score-tables{grid-template-columns:minmax(0,1fr)}
  #flight-hud{font-size:clamp(9px,2.67cqw,13px)}
@@ -166,7 +178,7 @@ html.playing-wide{overflow:hidden}
  #space .orbit-bar>div button{min-height:36px;padding:6px}
 }
 @media(max-height:540px) and (orientation:landscape){
- .wide #space{width:min(100%,(100dvh - 86px)*1.6);padding:0}
+ .wide #space{width:min(100% - 28px,(100dvh - 86px)*1.6);padding:0}
  .wide #space .orbit-bar{margin:2px 0}
  .wide #space h1{font-size:18px}
  .wide #space .orbit-bar button{min-height:30px;padding:5px 10px}

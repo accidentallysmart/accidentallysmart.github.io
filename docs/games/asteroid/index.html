@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c16">
+  <meta name="referrer" content="no-referrer">
+  <title>Asteroid Destroyer · AccidentallySmart</title>
+  <link rel="icon" href="/art/mark.svg">
+  <script src="/app-config.js"></script>
+  <script defer src="/sign-in.js"></script>
+  <link rel="stylesheet" href="../arcade.css">
+  <script type="module" src="../arcade.js"></script>
+</head>
+<body>
+  <main id="game-room" class="wide" data-game="asteroid" aria-label="Asteroid Destroyer">
+    <nav class="game-switch" aria-label="Game controls">
+      <a href="/#games"><img src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>
+      <div>
+        <a href="#scores">Scores</a>
+        <button id="game-wide" aria-pressed="true" aria-label="Exit expanded view" title="Exit expanded view"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></svg></button>
+      </div>
+    </nav>
+    <article id="space">
+      <div class="orbit-bar">
+        <h1>Asteroid <em>Destroyer</em></h1>
+        <div><button id="bank" hidden>Finish run</button> <button id="arcade-play">Launch</button></div>
+      </div>
+      <div id="orbit">
+        <canvas id="asteroid-field" width="960" height="600" tabindex="0" aria-label="Asteroid Destroyer" aria-describedby="flight-guide"></canvas>
+        <div id="transmission" role="status"></div>
+        <div id="orbit-menu"><small class="label">SECTOR 01</small><strong>Ready to launch?</strong><span>Destroy 6 rocks to unlock twin blasters.</span><button id="start-flight">Launch ship</button></div>
+      </div>
+      <div id="flight-meta">
+        <span id="rank-mode" role="status"></span>
+        <a data-discord-login href="/dashboard/">Sign in with Discord ↗</a>
+      </div>
+      <form id="post-score" hidden>
+        <label>Guest name <input id="pilot" placeholder="Choose a name" autocomplete="nickname" maxlength="24"></label>
+        <button id="send-score" type="submit">Publish score</button>
+      </form>
+      <p id="flight-guide" class="game-notes">Drag to steer and fire, or use ← → and hold Space. P pauses. Catch glowing capsules. Four missed rocks cost one hull. Every level repairs your ship and adds firepower.</p>
+      <div id="boost-guide"></div>
+      <section id="scores" aria-labelledby="ranks-title">
+        <div class="orbit-bar"><h2 id="ranks-title">Public leaderboards</h2><button id="refresh-scores">Refresh</button></div>
+        <p class="game-notes" id="scores-status" role="status"></p>
+        <div class="score-tables">
+          <section><h3>Guests <small>Chosen names</small></h3><ol id="guest-list"></ol></section>
+          <section><h3>Discord <small>Signed in</small></h3><ol id="discord-list"></ol></section>
+        </div>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

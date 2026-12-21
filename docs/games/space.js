@@ -15,6 +15,11 @@ async function request(path,body,auth=''){
     cache:'no-store',mode:'cors',signal:AbortSignal.timeout(body?.inputs?9000:4500)
   });
   const data=await response.json();
+  if(response.status===401 && !window.ASS_CONFIG.preview && auth && auth===token()){
+    localStorage.removeItem('ass_api_token');
+    localStorage.removeItem('ass_me_cache_v1');
+    $('flight-meta').querySelector('a').hidden=false;
+  }
   if(!response.ok)throw Error(data.error||'Score server unavailable.');
   return data;
 }
@@ -43,6 +48,7 @@ export function createGame(){
   let last,carry,frame,run=null,events=[],previous=480,pointer=null,target=480,noticeUntil=0,latest=0,saving=false;
   const keys=new Set();
   const preview=!!window.ASS_CONFIG.preview;
+  $('flight-meta').querySelector('a').hidden=!!token();
   if(preview){
     $('flight-meta').querySelector('a').remove();
     $('ranks-title').textContent='Local preview scores';

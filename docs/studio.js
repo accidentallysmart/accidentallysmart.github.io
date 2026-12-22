@@ -29,8 +29,8 @@
  tool('inspect','code','Show or hide files')+'<button id="leave">'+icon('back')+'Chat</button></div></header>'+
  '<main id="workspace"><section class="conversation"><div id="feed" role="log" aria-label="Conversation"></div>'+
  '<div id="notice" role="status" hidden></div><section class="draft"><form id="send"><textarea id="prompt" rows="2" maxlength="2400" aria-label="Message" placeholder="Ask anything, or describe a change…" required></textarea>'+
- '<div class="row"><select id="mode" aria-label="Task mode"><option value="auto">Auto</option><option value="build">Build</option><option value="plan">Plan first</option><option value="ask">Ask</option></select>'+
- '<span class="model">Gemma 4 · 12B</span><button class="primary end" aria-label="Send request">'+icon('up')+'</button></div></form>'+
+ '<div class="row"><select id="mode" aria-label="Task mode"><option value="auto">Auto</option><option value="debug">Debug</option><option value="build">Build</option><option value="plan">Plan first</option><option value="ask">Ask</option></select>'+
+ '<span class="model" id="model" title="Automatic local model selection">Auto · Local</span><button class="primary end" aria-label="Send request">'+icon('up')+'</button></div></form>'+
  '<div class="hint">'+icon('lock')+' Private workspace · '+(platform==='owner'?'Use Chat for #agents':'Only visible to your account')+'</div></section></section>'+
  '<div id="split" aria-label="Resize workspace" role="separator" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" tabindex="0" hidden></div><section class="inspect" id="side" hidden><nav>'+tabs.map(([n,title])=>'<button data-tab="'+n+'">'+icon(n)+title+'</button>').join('')+'</nav>'+
  '<section class="pane" id="preview"><div class="bar"><span id="entry">Preview</span><div class="end row">'+tool('phone','phone','Toggle phone width')+tool('refresh','reload','Refresh preview')+'</div></div>'+
@@ -206,8 +206,40 @@
  function jobControls(j){
    if(j.state==='review')return button('review','Review '+(j.groups||'')+(j.groups===1?' change':' changes'),j.id,'primary')+button('stop','Discard',j.id,'danger');
    return (j.state==='approval'?button('approve','Approve plan',j.id,'primary'):'')+
-     (['build','plan'].includes(j.mode)&&['queued','running'].includes(j.state)&&!['Saving','Preparing review','Applying changes','Approved'].includes(j.stage)?button('steer','Steer',j.id):'')+
+     (['build','plan','debug'].includes(j.mode)&&['queued','running'].includes(j.state)&&!['Saving','Preparing review','Applying changes','Approved'].includes(j.stage)?button('steer','Steer',j.id):'')+
      (running(j)?button('stop','Stop',j.id,'danger'):j.state!=='done'?button('retry','Retry',j.id):'');
+ }
+ function codeTarget(text){
+   const m=/^([\w./$-]+)(?:\(\))?(?::(\d+))?$/.exec(text.trim());
+   if(!m)return;
+   const direct=data.files?.find(f=>f.path===m[1]);
+   if(direct)return [direct.path,Number(m[2])||1];
+   const matches=data.index?.filter(f=>f.symbols?.includes(m[1]))||[];
+   if(matches.length!==1)return;
+   const item=data.files.find(f=>f.path===matches[0].path);
+   if(!item)return;
+   const lines=item.content.split('\n');
+   const needle=m[1].replace(/\$/g,'\\$');
+   const definition=lines.findIndex(l=>new RegExp('(?:function|class|const|let|def|var)\\s+'+needle+'(?![\\w$])').test(l));
+   return [item.path,Math.max(0,definition<0?lines.findIndex(l=>l.includes(m[1])):definition)+1];
+ }
+ function markdown(value){
+   // Encode every leaf. Only references resolved against the current snapshot are interactive.
+   const inline=s=>s.split(/(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([\w./:$-]+\))/g).map((piece,i)=>{
+     if(!(i%2))return esc(piece);
+     if(piece.startsWith('**'))return '<strong>'+esc(piece.slice(2,-2))+'</strong>';
+     const link=piece.match(/^\[([^\]]+)\]\((.+)\)$/);
+     const code=link?link[2]:piece.slice(1,-1);
+     return codeTarget(code)?button('jump',esc(link?link[1]:code),code,'ref'):'<code>'+esc(link?piece:code)+'</code>';
+   }).join('');
+   return String(value).split(/(\x60{3}[^\n]*\n[\s\S]*?\x60{3})/g).map((block,i)=>{
+     if(i%2)return '<pre><code>'+esc(block.slice(block.indexOf('\n')+1,-3))+'</code></pre>';
+     return block.split('\n').map(line=>{
+       if(/^#{1,4} /.test(line))return '<strong class="mdtitle">'+inline(line.replace(/^#+ /,''))+'</strong>';
+       if(/^[-*] /.test(line))return '<span class="bullet">• '+inline(line.slice(2))+'</span>';
+       return inline(line);
+     }).join('\n');
+   }).join('');
  }
  function activity(j){
    const rows=j.activity||[];
@@ -223,7 +255,9 @@
      }).join('')+'</ol>':'')+'</div>';
  }
  function shots(j){
-   return (j?.shots||[]).map(label=>button('shot',icon('preview')+' Failure · '+esc(label),j.id+'|'+label)).join('');
+   const labels=j?.shots||[],paired=labels.filter(l=>l.startsWith('Before · ')&&labels.includes(l.replace('Before','After')));
+   return '<div class="captures">'+paired.map(l=>button('compare',icon('preview')+' Compare '+esc(l.slice(9)),j.id+'|'+l.slice(9))).join('')+
+     labels.filter(l=>!paired.some(k=>k===l||k.replace('Before','After')===l)).map(l=>button('shot',icon('preview')+' '+esc(l.includes(' · ')?l:'Failed · '+l),j.id+'|'+l)).join('')+'</div>';
  }
  function renderFeed(){
    const feed=$('feed'),bottom=feed.scrollHeight-feed.clientHeight-feed.scrollTop<80;
@@ -231,23 +265,28 @@
    const total=prop=>data.delta.reduce((n,c)=>n+c[prop],0);
    const changes=data.delta?.length?'<div class="review"><div class="row">'+icon('code')+'<strong>'+data.delta.length+' file'+(data.delta.length===1?'':'s')+' changed</strong><span class="green">+'+total('added')+'</span><span class="red">−'+total('removed')+'</span>'+button('diff','View changes','','end')+'</div><div class="row"><code>'+esc(data.delta[0].path)+'</code>'+button('checks',data.checks.length?data.checks.filter(c=>c.state==='passed').length+' passed':'Check files','','end')+'</div></div>':'';
    const start='<div class="welcome">'+icon('spark')+'<h2>'+(key==='_inbox'?'What can I help with?':!data.files?.length?'What should we build?':esc(key))+'</h2><p>'+(!data.files?.length?(key==='_inbox'?'Ask a question or describe an edit. I’ll check where it belongs before changing existing files.':'Start with a prompt or import source files.'):'Ask about the project or describe a change.')+'</p><div class="row">'+(!data.files?.length?button('example','Try Pulse Counter')+button('upload','Import folder')+(data.owner?button('import','Copy from Discord'):''):button('code','Explore files')+button('runChecks','Run checks'))+'</div></div>';
+   const recent=jobs.at(-1),active=recent&&['queued','running'].includes(recent.state);
+   const tag=Object.values(recent?.models||{}).at(-1);
+   $('model').textContent=tag||'Auto · Local';
+   $('model').title=tag?'Model used in this task':'Models are chosen locally by task and available memory';
    let html='<div class="row muted">'+icon('lock')+(key==='_inbox'?'Private chat':'Private project')+'<span class="end">'+(key==='_inbox'?'Automatic workspace matching':(data.files?.length||0)+(data.files?.length===1?' file indexed':' files indexed'))+'</span></div>';
    if(!jobs.length)html+=start;
    for(const j of jobs){
      const last=j===jobs.at(-1);
      const review=j.log?.filter(m=>m.name==='Critic').at(-1);
      const message=j.error||(j.state==='done'?(j.mode==='ask'?j.output:j.mode==='test'?'Checks complete.':j.updates?.length||review?.text?.includes('Please revise')?'Changes saved and checked.':review?.text?.replace(/^Builder,\s*/,'')||'Project saved.'):j.detail);
-     html+='<div class="ask">'+esc(j.prompt)+'</div><article><div class="row identity">'+icon('spark')+esc(j.mode==='ask'?'Assistant':'Agent team')+'<span class="end '+(j.state==='done'?'green':j.state==='failed'?'red':'muted')+'">'+esc(j.stage)+'</span></div>'+
-       (message?'<div class="answer">'+esc(message)+'</div>':'')+
+     html+='<div class="ask">'+esc(j.prompt)+'</div><article class="'+(last&&active?'busy':'')+'"><div class="row identity">'+icon('spark')+esc(j.mode==='ask'?'Assistant':'Agent team')+'<span class="end '+(j.state==='done'?'green':j.state==='failed'?'red':'muted')+'">'+esc(j.stage)+'</span></div>'+
+       (j.proof?'<div class="proof"><b>'+esc(j.proof.stage)+'</b> · '+esc(j.proof.baseline)+(j.proof.attempt?' · Draft '+Number(j.proof.attempt):'')+'</div>':'')+
+       (message?'<div class="answer">'+markdown(message)+'</div>':'')+
        (j.updates||[]).map(u=>'<div class="ask">'+esc(u)+'</div>').join('')+activity(j)+shots(j)+
        (j.plan&&j.state==='approval'?'<div class="plan">'+esc(j.plan)+'</div>':'')+
        (j.state==='running'&&j.output?'<pre class="stream">'+esc(j.output.slice(-3600))+'</pre>':'')+
        (j.log?.length?button('log',icon('branch')+(openLogs.has(j.id)?'Hide work':'Show work')+' · '+j.log.length,j.id,'log'):'')+
-       (openLogs.has(j.id)?'<div class="detail">'+j.log.map(l=>'<b>'+esc(l.name)+' · '+esc(j.models[l.name]||'')+'</b><p>'+esc(l.text)+'</p>').join('')+'</div>':'')+
+       (openLogs.has(j.id)?'<div class="detail">'+j.log.map(l=>'<b>'+esc(l.name)+' · '+esc(j.models[l.name]||'')+'</b><div class="answer">'+markdown(l.text)+'</div>').join('')+'</div>':'')+
        '<div class="row">'+jobControls(j)+'</div></article>';
      if(last&&['running','queued'].includes(j.state)&&j.mode!=='ask')html+='<div class="pending">Working in the background. You can leave Studio.</div>';
    }
-   html+=changes;
+   if(!active)html+=changes;
    if(feed._html!==html){
      const scroll=feed.scrollTop;
      const expanded=new Set([...feed.querySelectorAll('details[open]')].map(el=>el.querySelector('summary').textContent));
@@ -258,9 +297,14 @@
    }
  }
  function renderChecks(){
-   const latest=data.jobs?.at(-1),items=latest?.checks?.length&&latest.state!=='done'?latest.checks:data.checks||[];
-   $('results').innerHTML=items.map(c=>'<section><div class="row"><strong>'+esc(c.command)+'</strong><span class="end '+(c.state==='passed'?'green':c.state==='failed'?'red':'muted')+'">'+esc(c.state)+'</span></div><p>'+esc(c.detail)+'</p></section>').join('')||'<p>Run checks to test the saved project.</p>';
-   $('results').insertAdjacentHTML('beforeend',shots(latest));
+   const jobs=data.jobs||[],latest=jobs.filter(j=>j.mode!=='ask').at(-1);
+   const active=jobs.some(j=>running(j)),inFlight=latest&&['queued','running'].includes(latest.state);
+   $('runChecks').disabled=active||key===inbox||!data.files?.length;
+   const items=inFlight||['review','failed'].includes(latest?.state)?latest.checks||[]:data.checks||[];
+   const status=inFlight?'<p class="working" role="status">'+esc(latest.stage)+' · Current run</p>':'';
+   const failed=!inFlight&&items.some(c=>c.state==='failed');
+   $('results').innerHTML=status+(items.map(c=>'<section><div class="row"><strong>'+esc(c.command)+'</strong><span class="end '+(c.state==='passed'?'green':c.state==='failed'?'red':'muted')+'">'+esc(c.state)+'</span></div><p>'+esc(c.detail)+'</p></section>').join('')||(!inFlight?'<p>Run checks to test the saved project.</p>':''))+
+     (failed&&!active?button('debug','Debug failed checks','','primary'):'')+shots(latest);
  }
  function panel(type,title,html){
    $('veil').classList.toggle('wide',['review','screenshot'].includes(type));
@@ -276,9 +320,15 @@
    panel('history','Project checkpoints',data.history.slice().reverse().map(h=>'<section><b>Before version '+(h.version+1)+'</b><p>'+esc(h.summary)+'</p>'+button('restore','Restore v'+h.version,h.version)+'</section>').join('')||'<p>Checkpoints appear after your first save.</p>');
  }
  function settings(){
-   panel('options','Project settings','<section><h3>Agent team</h3><p>Gemma 4 plans and reviews. Qwen Coder writes code when installed.</p><label>Automatic repair attempts <select id="retries">'+[0,1,2,3,4].map(n=>option(n)).join('')+'</select></label><label><input type="checkbox" id="vision"> Review browser screenshots with the local vision model</label></section>'+
+   panel('options','Project settings','<section><h3>Agent team</h3><p>Automatic routing considers task complexity, local GPU memory and vision support. Debug runs the original test again before saving.</p><label>Automatic repair attempts <select id="retries">'+[0,1,2,3,4].map(n=>option(n)).join('')+'</select></label><label><input type="checkbox" id="vision"> Review browser screenshots with the local vision model</label></section>'+
      '<section><h3>Project files</h3><p>Source is saved on the host in your private account. Import up to 180 text files and 512,000 characters. Exclude sensitive files.</p><div class="row">'+button('upload','Import folder')+(data.owner?button('import','Copy from Discord'):'')+button('reload','Reload project')+'</div></section>'+
      '<section><h3>Browser testing</h3><p>For an exact test, include actions such as <code>click "Add point" =&gt; "1"</code>. Previews block external requests.</p></section>');
+   if(key!==inbox){
+     const revision=data.preferencesRevision||0;
+     $('panel').insertAdjacentHTML('afterbegin','<section><h3>Project memory</h3><label for="notes">Coding preferences and project conventions</label><textarea id="notes" maxlength="1500" rows="4" placeholder="Use plain JavaScript. Preserve keyboard navigation."></textarea><div class="row">'+button('remember','Save preferences','','primary')+'<span id="remembered" role="status"></span></div><small>Private to this project. Clear and save to forget these notes.</small></section>');
+     $('notes').value=data.preferences||'';
+     $('notes').dataset.revision=revision;
+   }
    $('retries').value=retries;$('vision').checked=vision;
    $('vision').parentElement.insertAdjacentHTML('afterend','<label><input type="checkbox" id="reviewMode"> Review individual changes before saving</label>');
    $('reviewMode').checked=review;$('reviewMode').onchange=e=>{review=e.target.checked;savePrefs();};
@@ -411,7 +461,7 @@
    button.disabled=true;
    try{await run($('mode').value,$('prompt').value.trim());}finally{button.disabled=false;}
  });
- $('mode').onchange=()=>{$('prompt').placeholder={auto:'Ask anything, or describe a change…',ask:'Ask about your code…',plan:'Describe a change to plan before editing…',build:'Describe what to build or change…'}[$('mode').value];};
+ $('mode').onchange=()=>{$('prompt').placeholder={auto:'Ask anything, or describe a change…',ask:'Ask about your code…',debug:'What went wrong? Include the expected result…',plan:'Describe a change to plan before editing…',build:'Describe what to build or change…'}[$('mode').value];};
  $('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('send').requestSubmit();}};
  $('veil').onclick=e=>{if(e.target===$('veil'))dismiss();};
  dialog.oncancel=e=>{if(drawer){e.preventDefault();dismiss();}};
@@ -419,6 +469,38 @@
  root.addEventListener('click',guard(async e=>{
    const b=e.target.closest('button');if(!b)return;
    const {act,id,tab:page}=b.dataset;
+   if(act==='remember'){
+     const gen=epoch,n=$('notes');b.disabled=true;
+     try{
+       const result=await transport({key,action:'preferences',notes:n.value,revision:Number(n.dataset.revision)});
+       if(epoch!==gen||!n.isConnected)return;
+       Object.assign(data,result);n.dataset.revision=result.preferencesRevision;$('remembered').textContent='Saved';
+     }catch(err){if(n.isConnected)$('remembered').textContent=err.message;}finally{b.disabled=false;}
+     return;
+   }
+   if(act==='jump'){
+     const target=codeTarget(id);
+     if(!target||!clean())return;
+     file=target[0];showPane('code');renderFiles();
+     const source=$('source'),lines=source.value.split('\n'),line=Math.min(target[1],lines.length)-1;
+     const start=lines.slice(0,line).reduce((n,l)=>n+l.length+1,0);
+     source.focus();source.setSelectionRange(start,start+lines[line].length);
+     source.scrollTop=Math.max(0,(line-3)*(parseFloat(getComputedStyle(source).lineHeight)||20));syncScroll();return;
+   }
+   if(act==='debug'){
+     const latest=data.jobs.filter(j=>j.mode!=='ask').at(-1);
+     const checks=latest?.state==='failed'?latest.checks:data.checks;
+     $('mode').value='debug';$('mode').onchange();
+     $('prompt').value=('Reproduce and fix these failed checks. '+(checks||[]).filter(c=>c.state==='failed').map(c=>c.command+' — '+c.detail).join('\n')).slice(0,1800);
+     $('prompt').focus();return;
+   }
+   if(act==='compare'){
+     const gen=epoch,[job,viewport]=id.split('|');
+     const pair=await Promise.all(['Before','After'].map(side=>transport({key,action:'screenshot',id:job,label:side+' · '+viewport})));
+     if(epoch!==gen||!dialog.open)return;
+     panel('screenshot','Compare · '+viewport,'<div class="comparison">'+['Before','After'].map(side=>'<figure><figcaption>'+side+'</figcaption><img alt="'+side+' change"></figure>').join('')+'</div>');
+     $('panel').querySelectorAll('img').forEach((img,i)=>{img.src='data:image/jpeg;base64,'+pair[i].image;});return;
+   }
    if(act==='impact'){
      if(!file||!clean())return;
      const gen=epoch,graph=await transport({key,action:'impact',path:file});
@@ -453,7 +535,7 @@
      const gen=epoch,[job,label]=id.split('|');
      const {image}=await transport({key,action:'screenshot',id:job,label});
      if(gen!==epoch||!dialog.open)return;
-     panel('screenshot','Failed browser check · '+label,'<img alt="Browser at the point of failure">');
+     panel('screenshot','Browser capture · '+label,'<img alt="Browser at the point of failure">');
      $('panel').querySelector('img').src='data:image/jpeg;base64,'+image;
      return;
    }

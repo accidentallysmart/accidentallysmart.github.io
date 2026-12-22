@@ -214,7 +214,7 @@
    if(!rows.length)return '';
    const opened=traces.has(j.id);
    const step=rows.at(-1);
-   const summary=running(j)&&j.state!=='review'&&j.state!=='approval'?step.command:rows.length+' steps · '+j.stage;
+   const summary=running(j)&&j.state!=='review'&&j.state!=='approval'?step.command:rows.length+(rows.length===1?' step · ':' steps · ')+j.stage;
    return '<div class="trace">'+button('trace',icon('code')+esc(summary)+(opened?'  ▴':'  ▾'),j.id)+
      (opened?'<ol>'+rows.map(r=>{
        const label=r.state==='failed'?'Failed · ':r.state==='running'?'Running · ':r.state==='passed'?'Passed · ':r.state==='skipped'?'Skipped · ':'';
@@ -423,7 +423,7 @@
      if(!file||!clean())return;
      const gen=epoch,graph=await transport({key,action:'impact',path:file});
      if(gen!==epoch||!dialog.open)return;
-     panel('impact','Dependencies and impact','<p>'+esc(file)+' · '+graph.indexed+' files inspected</p><h3>Potentially affected</h3><p>'+
+     panel('impact','Dependencies and impact','<p>'+esc(file)+' · '+graph.indexed+(graph.indexed===1?' file':' files')+' inspected</p><h3>Potentially affected</h3><p>'+
        esc(graph.dependents.join(', ')||'No references found')+'</p><h3>References</h3>'+
        graph.edges.map(e=>'<section><strong>'+esc(e.from)+' → '+esc(e.to)+'</strong><p>'+esc(e.because)+'</p></section>').join('')+
        '<p>Symbol and data matches are suggestions. Dynamically loaded files may be missing.</p>');

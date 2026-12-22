@@ -197,6 +197,7 @@ function renderNavigation() {
 }
 
 function showSignIn() {
+  window.CodeStudio?.reset();
   clearDeveloperBuffers();
   state.ownerVerified = false;
   state.platform = null;

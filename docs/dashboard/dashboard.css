@@ -1,11 +1,20 @@
 @font-face{font-family:Jakarta;src:url(/art/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
 :root{--display:Jakarta,system-ui,sans-serif;--body:Jakarta,system-ui,sans-serif}
-#sign-in{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(125deg,#24035cbd,#090710e0 54%,#470000ad),url(/art/horizon.webp) center/cover}
-#sign-in>div{width:min(430px,100%);padding:clamp(24px,5vw,46px);background:#101320ee;border:1px solid #34364c;border-radius:22px}
+#sign-in{min-height:100dvh;display:grid;grid-template-columns:100%;place-items:center;padding:clamp(16px,3vw,40px);background:#030305}
+#sign-in .login-card{padding:clamp(24px,3vw,42px);background:#101016;border:1px solid #ffffff20;border-radius:20px}
+#view-overview .ripple-banner{margin-bottom:16px}
+#view-overview .page-heading{margin:0;padding:clamp(22px,3vw,38px);overflow-wrap:anywhere}
+#view-overview .page-heading p{color:#ccc8d5;line-height:1.6}
+@media(max-width:620px){
+  #sign-in .login-card{padding:16px 4px;background:none;border:0}
+  #view-overview .page-heading{padding:6px 16px 22px}
+}
 .wordmark{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:-.055em;font-weight:800}
 #sign-in h1{font-size:30px;letter-spacing:-.05em;margin:38px 0 12px}
 #sign-in p{color:#c5c7d9;line-height:1.6;margin-bottom:26px}
-#sign-in .button{width:100%;min-height:46px}
+#sign-in .button{width:100%;min-height:46px;white-space:normal;text-align:center}
+#sign-in .button+.button{margin-top:10px}
+#sign-in .login-card .button-secondary{background:#1a1723;color:#e3ddee;box-shadow:inset 0 0 0 1px #ffffff30}
 #sign-in .back-link{display:block;text-align:center;margin-top:20px;color:#b6b9cd;font-size:14px}
 #dashboard{background:var(--brand-black)}
 .sidebar{background:#10121e;padding:24px 16px}

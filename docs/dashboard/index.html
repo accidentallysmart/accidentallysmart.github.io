@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="./dashboard.css">
   <link rel="stylesheet" href="/assistant-tools.css">
   <link rel="stylesheet" href="/plugins.css">
+  <link rel="stylesheet" href="/ripples.css">
+  <script defer src="/ripples.js"></script>
   <script defer src="/plugins.js"></script>
   <script defer src="/assistant-tools.js"></script>
   <script defer src="/developer-diff.js"></script>
@@ -39,13 +41,16 @@
 </head>
 <body>
   <main id="sign-in">
-    <div>
-      <a draggable="false" href="/" class="wordmark"><img draggable="false" src="/art/mark.svg" width="32" height="32" alt="">AccidentallySmart</a>
-      <h1>Open your workspace</h1>
-      <p id="sign-in-status" role="status">Use your @username or Discord to open your workspace. Choose Discord for server administration.</p>
-      <a draggable="false" class="button button-primary" href="/dashboard/" data-discord-login>Continue with Discord</a>
-      <a class="button button-secondary" href="/account/">Username or other sign-in options</a>
-      <a class="back-link" href="/">← Back to the hub</a>
+    <div class="ripple-welcome">
+      <div class="ripple-art"></div>
+      <div class="login-card">
+        <a draggable="false" href="/" class="wordmark"><img draggable="false" src="/art/mark.svg" width="32" height="32" alt="">AccidentallySmart</a>
+        <h1>Open your workspace</h1>
+        <p id="sign-in-status" role="status">Use your @username or Discord to open your workspace. Choose Discord for server administration.</p>
+        <a draggable="false" class="button button-primary" href="/dashboard/" data-discord-login>Continue with Discord</a>
+        <a class="button button-secondary" href="/account/">Username or other sign-in options</a>
+        <a class="back-link" href="/">← Back to the hub</a>
+      </div>
     </div>
   </main>
   <div id="dashboard" class="dashboard hidden">
@@ -58,7 +63,12 @@
       <header class="dash-topbar"><div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="current-breadcrumb">Overview</strong></div><div class="global-search" id="global-search"><span aria-hidden="true">⌕</span><input id="global-search-input" type="search" autocomplete="off" placeholder="Search chats, files, projects, tasks…" aria-label="Search your AccidentallySmart workspace"><div id="global-search-results" class="global-search-results hidden" role="listbox"></div></div><div class="topbar-right"><span id="connection-state" class="connection"><i></i> CONNECTED</span><span id="sync-state" class="sync-state">SYNCED</span><div class="profile-menu"><button id="profile-toggle" class="user-chip" type="button" aria-controls="profile-options" aria-expanded="false"><img draggable="false" id="top-avatar" alt=""><span id="top-username">Discord user</span><span aria-hidden="true">⌄</span></button><div id="profile-options" class="profile-options" hidden><button type="button" data-open-view="account">My Account</button><button type="button" data-open-view="settings">Devices &amp; preferences</button><button type="button" data-open-view="analytics">Usage</button><a href="/">Public hub</a><button id="logout-button" type="button">Sign out</button></div></div></div></header>
       <div class="dash-content">
         <section id="view-overview" class="dash-view hidden">
-<nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="overview" >Recent activity</button><button type="button" class="button button-secondary button-small" data-open-view="notifications" >Notifications <span data-notification-count class="nav-count hidden">0</span></button></nav><div class="page-heading"><div><h1>Home<span>.</span></h1><p id="welcome-line"></p></div><time class="heading-date" id="today-label"></time></div><p id="home-status" role="status">Checking backend and AI host…</p><div class="content-grid overview-grid"><section class="panel"><h2>Recent AI chats</h2><div id="home-chats" class="stack-list"></div><button class="button button-secondary" type="button" data-open-view="ai">Open AI</button></section><section class="panel"><h2>Community messages</h2><div id="home-unread" class="stack-list"></div><button class="button button-secondary" type="button" data-open-view="community">Open Discord</button></section></div><section class="panel home-activity"><h2>Activity</h2><div id="home-activity" class="stack-list"></div></section>
+<nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="overview" >Recent activity</button><button type="button" class="button button-secondary button-small" data-open-view="notifications" >Notifications <span data-notification-count class="nav-count hidden">0</span></button></nav>
+          <div class="ripple-banner">
+            <div class="ripple-art"></div>
+            <div class="page-heading"><div><time class="heading-date" id="today-label"></time><h1>Home<span>.</span></h1><p id="welcome-line"></p></div></div>
+          </div>
+          <p id="home-status" role="status">Checking backend and AI host…</p><div class="content-grid overview-grid"><section class="panel"><h2>Recent AI chats</h2><div id="home-chats" class="stack-list"></div><button class="button button-secondary" type="button" data-open-view="ai">Open AI</button></section><section class="panel"><h2>Community messages</h2><div id="home-unread" class="stack-list"></div><button class="button button-secondary" type="button" data-open-view="community">Open Discord</button></section></div><section class="panel home-activity"><h2>Activity</h2><div id="home-activity" class="stack-list"></div></section>
         </section>
 
         <section id="view-analytics" class="dash-view hidden"><nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="account" >Profile</button><button type="button" class="button button-secondary button-small" data-open-view="settings" >Devices & preferences</button><button type="button" class="button button-secondary button-small" data-open-view="analytics" >Usage</button></nav>

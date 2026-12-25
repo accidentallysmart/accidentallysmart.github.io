@@ -23,7 +23,9 @@
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/download/download.css">
-  <link rel="stylesheet" href="/download/server/server.css?v=2">
+  <link rel="stylesheet" href="/ripples.css">
+  <link rel="stylesheet" href="/download/server/server.css?v=3">
+  <script defer src="/ripples.js"></script>
   <script defer src="/download/server/setup.js?v=2"></script>
 </head>
 <body id="product">
@@ -38,8 +40,8 @@
     </div>
   </header>
   <main>
-    <section class="hero">
-      <img src="/art/horizon.webp" draggable="false" alt="">
+    <section class="hero ripple-hero">
+      <div class="ripple-art"></div>
       <div class="wrap">
         <h1>AccidentallySmart<br><span>for Linux servers</span></h1>
         <p>Host a website, Discord bot or Minecraft world on your own Linux machine. Manage it over SSH and view its status in Consumer.</p>
@@ -69,7 +71,7 @@
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=aff63fbe","node.zip")' &amp;&amp; echo "aff63fbee871ea3280aa835684a67abf550e91de7ae83db81bfac02d47ed30f7  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=7a6f7394","node.zip")' &amp;&amp; echo "7a6f7394e9dd145d25f7054dad213a602fcca3100647d4b1d51c584cee63421e  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
       <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>

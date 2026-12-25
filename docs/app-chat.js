@@ -131,7 +131,7 @@ async function loadCommunityChat(quiet = false) {
 }
 
 async function openCommunityDm(userId) {
-  if (!/^\d{17,20}$/.test(String(userId || ''))) return;
+  if (!/^(?:\d{17,20}|site_[a-f0-9]{32})$/.test(String(userId || ''))) return;
   state.communityActiveType = 'dm';
   state.communityActiveUserId = String(userId);
   state.communityMessages = [];

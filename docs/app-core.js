@@ -143,7 +143,7 @@ async function api(url, options = {}) {
       setApiToken('');
       localStorage.removeItem(ME_CACHE_KEY);
       showSignIn();
-      if (hadSession) showToast(payload.error || 'Your Discord session expired. Please sign in again.');
+      if (hadSession) showToast(payload.error || 'Your session expired. Please sign in again.');
     }
     const error = new Error(payload.error || `Request failed (${response.status}).`);
     error.status = response.status;
@@ -336,23 +336,25 @@ function renderGuildCards() {
   const accountList = $('#account-guild-list');
   const available = state.guilds;
   $$('[data-moderation-tab]').forEach(tab => { tab.hidden = !state.ownerVerified || !available.some(guild => guild.moderationReady); });
-  $('#guild-total-label').textContent = `${state.me.totalGuilds} found`;
+  $('#guild-total-label').textContent = state.me.savedGuilds?'Last Discord sign-in':`${state.me.totalGuilds} found`;
 
   if (!available.length) {
     grid.innerHTML = '<div class="loading-block">No Discord servers were returned for this account.</div>';
-    accountList.innerHTML = '<div class="muted-empty">No connected communities yet.</div>';
+    accountList.innerHTML = state.me.savedGuilds
+      ? '<div class="muted-empty"><a href="/account/">Sign in with Discord</a> to refresh communities.</div>'
+      : '<div class="muted-empty">No connected communities yet.</div>';
     return;
   }
 
   grid.innerHTML = available.map((guild) => {
-    const status = guild.moderationReady ? 'Moderation ready' : guild.canModerate ? 'AccidentallySmart bot not detected' : 'Member access';
+    const status = state.me.savedGuilds ? 'Sign in with Discord to refresh' : guild.moderationReady ? 'Moderation ready' : guild.canModerate ? 'AccidentallySmart bot not detected' : 'Member access';
     const tag = guild.moderationReady ? 'button' : 'div';
     const openAttrs = guild.moderationReady ? `data-select-guild="${escapeHtml(guild.id)}" type="button"` : '';
     const arrow = guild.moderationReady ? '<span class="guild-open">↗</span>' : '';
     return `<${tag} class="guild-card" ${openAttrs}>${guildAvatarMarkup(guild)}<span class="guild-card-copy"><b>${escapeHtml(guild.name)}</b><small>${escapeHtml(status)}</small></span>${arrow}</${tag}>`;
   }).join('');
 
-  accountList.innerHTML = available.slice(0, 24).map((guild) => `<div class="account-guild-row">${guildAvatarMarkup(guild)}<span><b>${escapeHtml(guild.name)}</b><small>${guild.canAdmin ? 'Administrator access' : guild.canModerate ? 'Moderator access' : 'Member'}</small></span></div>`).join('');
+  accountList.innerHTML = available.slice(0, 24).map((guild) => `<div class="account-guild-row">${guildAvatarMarkup(guild)}<span><b>${escapeHtml(guild.name)}</b><small>${state.me.savedGuilds ? 'Last Discord sign-in' : guild.canAdmin ? 'Administrator access' : guild.canModerate ? 'Moderator access' : 'Member'}</small></span></div>`).join('');
 
   const manageable = available.filter((guild) => guild.moderationReady);
 

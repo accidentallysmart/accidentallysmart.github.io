@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="/brand.css">
 <link rel="stylesheet" href="/hub.css">
 <link rel="stylesheet" href="/clip/clip.css?v=4">
-<link rel="stylesheet" href="/account/account.css">
+<link rel="stylesheet" href="/account/account.css?v=3">
 <script defer src="/app-config.js"></script>
 <script defer src="/sign-in.js"></script>
-<script defer src="/account/account.js?v=2"></script>
+<script defer src="/account/account.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -23,6 +23,11 @@
 <main class="wrap">
  <div class="heading"><h1>Your <span>account</span></h1><button id="logout" hidden>Sign out</button></div>
  <p id="message" role="status">Checking your sign-in…</p>
+ <section class="card" id="desktop" hidden>
+  <h2>Sign in to Consumer</h2>
+  <p id="device"></p>
+  <button class="action" id="handoff" hidden></button>
+ </section>
  <section class="card" id="backup" hidden>
   <h2>Save your recovery code</h2><p>This code can reset your password. Keep it in your password manager. It is shown once, and a reset replaces it.</p>
   <code id="recovery-code"></code>
@@ -38,11 +43,17 @@
    <button class="action" id="enter">Sign in</button>
    <button id="forgot" type="button">Use recovery code</button>
   </form>
-  <section class="card">
-   <h2>Already use Discord?</h2>
-   <p>Continue to your existing Discord profile. You can connect an @username from here after signing in.</p>
+  <section class="card" id="alternatives">
+   <h2>Other ways to sign in</h2>
    <button class="discord">Continue with Discord ↗</button>
+   <button data-provider="google" hidden>Continue with Google ↗</button>
+   <button data-provider="steam" hidden>Continue with Steam ↗</button>
+   <p>Connect a sign-in once to use the same chats, servers and files. If you already have a username, use it when asked.</p>
    <p>Discord server permissions and private Owner controls always require verified Discord sign-in.</p>
+  </section>
+  <section class="card" id="pending" hidden>
+   <h2 id="pending-name"></h2><p id="pending-detail"></p>
+   <a class="site-account" href="/account/">Cancel connection</a>
   </section>
  </section>
  <section id="signed-in" class="columns" hidden>
@@ -64,26 +75,36 @@
      <form id="change" class="stack">
       <label>Current password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
       <label>New password<input type="password" id="new-password" autocomplete="new-password" required minlength="15" maxlength="128"></label>
-      <button>Change and sign out other password sessions</button>
+      <button>Change and sign out other sessions</button>
      </form>
     </details>
    </section>
   </div>
   <section class="card">
-   <h2>Connections</h2>
+   <h2>Connected sign-ins</h2>
+   <small>Linked sign-ins open this username’s chats, servers, projects and clipboard. Use Discord for server administration and Owner controls.</small>
    <p id="identity"></p>
    <button class="discord" id="connect">Connect Discord ↗</button>
+   <div id="other-connections" class="stack"></div>
    <form id="link" class="stack" hidden>
     <label>Existing @username<input id="link-handle" maxlength="25" autocomplete="username" required></label>
     <label>Site password<input id="link-password" type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
-    <button>Link this Discord account</button>
-    <button type="button" id="new-account">Create an @username first</button>
+    <button>Connect this Discord account</button>
+    <button type="button" id="new-account">Create a username with Discord</button>
    </form>
    <form class="stack" id="unlink" hidden>
+    <label>Disconnect a sign-in<select id="disconnect-method"></select></label>
     <label>Confirm with your site password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
-    <button>Disconnect Discord</button>
+    <button>Disconnect</button>
    </form>
-   <small>Linking shares your @username and personal clipboard across sign-ins. Workspaces, plugin permissions and Discord privileges stay separate.</small>
+   <details id="import-panel" hidden>
+    <summary>Import earlier Discord data</summary>
+    <form class="stack" id="import">
+     <p>Copy earlier AI chats, files, projects and offline server listings. Originals stay in the old profile. Imported automations start disabled. This leaves old private messages, plugin authorizations and local server files in place.</p>
+     <label>Site password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+     <button>Import my earlier data</button>
+    </form>
+   </details>
    <a class="site-account" id="plugins" href="/dashboard/#plugins">Other connections in Plugins ↗</a>
   </section>
  </section>

@@ -1336,6 +1336,7 @@ function loadMeIntoDashboard(data, offline = false) {
   setConnectionState(!offline, offline ? 'BACKEND OFFLINE' : 'API CONNECTED');
   setView(location.hash==='#plugins' ? 'plugins' : /^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
   $('#settings-account').innerHTML = `
+    <div class="detail-row"><span>Sign-in methods</span><a href="/account/">Manage connected accounts ↗</a></div>
     <div class="detail-row"><span>Account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
     <div class="detail-row"><span>User ID</span><b>${escapeHtml(data.user.id)}</b></div>
     <div class="detail-row"><span>Session expires</span><b>${data.sessionExpiresAt ? escapeHtml(new Date(data.sessionExpiresAt).toLocaleString()) : 'Managed by server'}</b></div>
@@ -1525,7 +1526,7 @@ async function initialize() {
 
   try {
     const data = await api('/api/me', { signal: AbortSignal.timeout(12000) });
-    if (!data.user?.id) throw new Error('Discord could not verify this account.');
+    if (!data.user?.id) throw new Error('Could not verify this account.');
     cacheMe(data);
     loadMeIntoDashboard(data, false);
     try { await loadWorkspace(); startWorkspaceSync(); } catch (error) { showToast(`Workspace sync is temporarily unavailable: ${error.message}`); startWorkspaceSync(); }
@@ -1534,7 +1535,7 @@ async function initialize() {
     const cached = restoreCachedMe();
     if (getApiToken() && cached && error.status !== 401) {
       loadMeIntoDashboard(cached, true);
-      showToast('Your saved Discord session is still here. The AccidentallySmart host is unreachable, so this view is read-only until it reconnects.');
+      showToast('Your session is saved. The AccidentallySmart host is unreachable, so this view is read-only until it reconnects.');
       state.workspace = { revision: 0, projects: [], tasks: [], notes: [], automations: [], conversations: [], files: [], notifications: [] };
       renderWorkspace();
       startWorkspaceSync();

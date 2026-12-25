@@ -13,3 +13,12 @@ details form{padding-top:16px}
 #recovery-code{padding:15px;overflow-wrap:anywhere;background:#0d0a13;border-radius:10px;user-select:all}
 .discord{background:#5347bd;border-color:#8072ea;color:#fff;padding:13px}
 #method{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+#desktop{margin-bottom:20px}
+#other-connections:empty{display:none}
+.card select{background:#0a0710;color:white;border:1px solid #524161;border-radius:10px;padding:12px;font:inherit}
+.card small{line-height:1.6;color:var(--muted)}
+.card p{margin:0}
+#unlink{border-top:1px solid #3c304b;padding-top:18px}
+#google-card{max-width:460px;margin:auto;align-items:center;text-align:center}
+button[data-provider=steam]{background:#173451;border-color:#316486;color:#fff}
+button[data-provider=google]{background:#fff;color:#202124}

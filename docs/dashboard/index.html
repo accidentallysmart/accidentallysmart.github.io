@@ -27,6 +27,9 @@
   <link rel="stylesheet" href="/product.css">
   <link rel="stylesheet" href="./dashboard.css">
   <link rel="stylesheet" href="/assistant-tools.css">
+  <link rel="stylesheet" href="/my-domains.css">
+  <script defer src="/dashboard/domain-test.js"></script>
+  <script defer src="/my-domains.js"></script>
   <link rel="stylesheet" href="/plugins.css">
   <link rel="stylesheet" href="/ripples.css">
   <script defer src="/ripples.js"></script>
@@ -36,7 +39,7 @@
   <script defer src="/studio.js?v=debug-2" data-platform="website"></script>
   <script defer src="/discord-composer.js"></script>
   <script defer src="./pastebin.js"></script>
-  <script defer src="/app-core.js?v=accounts-3"></script><script defer src="/app-chat.js?v=accounts-3"></script><script defer src="/app-project.js?v=dashboard-tools-4"></script><script defer src="/app-system.js?v=accounts-3"></script>
+  <script defer src="/app-core.js?v=domains-1"></script><script defer src="/app-chat.js?v=domains-1"></script><script defer src="/app-project.js?v=dashboard-tools-4"></script><script defer src="/app-system.js?v=domains-1"></script>
   <script defer src="/minecraft-tools.js"></script>
 </head>
 <body>
@@ -289,6 +292,7 @@
           <section id="owner-workspace-admin" class="panel owner-workspace-admin hidden"><div class="panel-heading"><div><div class="section-kicker">OWNER-ONLY ADMINISTRATION</div><h2>Private user workspaces</h2><p>Read-only review, ZIP export and deletion across chat workspaces. Every action is recorded in the private host audit log.</p></div><button id="owner-workspaces-refresh" class="button button-secondary button-small" type="button">↻ Refresh</button></div><div id="owner-workspace-list" class="owner-workspace-list"><div class="muted-empty">Load the owner workspace list.</div></div><div id="owner-workspace-detail" class="owner-workspace-detail hidden"></div></section>
         </section>
 
+        <section id="view-domains" class="dash-view hidden"></section>
         <section id="view-plugins" class="dash-view plug-page hidden"></section>
         <section id="view-settings" class="dash-view hidden"><nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="account" >Profile</button><button type="button" class="button button-secondary button-small" data-open-view="settings" >Devices & preferences</button><button type="button" class="button button-secondary button-small" data-open-view="analytics" >Usage</button></nav>
           <div class="page-heading"><div><div class="section-kicker">ACCOUNT & SECURITY</div><h1>Settings<span>.</span></h1><p>Manage your signed-in session and review how AccidentallySmart protects connected services.</p></div></div>

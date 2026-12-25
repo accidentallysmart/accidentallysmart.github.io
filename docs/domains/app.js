@@ -12,7 +12,7 @@ function update(){
   document.querySelector('#term').textContent=years.selectedOptions[0].textContent;
   for(const row of document.querySelectorAll('tr[data-cents]')){
     row.querySelector('span').textContent=valid?name:'';
-    row.cells[3].textContent='$'+(Number(row.dataset.cents)*Number(years.value)/100).toFixed(2);
+    row.cells[3].textContent='$'+((Number(row.dataset.cents)+Number(row.dataset.renew)*(Number(years.value)-1))/100).toFixed(2);
   }
 }
 label.addEventListener('input',update);

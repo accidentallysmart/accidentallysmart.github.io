@@ -32,7 +32,7 @@ function configureLoginLinks(desktopIntent = null, game = null) {
         sessionStorage.setItem('arcade-selection',game);
       }
       else sessionStorage.removeItem('arcade-login-state');
-      if (/^#paste=[a-f0-9]{64}$/.test(location.hash)) sessionStorage.setItem('paste-return',location.hash);
+      if (location.hash==='#domains'||/^#paste=[a-f0-9]{64}$/.test(location.hash)) sessionStorage.setItem('paste-return',location.hash);
       else sessionStorage.removeItem('paste-return');
       window.location.assign(`${loginUrl}?client_state=${encodeURIComponent(browserState)}`);
     });

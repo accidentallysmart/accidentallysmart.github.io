@@ -1334,7 +1334,7 @@ function loadMeIntoDashboard(data, offline = false) {
   $('#sign-in').classList.add('hidden');
   $('#dashboard').classList.remove('hidden');
   setConnectionState(!offline, offline ? 'BACKEND OFFLINE' : 'API CONNECTED');
-  setView(location.hash==='#plugins' ? 'plugins' : /^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
+  setView(location.hash==='#domains' ? 'domains' : location.hash==='#plugins' ? 'plugins' : /^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
   $('#settings-account').innerHTML = `
     <div class="detail-row"><span>Sign-in methods</span><a href="/account/">Manage connected accounts ↗</a></div>
     <div class="detail-row"><span>Account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
@@ -1507,7 +1507,7 @@ async function initialize() {
       }
       const paste = sessionStorage.getItem('paste-return');
       sessionStorage.removeItem('paste-return');
-      if (/^#paste=[a-f0-9]{64}$/.test(paste)) history.replaceState({}, '', paste);
+      if (paste==='#domains'||/^#paste=[a-f0-9]{64}$/.test(paste)) history.replaceState({}, '', paste);
       showToast('Discord account connected. Your login will persist between refreshes.', false);
     } catch (error) {
       sessionStorage.removeItem(BROWSER_STATE_KEY);

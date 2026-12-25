@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.10.0",
-    "size": 55865117,
-    "sha256": "0E3515DFD2E7C30FA3DCBDE60DBE4009973A7DA79D0D66C7C84D4C08D663E71E",
-    "signature": "hTEi3R8fKbqRN5CwAUI5MDyjqUiiteNpU2odFnL0yLl5v+yKFGb1CxbeUHzMvT+vdAFwDpZT03vUpIJPOAclFw==",
+    "version": "1.11.0",
+    "size": 55877593,
+    "sha256": "76CE4E48C47906C6CAB9AE56451CF9F73F4C54248C75758E07517E4083DDD643",
+    "signature": "ur0/zNArusl1j6EKwe3kg5FUJoeb4fqRT6ISbTa+Tu3tUfAbJwhzA4FBMRFDCfopyxosk4ZYekKWRzzGyK2yLQ==",
     "notes": [
-      "Check PC memory and disk space, export a verified Minecraft backup and explore home server tools. Linked sign-ins share your workspace."
+      "Try My Domains with simulated checkout, DNS, Minecraft records and renewals. Your test names sync with the web dashboard."
     ]
   }
 ]

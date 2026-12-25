@@ -184,7 +184,7 @@ const navigation = [
     ['developer', 'Developer Studio', 'm7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18']
   ]]
 ];
-const memberViews = new Set(['plugins','ai','projects','pastebin','community','account','settings','analytics','ai-tasks','favorites']);
+const memberViews = new Set(['domains','plugins','ai','projects','pastebin','community','account','settings','analytics','ai-tasks','favorites']);
 const canOpen = view => state.ownerVerified === true || memberViews.has(view);
 
 function renderNavigation() {
@@ -216,6 +216,7 @@ function renderNavigation() {
     group.append(heading, ...views.map(link));
     nav.append(group);
   }
+  nav.append(link(['domains', 'My Domains', 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18']));
   nav.append(link(['plugins', 'Plugins', 'M7 3v5m10-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4']));
   nav.append(link(['account', 'My Account', 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z']));
   for (const element of $$('[data-owner-nav]')) element.classList.toggle('hidden', !state.ownerVerified);
@@ -226,6 +227,7 @@ function renderNavigation() {
 }
 
 function showSignIn() {
+  window.AssDomains?.reset();
   window.AssPlugins?.reset();
   window.CodeStudio?.reset();
   clearDeveloperBuffers();
@@ -295,7 +297,7 @@ function setView(view, { skipGuildLoad = false } = {}) {
   $$('.area-links [data-open-view]').forEach(button => {
     if (button.dataset.openView === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
-  const names = { plugins: 'Plugins', overview: 'Home', analytics: 'Usage', ai: 'AI Chat', pastebin: 'Pastebin', 'ai-tasks': 'AI / Background tasks', community: 'Discord / Messages', servers: 'Discord / Servers', events: 'Discord / Events', studio: 'Creative Studio', automation: 'Automation', notifications: 'Home / Notifications', favorites: 'AI / Saved items', minecraft: 'Minecraft', games: 'Host servers', account: 'Account', moderation: 'Discord / Moderation', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Devices & preferences' };
+  const names = { domains: 'My Domains', plugins: 'Plugins', overview: 'Home', analytics: 'Usage', ai: 'AI Chat', pastebin: 'Pastebin', 'ai-tasks': 'AI / Background tasks', community: 'Discord / Messages', servers: 'Discord / Servers', events: 'Discord / Events', studio: 'Creative Studio', automation: 'Automation', notifications: 'Home / Notifications', favorites: 'AI / Saved items', minecraft: 'Minecraft', games: 'Host servers', account: 'Account', moderation: 'Discord / Moderation', projects: 'Projects & Files', developer: 'Developer Studio', desktop: 'Desktop Link', system: 'System Control Center', settings: 'Devices & preferences' };
   $('#current-breadcrumb').textContent = names[view] || 'Home';
   if (view === 'desktop' || view === 'system') refreshDesktopData();
   if (view === 'studio') refreshDesktopJobs();
@@ -308,6 +310,8 @@ function setView(view, { skipGuildLoad = false } = {}) {
   if (view === 'projects') { renderWorkspace(); loadChatSummaries().catch(error => showToast(error.message)); }
   if (view === 'developer') { renderDeveloperStudio(); loadDeveloperFolder(state.developerPath).catch(error => showToast(error.message)); refreshProjectAudit().catch(error => showToast(error.message)); refreshProjectSyncIssues().catch(error => showToast(error.message)); refreshProjectBackups().catch(error => showToast(error.message)); }
   if (view === 'pastebin') loadPastes();
+  if (view === 'domains') window.AssDomains.mount($('#view-domains'),payload=>api('/api/domains',{method:'POST',body:JSON.stringify(payload)}));
+  if (view === 'domains' && state.ownerVerified) window.ownerDomainTest($('#view-domains'),api);
   if (view === 'plugins') window.AssPlugins.mount($('#view-plugins'), {
     api:payload=>api('/api/plugins',{method:'POST',body:JSON.stringify(payload)}),
     open:url=>{

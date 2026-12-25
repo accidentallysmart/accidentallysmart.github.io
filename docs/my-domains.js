@@ -1,0 +1,121 @@
+'use strict';
+window.AssDomains=(()=>{
+  let generation=0,root;
+  const usd=n=>'$'+(n/100).toFixed(2);
+  function reset(){generation++;root?.replaceChildren();root=null;}
+  async function mount(target,api){
+    reset();
+    root=target;
+    const id=generation;
+    const el=(tag,text,style)=>{
+      const node=document.createElement(tag);
+      if(text!==undefined)node.textContent=text;
+      if(style)node.className=style;
+      return node;
+    };
+    function button(title,action,style){
+      const b=el('button',title,style);
+      b.type='button'; b.onclick=action;
+      return b;
+    }
+    const box=el('div',undefined,'md-wrap');
+    box.innerHTML='<small>DOMAIN LAB &nbsp; / &nbsp; SIMULATION</small><h1>My Domains</h1>'+
+      '<p>Practice with sample names. No real registration, PayPal charge or DNS change. Use example data only. Your account saves the simulation across devices.</p>'+
+      '<div class="md-message" role="status"></div><div class="md-body"></div>';
+    target.replaceChildren(box);
+    const msg=box.querySelector('.md-message'),body=box.querySelector('.md-body');
+    let state,busy=false,selected,search='',suffix='com';
+    async function send(action,fields={},note=''){
+      if(busy||id!==generation)return;
+      busy=true;body.inert=true;msg.textContent='Loading…';
+      try{
+        const next=await api({action,revision:state?.revision,...fields});
+        if(id!==generation)return;
+        if(next?.mode!=='simulation')throw Error('The domain simulator is unavailable.');
+        state=next;
+        if(action==='register')selected=fields.name;
+        render();msg.textContent=note;
+      }catch(error){
+        if(id!==generation)return;
+        msg.replaceChildren(document.createTextNode(error.message+' '),button('Refresh',()=>send('list')));
+      }finally{busy=false;body.inert=false;}
+    }
+    function checkout(name,renew){
+      const prices=state.prices[name.split('.')[1]], cents=prices[renew?1:0];
+      const card=el('section');
+      card.append(el('small','PAYPAL CHECKOUT SIMULATION'),el('h2',name),
+        el('p',(renew?'One-year renewal':'First year')+' · '+usd(cents)+' USD. Following years estimated at '+usd(prices[1])+' each. No automatic renewals.'),
+        el('p','This is a practice order. Availability is fictional. No payment details are needed.'),
+        button('Simulate approval',()=>send(renew?'renew':'register',{name,cents,confirm:'simulate'},renew?'Test renewal saved.':'Test domain saved.'),'md-main'),
+        button('Cancel',render));
+      body.replaceChildren(card);
+      card.querySelector('button').focus();
+    }
+    function render(){
+      const form=el('form');
+      form.innerHTML='<div class="md-line"><label>Sample name<input name="label" required autocomplete="off" maxlength="63" pattern="[a-zA-Z0-9]([a-zA-Z0-9\\-]{0,61}[a-zA-Z0-9])?" placeholder="yourproject"></label><label>Ending<select name="ending"></select></label><button class="md-main">Preview order</button></div><p></p>';
+      const field=form.elements.label,ending=form.elements.ending;
+      field.value=search;
+      for(const key of Object.keys(state.prices))ending.add(new Option('.'+key,key));
+      ending.value=suffix;
+      const quote=()=>{
+        const [a,b]=state.prices[suffix=ending.value];
+        form.querySelector('p').textContent=usd(a)+' first year   /   '+usd(b)+' per renewal year   /   '+usd(a+2*b)+' over 3 years · USD';
+      };
+      field.oninput=()=>search=field.value;
+      ending.onchange=quote;quote();
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const name=field.value.toLowerCase()+'.'+suffix;
+        if(state.items.some(d=>d.name===name)){selected=name;render();msg.textContent='Already in your test list.';return;}
+        checkout(name,false);
+      };
+      const list=el('div',undefined,'md-list');
+      list.append(el('h2','Saved names · '+state.items.length),button('Refresh',()=>send('list')));
+      body.replaceChildren(form,list);
+      if(!state.items.length){body.append(el('p','Preview an order to try DNS records and renewals.'));return;}
+      const item=state.items.find(d=>d.name===selected)||state.items[0];
+      const {name,records,servers,locked,expires}=item;
+      for(const d of state.items)list.append(button(d.name,()=>{selected=d.name;render();},d===item?'md-chosen':''));
+      const details=el('section');
+      body.append(details);
+      const modify=(action,data={})=>send(action,{name,...data},'Simulation saved.');
+      const days=Math.ceil((expires-Date.now())/86400000);
+      details.append(el('h2',name),el('p','Test expiry · '+new Date(expires).toISOString().slice(0,10)+(days<=30?(days<=0?' · Expired':' · Renewal due soon'):'')+'    /    Transfer '+(locked?'locked':'unlocked')),
+        button('Renew for '+usd(state.prices[name.split('.')[1]][1]),()=>checkout(name,true)),
+        button(locked?'Unlock transfer':'Lock transfer',()=>modify('lock')));
+      const ns=el('form');
+      ns.innerHTML='<label>Nameservers<input name="servers" placeholder="Default DNS" maxlength="1024"></label><p>Separate 2–4 names with spaces. Clear to restore default DNS.</p><button>Save nameservers</button>';
+      ns.elements.servers.value=servers.join(' ');
+      ns.onsubmit=e=>{e.preventDefault();modify('servers',{servers:ns.elements.servers.value});};
+      details.append(ns,el('h3','DNS records'));
+      if(servers.length)details.append(el('p','Records are inactive while custom nameservers are selected.'));
+      for(const r of records){
+        const row=el('div',undefined,'md-line');
+        const text=r.type==='Minecraft'?'SRV   _minecraft._tcp'+(r.key==='@'?'':'.'+r.key)+' → 0 5 '+r.port+' '+r.value+'.':r.type+'   '+r.key+' → '+r.value;
+        row.append(el('code',text),button('Delete',()=>modify('deleteRecord',{id:r.id})));
+        details.append(row);
+      }
+      if(!servers.length){
+        const add=el('form');
+        add.innerHTML='<div class="md-line"><label>Type<select name="type"><option>A</option><option>AAAA</option><option>CNAME</option><option value="Minecraft">Minecraft Java (SRV)</option></select></label><label>Host<input name="key" required value="@" maxlength="63"></label><label>Target<input name="value" required maxlength="253"></label><label hidden>Port<input type="number" name="port" required value="25565" min="1" max="65535"></label><button>Add record</button></div><p></p>';
+        const f=add.elements;
+        f.type.onchange=()=>{
+          const type=f.type.value;
+          f.port.parentNode.hidden=f.port.disabled=type!=='Minecraft';
+          f.value.placeholder=({A:'192.0.2.1',AAAA:'2001:db8::1'})[type]||'node.example.org';
+          add.querySelector('p').textContent=type==='Minecraft'?'Use play for play.'+name+' and point it to a server hostname.':type==='CNAME'?'Use a subdomain such as www and a target hostname.':'Use @ for the root or a label like play.';
+        };
+        f.type.onchange();
+        add.onsubmit=e=>{e.preventDefault();modify('record',{type:f.type.value,key:f.key.value,value:f.value.value,port:Number(f.port.value)});};
+        details.append(add);
+      }
+      const remove=button('Remove test domain',()=>{
+        remove.replaceWith(button('Confirm removal of '+name,()=>modify('remove')),button('Keep',render));
+      });
+      details.append(remove);
+    }
+    await send('list');
+  }
+  return {mount,reset};
+})();

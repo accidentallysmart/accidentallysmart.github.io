@@ -1,0 +1,16 @@
+.md-wrap{max-width:940px;margin:0 auto;padding:20px 2px 52px;line-height:1.5;color:#f7f4ff;overflow-wrap:anywhere}
+.md-wrap [hidden]{display:none!important}
+.md-wrap h1{font-size:clamp(30px,4vw,42px);letter-spacing:-.04em;margin:2px 0 6px}
+.md-wrap small,.md-message{color:#bca8ff;font-weight:700;letter-spacing:.04em}
+.md-wrap h2,.md-wrap h3{margin:2px 0 6px;font-size:18px}
+.md-wrap p{color:#c6c3d6;font-size:14px;margin:5px 0 12px;max-width:72ch}
+.md-wrap form,.md-wrap section{border:1px solid #3c3852;border-radius:15px;background:#181626;padding:clamp(12px,3vw,23px);margin:15px 0}
+.md-wrap section form{background:#13121e}
+.md-line,.md-list{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;margin:8px 0}
+.md-list{align-items:center;margin-top:24px}
+.md-wrap label,.md-wrap code{display:block;flex:1 1 130px;min-width:0;font-size:13px;color:#d7d2ee}
+.md-wrap label:first-child{flex-grow:2}
+.md-wrap input,.md-wrap select,.md-wrap button{display:block;min-width:0;max-width:100%;width:100%;font:inherit;border:1px solid #494263;border-radius:10px;padding:10px 12px;box-sizing:border-box;margin:5px 0 0;background:#0f0e19;color:#f8f7ff;height:auto;min-height:42px}
+.md-wrap button{display:inline-block;width:auto;font-size:13px;font-weight:650;background:#27243b;cursor:pointer;margin:5px 5px 0 0;white-space:normal;overflow-wrap:anywhere}
+.md-wrap button.md-main,.md-wrap button.md-chosen{background:#cbb4ff;color:#1d142e}
+.md-wrap button:hover,.md-wrap :focus-visible{outline:2px solid #c5abff;outline-offset:2px}

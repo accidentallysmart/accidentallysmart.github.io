@@ -63,17 +63,46 @@
       tab.querySelector('b').textContent=counts[tab.dataset.filter];
     }
     const done=counts.blocked+counts.passed+counts.unknown;
-    const decided=counts.blocked+counts.passed;
-    const ratio=decided?Math.round(counts.blocked/decided*100):0;
-    byId('score').textContent=running?done+'/'+items.length:decided?ratio+'%':'—';
+    const network=items.filter(t=>!t.element);
+    const boxes=items.filter(t=>t.element);
+    const blocked=rows=>rows.filter(t=>t.state==='blocked').length;
+    const conclusive=t=>t.state==='blocked'||t.state==='passed';
+    const decided=network.filter(conclusive);
+    const ratio=decided.length?Math.round(blocked(decided)/decided.length*100):0;
+    byId('score').textContent=running?done+'/'+items.length:decided.length?ratio+'%':'—';
     byId('arc').setAttribute('stroke-dasharray',(running?100*done/items.length:ratio)+' 100');
-    byId('score').nextElementSibling.textContent=running?'Checks complete':'Likely blocked';
+    byId('score').nextElementSibling.textContent=running?'Completed':'Domains blocked';
     if(running) byId('state').textContent='Testing this browser…';
     else if(done) {
-      byId('state').textContent=decided?counts.blocked+' of '+decided+' likely blocked':'No conclusive results';
-      byId('context').textContent=counts.unknown?counts.unknown+' unclear · excluded from the score':'All '+items.length+' checks completed';
+      byId('state').textContent=decided.length?blocked(decided)+' of '+decided.length+' domains likely blocked':'Domain test inconclusive';
+      const missing=network.length-decided.length;
+      byId('context').textContent=missing?missing+' unclear · '+(decided.length?'excluded from the dial':'check your connection and retry'):'All 12 domain checks completed';
+      const visible=boxes.filter(conclusive);
+      byId('elements').textContent='Page elements · '+blocked(boxes)+' of '+boxes.length+' hidden'+
+        (visible.length<boxes.length?' · '+(boxes.length-visible.length)+' unclear':'');
     }
   }
+  let baseline=null;
+  function compare() {
+    const network=items.filter(t=>!t.element);
+    const summary=byId('compare');
+    if(!network.some(t=>t.state!=='unknown')) return;
+    if(!baseline){
+      baseline=network.map(t=>t.state);
+      summary.textContent='First result saved in this tab. Run again to compare.';
+      byId('reset-test').hidden=false;
+      return;
+    }
+    const comparable=network.filter((t,i)=>t.state!=='unknown'&&baseline[i]!=='unknown');
+    const before=baseline.filter((s,i)=>s==='blocked'&&network[i].state!=='unknown').length;
+    const after=comparable.filter(t=>t.state==='blocked').length;
+    summary.textContent=comparable.length?'First run '+before+' → now '+after+' likely blocked across '+comparable.length+' shared domain checks.':'No comparable domains. Try again.';
+  }
+  byId('reset-test').onclick=()=>{
+    baseline=null;
+    byId('compare').textContent='';
+    byId('reset-test').hidden=true;
+  };
   for(const tab of document.querySelectorAll('[data-filter]'))tab.onclick=()=>{
     selected=tab.dataset.filter;
     paint();
@@ -121,6 +150,7 @@
     running=true;selected='all';button.disabled=true;button.textContent='Running…';
     for(const t of items)t.state='testing';
     byId('context').textContent='No ads are loaded.';
+    byId('compare').textContent=byId('elements').textContent='';
     controlNote.textContent=neutral;
     paint();
     try{
@@ -143,7 +173,7 @@
       await samples;
     } finally {
       items.forEach(t=>{if(t.state==='testing')t.state='unknown';});
-      running=false;paint();button.textContent='Run again ↻';button.disabled=false;
+      running=false;paint();compare();button.textContent='Run again ↻';button.disabled=false;
     }
   };
   paint();

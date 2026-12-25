@@ -72,7 +72,7 @@
         <ol>
           <li><a href="/download/">Download the Windows x64 installer</a>. Close any portable copy, then open the MSI. Windows may ask for administrator approval.</li>
           <li>Open AccidentallySmart from the Start menu. Setup includes .NET. If setup reports a missing WebView2 runtime, install <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2 Evergreen</a> and try again.</li>
-          <li>Select <strong>Continue with Discord</strong>. Finish signing in in your browser, then return to the app.</li>
+          <li>Sign in with your website username or choose Continue in browser. Use Account → Connected sign-ins to share your workspace across linked providers.</li>
         </ol>
         <p>Use <strong>AI chat</strong> for conversations and <strong>Messages</strong> for the community room and private messages.</p>
         <p>A corner notice appears when a newer release is available. Stop any running Minecraft servers, save your drafts, then choose <strong>Update &amp; restart</strong>. Windows Installer upgrades the app in place. If you cancel setup, reopen the app from Start. <strong>Ignore</strong> skips just that version. Use <strong>Updates</strong> to check again anytime.</p>
@@ -86,9 +86,10 @@
       </section>
       <section id="hosting">
         <h2>Linux and My servers</h2>
+        <p>Start with <a href="/download/server/#filtering">Pi-hole</a> or <a href="/download/server/#monitor">Uptime Kuma</a> on your Debian desktop. Try the <a href="/blocker-test/">ad blocker test</a> or <a href="/lab/">hardware planner</a>.</p>
         <p>Use the <a href="/download/server/">Debian setup guide</a> on the host. The server manager runs over SSH. Each website, bot or Minecraft world has its own Docker container and data folder.</p>
-        <p>In Consumer, open <strong>My servers</strong> and copy your Discord user ID. A host administrator can assign that ID to your node. Connect with your own authorized SSH address to see its name and status. Never share an administrator’s login.</p>
-        <p>The Windows Minecraft tab hosts a world on that PC. To keep a world running while the PC is off, host it on Debian instead. Use the server’s Tailscale IP and game port with an approved Java username. A new world starts empty.</p>
+        <p>In Consumer, open <strong>My servers</strong> and copy the account ID displayed there. A host administrator can assign that ID to your node. Connect with your own authorized SSH address to see its name and status. Never share an administrator’s login.</p>
+        <p>The Windows Minecraft tab hosts a world on that PC. Debian world deployment requires a host administrator with the private Owner app. Use the server’s Tailscale IP and game port with an approved Java username. A new world starts empty.</p>
       </section>
 
       <section id="discord" aria-labelledby="discord-title">

@@ -17,3 +17,31 @@
 .hero.missing h1{font-size:clamp(34px,5.5vw,74px);margin:18px 0}
 .hero.missing p a{text-decoration:underline;text-underline-offset:4px}
 footer.wrap{gap:12px;flex-wrap:wrap}
+
+.home-tag,.home-directory-heading>span,.home-directory-index{color:#dda6ff;font-size:11px;font-weight:800;letter-spacing:.14em}
+.home-tag{margin:0 0 18px}
+.home-guide{display:inline-block;pointer-events:auto;margin-top:20px;color:#ecd0ff;font-size:14px;font-weight:700}
+#product .hero:not(.missing) h1{font-size:clamp(41px,5.3vw,78px);line-height:1.08}
+#product .hero:not(.missing) p{max-width:min(48vw,495px)}
+.main-tools{padding-bottom:4px}
+.main-tools .home-directory-card{background:linear-gradient(135deg,#211630,#100e16 90%);border-color:#3a284e}
+.tool-icon{font-weight:800;font-size:23px;line-height:1;color:#d1a2ff}
+.main-tools .home-directory-card:nth-child(2) .tool-icon{color:#92f0c9}
+.main-tools .home-directory-card:last-child .tool-icon{color:#ff94b0}
+.main-tools .home-directory-card:hover{border-color:#b474cc}
+@media(max-width:990px){nav{gap:12px;flex-wrap:wrap}}
+@media(max-width:700px){
+ #product .hero:not(.missing) h1{font-size:clamp(32px,8.75vw,56px)}
+ #product .hero:not(.missing) p{max-width:40ch}
+ #product .hero:not(.missing) .ripple-art{height:clamp(144px,24svh,240px)}
+ .home-tag{margin:0 0 10px}
+ nav{column-gap:14px;row-gap:1px;justify-content:center;font-size:12px}
+ .home-guide{font-size:13px}
+}
+
+#product .hero:not(.missing) h1 span{margin-left:.08em}
+@media(max-width:700px){
+  #product .bar nav{display:grid;justify-content:space-evenly}
+  #product .bar nav a:first-child{display:none}
+  #product .bar nav{grid-template-columns:repeat(3,auto);text-align:center}
+}

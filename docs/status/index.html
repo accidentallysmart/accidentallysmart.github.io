@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>Service status · AccidentallySmart</title>
+  <meta name="description" content="Check whether this browser can reach the public site, the account API and the release lists right now.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/status/">
+  <meta property="og:title" content="Service status · AccidentallySmart">
+  <meta property="og:description" content="Check whether this browser can reach the public site, the account API and the release lists right now.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:url" content="https://accidentallysmart.github.io/status/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/tools.css">
+  <script defer src="/app-config.js"></script><script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/lab/">Tools</a><a href="/domains/">Domains</a><a href="/download/">Download</a><a href="/wiki/">Wiki</a></nav>
+    <a class="button dashboard" href="/dashboard/">Dashboard</a>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="kicker">Live checks · On demand</div>
+    <h1>Service <span>status.</span></h1>
+    <p class="lede">Check whether this browser can reach the public site, the account API and the release lists right now.</p>
+    <div class="panel" aria-live="polite">
+      <div class="line">Public website<strong id="site">Unchecked</strong></div>
+      <div class="line">Account API<strong id="api">Unchecked</strong></div>
+      <div class="line">Debian release list<strong id="debian">Unchecked</strong></div>
+      <div class="line">Windows release list<strong id="windows">Unchecked</strong></div>
+      <p id="when">These checks need JavaScript.</p>
+      <div class="actions"><button id="check" type="button" class="button primary">Check again</button><a href="/about/">Get help →</a></div>
+    </div>
+    <p class="fine">A failed check can also mean a local connection problem. A reachable API does not confirm sign-in, AI replies, Discord or individual servers. This page does not measure historical uptime.</p>
+  </main>
+  <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a aria-current="page" href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
+</body>
+</html>

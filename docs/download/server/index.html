@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
   <title>Debian server setup · AccidentallySmart</title>
-  <meta name="description" content="Pair over home Wi-Fi or Ethernet with SSH and Docker on Debian and run websites, Discord bots and Minecraft while your PC is off.">
+  <meta name="description" content="Install Pi-hole and Uptime Kuma on your Debian desktop. Test DNS on one device and monitor your services.">
   <link rel="canonical" href="https://accidentallysmart.github.io/download/server/">
   <meta property="og:site_name" content="AccidentallySmart">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Debian server setup · AccidentallySmart">
-  <meta property="og:description" content="Pair over home Wi-Fi or Ethernet with SSH and Docker on Debian and run websites, Discord bots and Minecraft while your PC is off.">
+  <meta property="og:description" content="Install Pi-hole and Uptime Kuma on your Debian desktop. Test DNS on one device and monitor your services.">
   <meta property="og:url" content="https://accidentallysmart.github.io/download/server/">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
   <meta property="og:image:width" content="1200">
@@ -44,21 +44,39 @@
       <div class="ripple-art"></div>
       <div class="wrap">
         <h1>AccidentallySmart<br><span>for Linux servers</span></h1>
-        <p>Host a website, Discord bot or Minecraft world on your own Linux machine. Manage it over SSH and view its status in Consumer.</p>
+        <p>Set up Pi-hole to filter ad domains or monitor uptime with Uptime Kuma. Both run on your own Debian machine.</p>
         <div class="actions">
-          <a class="button primary" href="#debian">Set up Debian</a>
+          <a class="button primary" href="#debian">Install the app</a><a class="button" href="#filtering">Pi-hole guide</a>
           <a class="button" href="/downloads/ass-server-node.zip" download>Download server ZIP</a>
-          <a class="button" href="/downloads/ass-server-node-install.sh" download>Optional SSH and desktop installer</a>
+          <a class="button" href="/downloads/ass-server-node-install.sh" download>Optional desktop bridge</a>
           <a class="button" href="/download/">Windows app</a>
         </div>
-        <p class="support">Free · Open tooling · Desktop runs inside Owner · No cloud relay or public VNC ports</p>
+        <p class="support">Free on your own hardware · No Windows pairing needed for Pi-hole</p>
       </div>
     </section>
     <section class="wrap setup">
       <h2 id="debian">Open the Linux setup app</h2>
-      <p><strong>Server 1.0.1</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
+      <p><strong>Server 1.5.0</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
       <p>On the Linux desktop, click <strong>Copy command</strong>. In an empty terminal press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. This verifies the ZIP, installs the helper and opens the app. Next time, open <strong>AccidentallySmart Server</strong> from Applications.</p>
       <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. Community posts are public. For sensitive output use My clipboard or Encrypted pair. Never paste credentials.</p>
+      <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
+      <div class="install-command">
+        <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=0b6e766e","node.zip")' &amp;&amp; echo "0b6e766e5bce08a1624fb275a145a9ea611713936fd1009bd4272b92520c47a0  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <span role="status" id="copy-result"></span>
+      </div>
+      <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
+      <h2 id="filtering">Set up Pi-hole for free</h2>
+      <p>Use a Debian desktop that stays on. If you are on your phone, open this guide on Debian. <a href="#debian">Install the app ↑</a></p>
+      <ol class="steps">
+        <li><div><h3>Prepare the server</h3><p>Reserve the server’s local address in your router. In AccidentallySmart Server, open Settings → Prepare and set up Docker as a trusted administrator. Sign out and back in if prompted.</p></div></li>
+        <li><div><h3>Install Pi-hole</h3><p>Open Apps → Pi-hole. Select your home network address and choose Set up. Wait for Online. View sign-in shows the private dashboard password.</p></div></li>
+        <li><div><h3>Try one device</h3><p>Run the <a href="/blocker-test/" target="_blank" rel="noopener">ad blocker test</a> and leave that tab open. Save your current DNS settings. Set that device’s DNS to your server address and visit a site. Check for the device in the Pi-hole query log. Run the test again in the same tab to compare.</p></div></li>
+      </ol>
+      <p>Private DNS and browser filters can affect the test. DNS filtering usually leaves page elements visible. To undo the change, restore the device’s previous DNS setting. Do this before powering down the server. <a href="https://docs.pi-hole.net/main/post-install/">More DNS help ↗</a></p>
+      <h2 id="monitor">Monitor a service</h2>
+      <p>Open Apps → Uptime Kuma → Set up. Use View sign-in and Open dashboard. Choose Add New Monitor, select HTTP(s), enter a URL you operate and save. Test notifications under Settings. A monitor on this machine can go offline with the server.</p>
+      <h2 id="help">Installation help</h2>
       <div class="install-command system-check" id="check">
         <div><strong>Setup stopped before the questions?</strong><button type="button" id="copy-check" hidden>Copy system check</button></div>
         <p>This read-only check shows your Linux version, startup system and missing tools. It works with older installers too. Nothing is uploaded.</p>
@@ -68,13 +86,6 @@
         </details>
         <span role="status" id="check-result"></span>
       </div>
-      <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
-      <div class="install-command">
-        <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=819e3552","node.zip")' &amp;&amp; echo "819e35520482aabc473c16de2c7599a0e8a21f58f6c6418c80d84df542e4cb76  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
-        <span role="status" id="copy-result"></span>
-      </div>
-      <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
       <details class="setup-help">
         <summary>How do I fix a failed check or resume setup?</summary>
         <p><strong>systemd installed but not running</strong> means the service manager is inactive. If the boot menu offers a systemd option, use it on the installed system. A live USB session may lose changes on restart.</p>
@@ -82,15 +93,9 @@
         <p><strong>Missing tools</strong> means setup could not find sudo, apt-get or systemctl. Ask your system administrator to check the listed tools and your account permissions before continuing.</p>
         <p><strong>After fixing the issue</strong>, reopen AccidentallySmart Server or rerun the command above to update an older helper. Existing apps are preserved. The Prepare tab shows SSH, Docker and Tailscale status.</p>
       </details>
-      <ol class="steps">
-        <li><div><h3>Prepare Linux</h3><p>Set up SSH and Docker. Only grant Docker access to a trusted administrator. Connect both computers to your home network. Tailscale is optional for the website API.</p></div></li>
-        <li><div><h3>Pair your PC</h3><p>In the Linux app, open Pair → Allow pairing for 3 minutes. In Windows Owner, select Pair Debian → Find servers and click your server. Compare all five groups of the code before you approve on both screens. If discovery is blocked, use the home IP shown on Linux.</p></div></li>
-        <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. Give the host the account ID shown in My servers. Each sign-in method has its own ID. Keep the admin login private.</p></div></li>
-      </ol>
-      <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>
-      <h2 id="filtering">Set up Pi-hole for free</h2>
-      <p>On your own Debian server, open AccidentallySmart Server → Settings → Prepare and set up Docker. In Apps, choose Pi-hole, select the server’s home network address and confirm setup. Reserve that address in your router so it stays the same.</p>
-      <p>Set one device’s DNS to the server address. Run the <a href="/blocker-test/">ad blocker test</a> before and after the change, then check Pi-hole’s query log. Other blockers or private DNS settings can affect the results. Keep the server on while devices use it for DNS.</p>
+      <details class="setup-help"><summary>Already have an assigned server or a private Owner installation?</summary>
+      <p>To view assigned projects in the Windows app, open My servers and give the host the account ID shown there. Connect using your own authorized SSH login. Linked sign-ins share the same account. <a href="/wiki/#hosting">Read the guide</a></p>
+      <p>Only administrators with the private Windows Owner app need pairing. Open Settings → Pair on Linux, allow pairing and find this machine in Windows Owner. Compare all five code groups before approving on both devices.</p>
       <h2>Optional desktop bridge</h2>
       <p>Skip this step on a headless server. Use the separate desktop installer only if you need graphical access with the legacy dashboard.</p>
       <ol>
@@ -100,10 +105,11 @@ Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub" | Set-Clipboard</code></pre><
 sudo ./ass-server-node-install.sh</code></pre><p>Paste the public key when prompted. The installer enables OpenSSH Server and adds a read-only system summary command. On Debian/Ubuntu, choose to install the embedded desktop bridge and set its VNC password.</p></div></li>
         <li><div><h3>Connect from the Owner app</h3><p>Open the legacy dashboard → Linux Servers, add the host's LAN IP, Linux username and SSH port. Select Terminal or Desktop. Your Windows SSH key is used; A.S.S. does not store the private key or Linux password.</p></div></li>
       </ol>
+      </details>
     </section>
     <section class="wrap info">
       <section>
-        <h2>Desktop inside Owner</h2>
+        <h2>Optional remote desktop for administrators</h2>
         <p>On Debian/Ubuntu desktop hosts, the node installs x11vnc and noVNC. The Owner app opens an SSH tunnel and renders the live desktop directly inside its own window. You do not need to install or launch a separate remote desktop client.</p>
         <p>VNC and noVNC listen only on Linux localhost. The desktop stream and input are carried through the encrypted SSH tunnel.</p>
       </section>

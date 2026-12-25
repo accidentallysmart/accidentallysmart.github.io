@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>Home server hardware planner and dashboard demo · AccidentallySmart</title>
+  <meta name="description" content="Estimate what you can run with spare memory and disk space, then try the controls on a sample world. Everything here runs in your browser.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/lab/">
+  <meta property="og:title" content="Home server hardware planner and dashboard demo · AccidentallySmart">
+  <meta property="og:description" content="Estimate what you can run with spare memory and disk space, then try the controls on a sample world. Everything here runs in your browser.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:url" content="https://accidentallysmart.github.io/lab/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/tools.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a aria-current="page" href="/lab/">Tools</a><a href="/domains/">Domains</a><a href="/download/">Download</a><a href="/wiki/">Wiki</a></nav>
+    <a class="button dashboard" href="/dashboard/">Dashboard</a>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="kicker">Free tools · No sign-in</div>
+    <h1>Can my PC <span>host?</span></h1>
+    <p class="lede">Estimate what you can run with spare memory and disk space, then try the controls on a sample world. Everything here runs in your browser.</p>
+    <noscript>Enable JavaScript for the planner and dashboard. You can still <a href="/download/">get the app</a>.</noscript>
+    <div class="grid">
+      <div class="panel">
+        <h2>What’s available?</h2>
+        <div class="grid">
+          <label>Available RAM (GiB)<input id="ram" type="number" value="4" min="0" max="65536" step="any" required></label>
+          <label>Free disk (GiB)<input id="disk" type="number" value="20" min="0" max="10000000" step="any" required></label>
+        </div>
+        <p class="fine">Use available memory after opening your everyday apps. On Windows, check Task Manager → Performance → Memory and File Explorer → This PC.</p>
+      </div>
+      <div class="panel" id="fit" aria-live="polite">
+        <span class="tag">Planning estimates</span>
+        <div class="line">Minecraft Java · Windows<strong id="world">—</strong></div>
+        <div class="line">Pi-hole · Debian<strong id="dns">—</strong></div>
+        <div class="line">Uptime Kuma · Debian<strong id="kuma">—</strong></div>
+      </div>
+    </div>
+    <p class="fine">Our suggested starting budgets are 3 GiB of available memory and 5 GiB of disk for a small vanilla world, 1 and 4 GiB for Pi-hole, and 1 and 5 GiB for Kuma. Each estimate is independent. CPU, Java, Docker, mods, player count and data growth can change what fits.</p>
+    <div class="actions"><a href="/download/" class="button primary">Get the Windows app</a><a class="button" href="/download/server/">Set up Debian</a><a href="/blocker-test/">Test my ad blocker →</a></div>
+    <section class="grid" id="demo">
+      <div>
+        <div class="kicker">Interactive demo</div>
+        <h2>Try a Minecraft server</h2>
+        <p>Start the world, then stop it to save a backup. These sample controls do not connect to a real server. Refresh to reset.</p>
+        <p><a href="/wiki/#minecraft">Create your first world →</a></p>
+      </div>
+      <div class="panel" id="sample">
+        <div class="line"><h3>Maple Valley</h3><strong id="power">Stopped</strong></div>
+        <div class="meter"><span></span></div>
+        <p id="load">0 of 4 GiB RAM · 0 players</p>
+        <div class="actions"><button type="button" class="button primary" id="toggle">Start</button><button type="button" class="button" id="backup">Back up</button><button class="button" type="button" id="restore" disabled>Restore</button></div>
+        <p class="fine" role="status" id="history">Ready to start. No backups yet.</p>
+      </div>
+    </section>
+    <details class="walkthrough"><summary>Watch the sample backup walkthrough · 16 seconds</summary>
+      <video controls playsinline preload="none" aria-label="Silent example of starting a sample world, stopping it, backing up and restoring it" src="/art/world-guide.webm"></video>
+      <p>Start the sample server, choose Stop, then Back up. Choose Restore to return to the saved world. The demo keeps a safety copy.</p>
+    </details>
+    <section id="interest">
+      <h2>Would you use hosted worlds?</h2>
+      <p>Hosting is local today. To express interest in future hosting, make a short note and send it to staff in a private Discord support ticket. No reservations, payments or launch date.</p>
+      <div class="grid">
+        <label>Players<select id="players"><option>2–5</option><option>6–10</option><option>11–20</option><option>21+</option></select></label>
+        <label>World type<select id="kind"><option>Vanilla</option><option>Modded</option><option>Plugins</option></select></label>
+        <label>Preferred region<select id="region"><option>North America</option><option>South America</option><option>Europe</option><option>Asia</option><option>Oceania</option><option>Africa</option></select></label>
+        <label>Monthly budget in USD<select id="budget"><option>Undecided</option><option>Under $10</option><option>$10–20</option><option>Over $20</option></select></label>
+      </div>
+      <label>Your note<textarea rows="3" id="note" readonly></textarea></label>
+      <div class="actions"><button class="button" id="copy" type="button">Copy note</button><a href="https://discord.gg/HwFQq4Jdpx" target="_blank" rel="noopener" class="button primary">Open Discord ↗</a></div>
+      <p class="fine" id="copied" role="status">Nothing is sent automatically. Ask staff in the same ticket if you want to opt out.</p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
+</body>
+</html>

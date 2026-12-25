@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>Domain prices and renewals · AccidentallySmart</title>
+  <meta name="description" content="Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/domains/">
+  <meta property="og:title" content="Domain prices and renewals · AccidentallySmart">
+  <meta property="og:description" content="Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:url" content="https://accidentallysmart.github.io/domains/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/tools.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/lab/">Tools</a><a aria-current="page" href="/domains/">Domains</a><a href="/download/">Download</a><a href="/wiki/">Wiki</a></nav>
+    <a class="button dashboard" href="/dashboard/">Dashboard</a>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="kicker">Domain planner · Price preview</div>
+    <h1>Plan your <span>domain.</span></h1>
+    <p class="lede">Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.</p>
+    <div class="grid domain-inputs">
+      <div class="panel"><label for="label">Domain name</label>
+        <input id="label" maxlength="63" placeholder="yourproject" autocomplete="off" spellcheck="false" autocapitalize="off">
+
+      </div>
+      <div class="panel"><label for="years">Period</label>
+        <select id="years"><option value="1">1 year</option><option value="2">2 years</option><option value="3" selected>3 years</option><option value="5">5 years</option></select>
+
+      </div>
+    </div>
+        <p class="fine" id="hint" role="status">Enter just the name without the extension. Your entry stays in this tab.</p>
+        <p class="fine">The total assumes the annual renewal price stays the same.</p>
+    <noscript>The table shows a three-year estimate. Enable JavaScript to personalize it.</noscript>
+    <table class="prices" aria-label="Estimated domain prices in USD">
+      <thead><tr><th scope="col">Domain</th><th scope="col">First year</th><th scope="col">Renewal / yr</th><th scope="col" id="term">3 years</th></tr></thead>
+      <tbody>
+        <tr data-cents="2288"><th scope="row"><span></span>.com</th><td>$22.88</td><td>$22.88</td><td class="good">$68.64</td></tr>
+        <tr data-cents="2475"><th scope="row"><span></span>.net</th><td>$24.75</td><td>$24.75</td><td class="good">$74.25</td></tr>
+        <tr data-cents="2400"><th scope="row"><span></span>.org</th><td>$24.00</td><td>$24.00</td><td class="good">$72.00</td></tr>
+        <tr data-cents="2550"><th scope="row"><span></span>.dev</th><td>$25.50</td><td>$25.50</td><td class="good">$76.50</td></tr>
+        <tr data-cents="3150"><th scope="row"><span></span>.app</th><td>$31.50</td><td>$31.50</td><td class="good">$94.50</td></tr>
+        <tr data-cents="2850"><th scope="row"><span></span>.xyz</th><td>$28.50</td><td>$28.50</td><td class="good">$85.50</td></tr>
+      </tbody>
+    </table>
+    <p class="fine">Estimates as of December 25, 2026, based on standard <a href="https://opensrs.com/domains/pricing">OpenSRS</a> rates. Excludes tax, premium names, privacy add-ons and hosting. Prices can change before launch.</p>
+    <section><h2>What does a domain give me?</h2><p>It’s a name people can use to reach a website or a server. Registering a name is separate from running a server. You can already <a href="/lab/">plan a server at home</a> without buying a domain.</p></section>
+  </main>
+  <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
+</body>
+</html>

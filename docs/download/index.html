@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/download/download.css">
   <script defer src="/app-config.js"></script>
-  <script defer src="/releases.js?v=1.9.1"></script>
+  <script defer src="/releases.js?v=1.10.0"></script>
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -51,13 +51,13 @@
       <div class="wrap intro">
         <div class="pitch">
           <h1>AccidentallySmart<br><span>for Windows</span></h1>
-          <p>Chat with STEVE, link accounts in Plugins, and check your PCs and Linux hosts in My servers.</p>
+          <p>Create a Minecraft server, check your PC and save a verified backup copy. Chat with STEVE and view your other machines.</p>
           <div class="actions">
             <a draggable="false" class="button primary" data-installer href="/downloads/AccidentallySmartConsumer-Setup-x64.msi"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
             <a draggable="false" class="button" href="/downloads/ass-server-node.zip" download>Linux server ZIP <svg aria-hidden="true"><use href="#down"/></svg></a>
             <a draggable="false" class="changes" href="#release-notes">What’s new <svg aria-hidden="true"><use href="#down"/></svg></a>
           </div>
-          <div class="file"><span id="version" data-version="1.9.1">v1.9.1 · x64 MSI</span><span id="file-size"> · 55.9 MB</span></div>
+          <div class="file"><span id="version" data-version="1.10.0">v1.10.0 · x64 MSI</span><span id="file-size"> · 55.9 MB</span></div>
         </div>
         <a draggable="false" class="preview" href="/download/home.webp" aria-label="View the app screenshot at full size">
           <img draggable="false" src="/download/home.webp" width="1104" height="764" fetchpriority="high" alt="The Windows app’s Home screen showing Minecraft server status, recent AI chats, and the community inbox">
@@ -66,12 +66,12 @@
       </div>
     </section>
     <section class="wrap setup" id="platforms">
-      <h2>Choose your A.S.S. app</h2>
+      <h2>Choose your device</h2>
       <div class="actions">
         <a draggable="false" class="button primary" href="#installer">Consumer for Windows</a>
         <a draggable="false" class="button" href="/download/server/">One-command Debian setup</a>
       </div>
-      <p class="support">Use the Debian setup guide for a copyable command, or download the ZIP and run <code>python3 ass-server-node.zip --setup</code>. Consumer shows assigned servers. The private Owner app handles administration.</p>
+      <p class="support">Use the Debian setup guide for a copyable command, or download the ZIP and run <code>python3 ass-server-node.zip --app</code>. Use <code>--setup</code> for a headless terminal instead. <a href="/download/server/#filtering">Pi-hole setup</a> runs on a Debian desktop.</p>
     </section>
     <section class="wrap setup" id="install-steps">
       <h2>Getting started</h2>
@@ -86,15 +86,15 @@
         </div></li>
         <li><div>
           <h3>Sign in to Consumer</h3>
-          <p>Enter your website @username and password. You can also <a href="/account/?signup">create an account</a> or select <strong>Continue with Discord</strong>.</p>
+          <p>Enter your website @username and password. You can also <a href="/account/?signup">create an account</a> or select <strong>Continue in browser</strong> to use a linked provider.</p>
         </div></li>
       </ol>
     </section>
     <div class="wrap info">
       <section id="release-notes">
         <h2>What’s new</h2>
-        <div id="notes"><h3>Version 1.9.1</h3><p>Sign in with your website @username and password, or continue with Discord. Each sign-in method has its own workspace and server assignments.</p></div>
-        <a class="external" href="https://github.com/accidentallysmart/accidentallysmart.github.io/releases">GitHub Releases <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <div id="notes"><h3>Version 1.10.0</h3><p>Check resources, export a verified Minecraft backup and explore home server tools. Linked sign-ins share your workspace.</p></div>
+        <a class="external" href="/about/#releases">Release history <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <details id="checksum" hidden>
           <summary>File checksum (SHA-256)<svg aria-hidden="true"><use href="#down"/></svg></summary>
           <code></code>

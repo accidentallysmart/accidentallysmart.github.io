@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.9.1",
-    "size": 55869011,
-    "sha256": "4951E8D46A04A3AF561BC608EF151E6971B12446BDE7D51A90D33DE3D5E7341C",
-    "signature": "GzJ/6NXViNVJG1uLxLah8oYg3MTeF4+UP5n/Pn3VAwZEuwXtdMjDzn1H5N5tK58r0KSPIMXKYY7+PsYaKwNYiw==",
+    "version": "1.10.0",
+    "size": 55865117,
+    "sha256": "0E3515DFD2E7C30FA3DCBDE60DBE4009973A7DA79D0D66C7C84D4C08D663E71E",
+    "signature": "hTEi3R8fKbqRN5CwAUI5MDyjqUiiteNpU2odFnL0yLl5v+yKFGb1CxbeUHzMvT+vdAFwDpZT03vUpIJPOAclFw==",
     "notes": [
-      "Sign in with your website @username and password, or continue with Discord. Each sign-in method has its own workspace and server assignments."
+      "Check PC memory and disk space, export a verified Minecraft backup and explore home server tools. Linked sign-ins share your workspace."
     ]
   }
 ]

@@ -7,18 +7,21 @@
   <meta name="theme-color" content="#090710">
   <title>Ad blocker test · AccidentallySmart</title>
   <meta name="description" content="Check which ad and tracking domains your browser can reach, test cosmetic filters and see each result. Free, no sign-in and no ads displayed.">
+  <meta property="og:title" content="Is your ad blocker working?">
+  <meta property="og:description" content="Compare domain blocking and hidden page elements. Run the free test twice to see what changed.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
   <link rel="canonical" href="https://accidentallysmart.github.io/blocker-test/">
   <link rel="icon" href="/art/mark.svg">
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="./check.css">
-  <script src="./check.js" defer></script>
+  <link rel="stylesheet" href="./check.css?v=2">
+  <script src="./check.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to test</a>
   <header><div class="wrap bar">
     <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
-    <a class="button dashboard" href="/download/">Get the app <span aria-hidden="true">↗</span></a>
+    <a class="button dashboard" target="_blank" rel="noopener" href="/download/server/#filtering">Free setup <span aria-hidden="true">↗</span></a>
   </div></header>
   <main class="wrap" id="main">
     <section class="intro" aria-labelledby="title">
@@ -38,12 +41,20 @@
             <circle r="80" cx="100" cy="100" class="rail"/>
             <circle r="80" cx="100" cy="100" pathLength="100" id="arc" stroke-dasharray="0 100"/>
           </svg>
-          <div><strong id="score">—</strong><span>Likely blocked</span></div>
+          <div><strong id="score">—</strong><span>Domains blocked</span></div>
         </div>
         <p id="state" role="status" aria-live="polite">Ready to test</p>
-        <p id="context">Results stay in this tab.</p>
+        <p id="context">12 domains · 3 page elements</p>
+        <p id="elements"></p>
+        <p id="compare" aria-live="polite"></p>
+        <a class="next" target="_blank" rel="noopener" href="/download/server/#filtering">Set up Pi-hole for free →</a>
+        <button type="button" id="reset-test" hidden>Clear comparison</button>
       </div>
     </section>
+    <details class="walkthrough"><summary>Watch a sample comparison · 13 seconds</summary>
+      <video controls playsinline preload="none" src="/art/filter-guide.webm" aria-label="Silent example of comparing two ad blocker checks"></video>
+      <p>Run once before setup. Keep this tab open, enable your filter, then choose Run again. The example uses simulated answers. Check your Pi-hole query log separately.</p>
+    </details>
     <div class="page-grid">
       <section class="sheet" aria-labelledby="results">
         <div class="sheet-head">
@@ -67,15 +78,15 @@
           <div class="eyebrow">Free · Self-hosted</div>
           <h2>Block ads across your Wi-Fi.</h2>
           <p>Set up Pi-hole for free on your own Debian server with the AccidentallySmart app. Filter ad and tracker domains for phones, PCs and more.</p>
-          <a class="button" href="/download/server/">Get the free server app <span aria-hidden="true">↗</span></a>
+          <a class="button" target="_blank" rel="noopener" href="/download/server/#filtering">Get the free server app <span aria-hidden="true">↗</span></a>
           <p class="fine">Open <strong>Apps → Pi-hole</strong> in the Linux app. Point a device’s DNS at your server to start filtering. You supply the hardware and internet connection.</p>
         </section>
         <section id="method">
           <h2>How it works</h2>
           <p>On request, your browser sends a header-only check to each listed domain. No ads are displayed and no third-party scripts run. The requests omit cookies and referrers. Reachable sites can see your IP address.</p>
-          <p>Two comparison sites check connectivity. A failed request can also mean a server or network problem. Timeouts and inconclusive checks are excluded from the percentage.</p>
+          <p>Two comparison sites check connectivity. A failed request can also mean a server or network problem. The dial uses conclusive domain checks only. Timeouts are unclear. Run twice in the same tab to compare the domains that answered conclusively both times. The first result stays in memory until you clear it or leave this page.</p>
           <p>Element checks use empty boxes on this page. DNS filters like Pi-hole can block domains but generally leave these boxes alone. A reachable domain may still have individual ads blocked.</p>
-          <p>This is a small sample. It cannot identify your blocker or predict every ad you’ll see. Results stay in your browser.</p>
+          <p>This is a small sample. It cannot identify your blocker or predict every ad you’ll see. Individual test results stay in this tab. Open the setup guide in another tab to keep your first result.</p>
         </section>
       </aside>
     </div>

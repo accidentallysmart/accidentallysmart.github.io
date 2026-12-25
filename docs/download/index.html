@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/download/download.css">
   <script defer src="/app-config.js"></script>
-  <script defer src="/releases.js?v=1.8.1"></script>
+  <script defer src="/releases.js?v=1.9.0"></script>
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -57,7 +57,7 @@
             <a draggable="false" class="button" href="/downloads/ass-server-node.zip" download>Linux server ZIP <svg aria-hidden="true"><use href="#down"/></svg></a>
             <a draggable="false" class="changes" href="#release-notes">What’s new <svg aria-hidden="true"><use href="#down"/></svg></a>
           </div>
-          <div class="file"><span id="version" data-version="1.8.1">v1.8.1 · x64 MSI</span><span id="file-size"> · 55.9 MB</span></div>
+          <div class="file"><span id="version" data-version="1.9.0">v1.9.0 · x64 MSI</span><span id="file-size"> · 55.9 MB</span></div>
         </div>
         <a draggable="false" class="preview" href="/download/home.webp" aria-label="View the app screenshot at full size">
           <img draggable="false" src="/download/home.webp" width="1104" height="764" fetchpriority="high" alt="The Windows app’s Home screen showing Minecraft server status, recent AI chats, and the community inbox">
@@ -78,7 +78,7 @@
       <ol>
         <li><div>
           <h3 id="setup-title">Run the installer</h3>
-          <p id="setup-info">Close any portable copy, then open the downloaded file. This MSI is unsigned. Windows may show an unknown publisher warning.</p>
+          <p id="setup-info">Close any portable copy, then open the downloaded file. The app checks the signed update manifest. The MSI has no Windows publisher certificate, so Windows may show an unknown publisher warning.</p>
         </div></li>
         <li><div>
           <h3>Open AccidentallySmart</h3>
@@ -93,7 +93,7 @@
     <div class="wrap info">
       <section id="release-notes">
         <h2>What’s new</h2>
-        <div id="notes"><h3>Version 1.8.1</h3><p>A new app icon and matching colours for navigation, chat and Plugins. Open My servers to check your Debian hosts.</p></div>
+        <div id="notes"><h3>Version 1.9.0</h3><p>Signed updates are checked at startup and every 12 hours, even while minimized. Failed checks retry after 15 minutes. You choose when to install.</p></div>
         <a class="external" href="https://github.com/accidentallysmart/accidentallysmart.github.io/releases">GitHub Releases <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <details id="checksum" hidden>
           <summary>File checksum (SHA-256)<svg aria-hidden="true"><use href="#down"/></svg></summary>

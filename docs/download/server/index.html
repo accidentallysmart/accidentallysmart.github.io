@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
   <title>Debian server setup · AccidentallySmart</title>
-  <meta name="description" content="Set up Docker, SSH and Tailscale on Debian, pair your machine and run websites, Discord bots and Minecraft while your PC is off.">
+  <meta name="description" content="Pair over home Wi-Fi or Ethernet with SSH and Docker on Debian and run websites, Discord bots and Minecraft while your PC is off.">
   <link rel="canonical" href="https://accidentallysmart.github.io/download/server/">
   <meta property="og:site_name" content="AccidentallySmart">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Debian server setup · AccidentallySmart">
-  <meta property="og:description" content="Set up Docker, SSH and Tailscale on Debian, pair your machine and run websites, Discord bots and Minecraft while your PC is off.">
+  <meta property="og:description" content="Pair over home Wi-Fi or Ethernet with SSH and Docker on Debian and run websites, Discord bots and Minecraft while your PC is off.">
   <meta property="og:url" content="https://accidentallysmart.github.io/download/server/">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
   <meta property="og:image:width" content="1200">
@@ -54,8 +54,9 @@
     </section>
     <section class="wrap setup">
       <h2 id="debian">Open the Linux setup app</h2>
+      <p><strong>Server 1.0.0</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
       <p>On the Linux desktop, click <strong>Copy command</strong>. In an empty terminal press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. This verifies the ZIP, installs the helper and opens the app. Next time, open <strong>AccidentallySmart Server</strong> from Applications.</p>
-      <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. No Discord login needed.</p>
+      <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. Community posts are public. For sensitive output use My clipboard or Encrypted pair. Never paste credentials.</p>
       <div class="install-command system-check" id="check">
         <div><strong>Setup stopped before the questions?</strong><button type="button" id="copy-check" hidden>Copy system check</button></div>
         <p>This read-only check shows your Linux version, startup system and missing tools. It works with older installers too. Nothing is uploaded.</p>
@@ -68,7 +69,7 @@
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=59332db1","node.zip")' &amp;&amp; echo "59332db107926e3f60e84bc0266899b1783d402eb87e48c1cb0b2753ab144db0  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=e86323b5","node.zip")' &amp;&amp; echo "e86323b5ade3e63660ed074975cf26458392edba97f863ace2de6f6d3de6bdb1  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
       <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
@@ -80,8 +81,8 @@
         <p><strong>After fixing the issue</strong>, reopen AccidentallySmart Server or rerun the command above to update an older helper. Existing apps are preserved. The Prepare tab shows SSH, Docker and Tailscale status.</p>
       </details>
       <ol class="steps">
-        <li><div><h3>Prepare Linux</h3><p>Set up SSH and Docker. Only grant Docker access to a trusted administrator. For Owner, connect to the network shown in Pair Debian on Windows. Skip steps you already completed.</p></div></li>
-        <li><div><h3>Pair your PC</h3><p>Copy the public key from Owner → Pair Debian into the Linux Pair tab. Check the fingerprint. Copy the Linux address back and select Verify and pair. Compare the server fingerprint before accepting.</p></div></li>
+        <li><div><h3>Prepare Linux</h3><p>Set up SSH and Docker. Only grant Docker access to a trusted administrator. Connect both computers to your home network. Tailscale is optional for the website API.</p></div></li>
+        <li><div><h3>Pair your PC</h3><p>In the Linux app, open Pair → Allow pairing for 3 minutes. In Windows Owner, select Pair Debian → Find servers and click your server. Compare all five groups of the code before you approve on both screens. If discovery is blocked, use the home IP shown on Linux.</p></div></li>
         <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. The host assigns your Discord ID to each server you can see. Keep the admin login private.</p></div></li>
       </ol>
       <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>

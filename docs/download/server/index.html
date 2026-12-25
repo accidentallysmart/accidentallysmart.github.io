@@ -61,7 +61,7 @@
         <p>This read-only check shows your Linux version, startup system and missing tools. It works with older installers too. Nothing is uploaded.</p>
         <details>
           <summary>View check command</summary>
-          <pre><code id="check-command">grep ^PRETTY_NAME /etc/os-release; echo "PID 1 = $(cat /proc/1/comm)"; echo "Default init = $(readlink -f /sbin/init)"; for t in sudo apt-get systemctl; do command -v "$t" || echo "Missing $t"; done; if [ -d /run/systemd/system ]; then echo "systemd running"; elif [ -x /lib/systemd/systemd ] || [ -x /usr/lib/systemd/systemd ]; then echo "systemd installed but not running"; else echo "systemd not found"; fi; if [ -d /run/live/medium ]; then echo "Live boot detected"; fi</code></pre>
+          <pre><code id="check-command">grep ^PRETTY_NAME /etc/os-release; if [ -r /etc/mx-version ]; then cat /etc/mx-version; fi; echo "PID 1 = $(cat /proc/1/comm)"; echo "Default init = $(readlink -f /sbin/init)"; for t in sudo apt-get systemctl; do command -v "$t" || echo "Missing $t"; done; if [ -d /run/systemd/system ]; then echo "systemd running"; elif [ -x /lib/systemd/systemd ] || [ -x /usr/lib/systemd/systemd ]; then echo "systemd installed but not running"; if [ -r /etc/mx-version ]; then echo "MX Linux: look for Change Default Init System in MX Tweak. Select systemd and restart."; fi; else echo "systemd not found"; fi; if [ -d /run/live/medium ]; then echo "Live boot detected"; fi</code></pre>
         </details>
         <span role="status" id="check-result"></span>
       </div>
@@ -75,6 +75,7 @@
       <details class="setup-help">
         <summary>How do I fix a failed check or resume setup?</summary>
         <p><strong>systemd installed but not running</strong> means the service manager is inactive. If the boot menu offers a systemd option, use it on the installed system. A live USB session may lose changes on restart.</p>
+        <p><strong>On MX Linux</strong>, you may see both Debian and MX version numbers. If you have both startup systems, look for <strong>Change Default Init System</strong> in <a href="https://mxlinux.org/wiki/help-files/help-mx-tweak/" target="_blank" rel="noopener">MX Tweak ↗</a>. Select systemd, apply, save your work and restart. Check that <code>ps -p 1</code> shows <code>systemd</code> before retrying.</p>
         <p><strong>Missing tools</strong> means setup could not find sudo, apt-get or systemctl. Ask your system administrator to check the listed tools and your account permissions before continuing.</p>
         <p><strong>After fixing the issue</strong>, rerun the command above. If this version already installed the helper, you can use <code>python3 ~/.local/share/ass-node --setup</code> instead. Existing apps are preserved. Replace <code>--setup</code> with <code>--check</code> to see SSH, Docker and Tailscale status.</p>
       </details>

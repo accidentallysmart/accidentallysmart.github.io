@@ -73,7 +73,8 @@
     } catch (error) {
       if (active !== s) return;
       close('');
-      el('error').textContent = error.status ? error.message : 'Could not reach the clipboard. Check your connection and retry.';
+      el('error').textContent = error.status ? error.message :
+        'Could not reach the clipboard. Check that the website host is online. On Tailscale, Chrome may also need Local network access for this site. Check Site settings beside the address bar, then retry.';
     }
   }
 

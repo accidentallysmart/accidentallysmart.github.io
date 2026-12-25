@@ -1,15 +1,19 @@
 'use strict';
-const copyButton = document.querySelector('#copy-command');
-const command = document.querySelector('#command');
-const statusLine = document.querySelector('#copy-result');
-copyButton.hidden = false;
-copyButton.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(command.textContent);
-    statusLine.textContent = 'Copied. Paste into your Debian terminal.';
-  } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(command);
-    statusLine.textContent = 'Command selected. Use Copy or press Ctrl+C.';
-  }
-});
+for (const panel of document.querySelectorAll('.install-command')) {
+  const copyButton = panel.querySelector('button');
+  const command = panel.querySelector('code');
+  const statusLine = panel.querySelector('[role="status"]');
+  copyButton.hidden = false;
+  copyButton.addEventListener('click', async () => {
+    for (const line of document.querySelectorAll('.install-command [role="status"]')) line.textContent = '';
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      statusLine.textContent = 'Copied. In the Debian terminal press Ctrl+Shift+V, then Enter.';
+    } catch {
+      const details = command.closest('details');
+      if (details) details.open = true;
+      window.getSelection().selectAllChildren(command);
+      statusLine.textContent = 'Command selected. Press Ctrl+C here, then Ctrl+Shift+V in the Debian terminal.';
+    }
+  });
+}

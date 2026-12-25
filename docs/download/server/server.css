@@ -17,7 +17,15 @@ nav { flex-wrap:wrap }
 .install-command button { border:0; padding:9px 14px; border-radius:8px; background:#d5b7ff; color:#1a1123; font:inherit; font-weight:750 }
 .install-command button:hover { background:#ecdfff }
 .install-command pre { margin:0; padding:18px; font-size:14px; line-height:1.75; user-select:all }
-#copy-result:not(:empty) { display:block; padding:0 18px 18px; color:#a3f2d0 }
+.install-command [role="status"]:not(:empty) { display:block; padding:0 18px 18px; color:#a3f2d0 }
+.system-check p { padding:14px 18px 0 }
+.system-check summary, .setup-help summary { color:var(--button-light); padding:12px 18px }
+.system-check summary::after, .setup-help summary::after { content:'+'; margin-left:auto; font-size:18px }
+.setup details[open] summary::after { content:'−' }
+.system-check pre { padding-top:0 }
+.setup-help { margin-top:12px; border-bottom:1px solid var(--edge) }
+.setup-help summary { padding-inline:0 }
+.setup-help p { padding-bottom:14px }
 .setup .steps { margin:30px 0 }
 .setup a { color:#dbbfff; text-decoration:underline }
 .setup h2 { letter-spacing:-.035em }

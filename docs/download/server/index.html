@@ -23,8 +23,8 @@
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/download/download.css">
-  <link rel="stylesheet" href="/download/server/server.css">
-  <script defer src="/download/server/setup.js"></script>
+  <link rel="stylesheet" href="/download/server/server.css?v=2">
+  <script defer src="/download/server/setup.js?v=2"></script>
 </head>
 <body id="product">
   <header>
@@ -44,7 +44,8 @@
         <h1>AccidentallySmart<br><span>for Linux servers</span></h1>
         <p>Host a website, Discord bot or Minecraft world on your own Linux machine. Manage it over SSH and view its status in Consumer.</p>
         <div class="actions">
-          <a class="button primary" href="/downloads/ass-server-node.zip" download>Download server ZIP</a>
+          <a class="button primary" href="#debian">Set up Debian</a>
+          <a class="button" href="/downloads/ass-server-node.zip" download>Download server ZIP</a>
           <a class="button" href="/downloads/ass-server-node-install.sh" download>Optional SSH and desktop installer</a>
           <a class="button" href="/download/">Windows app</a>
         </div>
@@ -53,16 +54,32 @@
     </section>
     <section class="wrap setup">
       <h2 id="debian">Set up Debian with one command</h2>
-      <p>Use a personal account with sudo, Python 3.9 or newer and systemd. Change any shared or default password with <code>passwd</code> first. Run this on the Linux server as your normal user.</p>
+      <p>Open this page on the Debian computer. Copy a command, switch to its terminal and press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. You can also right-click and choose Paste.</p>
+      <div class="install-command system-check" id="check">
+        <div><strong>Setup stopped before the questions?</strong><button type="button" id="copy-check" hidden>Copy system check</button></div>
+        <p>This read-only check shows your Linux version, startup system and missing tools. It works with older installers too. Nothing is uploaded.</p>
+        <details>
+          <summary>View check command</summary>
+          <pre><code id="check-command">grep ^PRETTY_NAME /etc/os-release; echo "PID 1 = $(cat /proc/1/comm)"; echo "Default init = $(readlink -f /sbin/init)"; for t in sudo apt-get systemctl; do command -v "$t" || echo "Missing $t"; done; if [ -d /run/systemd/system ]; then echo "systemd running"; elif [ -x /lib/systemd/systemd ] || [ -x /usr/lib/systemd/systemd ]; then echo "systemd installed but not running"; else echo "systemd not found"; fi; if [ -d /run/live/medium ]; then echo "Live boot detected"; fi</code></pre>
+        </details>
+        <span role="status" id="check-result"></span>
+      </div>
+      <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=916c0047","node.zip")' &amp;&amp; echo "916c00476b5335ebf844db93b46836c8a483f3746973af5517907253908cce9c  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --setup)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=6a36f3dc","node.zip")' &amp;&amp; echo "6a36f3dcba9e8098549567b5ee958dd0498c7071e19f21c7681de641caba088f  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --setup)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
-      <p>The command verifies the ZIP before running it. Already downloaded it? Run <code>python3 ass-server-node.zip --setup</code> from its folder. Run with <code>--check</code> to see the machine, SSH address and Docker status without making changes.</p>
+      <p>The command verifies the ZIP before running it. If you downloaded the ZIP yourself, run <code>python3 ass-server-node.zip --setup</code> in its folder.</p>
+      <details class="setup-help">
+        <summary>How do I fix a failed check or resume setup?</summary>
+        <p><strong>systemd installed but not running</strong> means the service manager is inactive. If the boot menu offers a systemd option, use it on the installed system. A live USB session may lose changes on restart.</p>
+        <p><strong>Missing tools</strong> means setup could not find sudo, apt-get or systemctl. Ask your system administrator to check the listed tools and your account permissions before continuing.</p>
+        <p><strong>After fixing the issue</strong>, rerun the command above. If this version already installed the helper, you can use <code>python3 ~/.local/share/ass-node --setup</code> instead. Existing apps are preserved. Replace <code>--setup</code> with <code>--check</code> to see SSH, Docker and Tailscale status.</p>
+      </details>
       <ol class="steps">
         <li><div><h3>Choose services</h3><p>Approve the packages you need. SSH and Docker can start on boot. Docker group access gives full control of the machine. Tailscale and local AI are optional.</p></div></li>
-        <li><div><h3>Pair your PC</h3><p>Use your own Windows public SSH key and compare both fingerprints. Save the exact address printed on Debian. Use a fresh login for new Docker permissions.</p></div></li>
+        <li><div><h3>Pair your PC</h3><p>Use your own Windows public SSH key and compare both fingerprints. For Owner, open START.bat → D and wait for Debian to print a .ts.net address. Use a fresh login for new Docker permissions.</p></div></li>
         <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. The host assigns your Discord ID to each server you can see. Keep the admin login private.</p></div></li>
       </ol>
       <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>

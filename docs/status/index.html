@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/tools.css">
-  <script defer src="/app-config.js"></script><script defer src="./app.js"></script>
+  <script defer src="/app-config.js"></script><script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -36,7 +36,9 @@
       <div class="line">Debian release list<strong id="debian">Unchecked</strong></div>
       <div class="line">Windows release list<strong id="windows">Unchecked</strong></div>
       <p id="when">These checks need JavaScript.</p>
-      <div class="actions"><button id="check" type="button" class="button primary">Check again</button><a href="/about/">Get help →</a></div>
+      <p class="fine">The account check contacts our Tailscale endpoint. If your device routes it through a private network, the browser may ask for local network access. You can decline and still use the public tools.</p>
+      <p class="fine warn" id="network-help" hidden>We could not confirm the API from this browser. Check your connection. If your browser blocked local network access, review this site’s permissions or try from a different network. This result alone does not mean the server is down.</p>
+      <div class="actions"><button id="check" type="button" class="button primary" disabled>Check services</button><a href="/about/">Get help →</a></div>
     </div>
     <p class="fine">A failed check can also mean a local connection problem. A reachable API does not confirm sign-in, AI replies, Discord or individual servers. This page does not measure historical uptime.</p>
   </main>

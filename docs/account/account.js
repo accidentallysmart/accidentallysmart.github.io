@@ -80,7 +80,7 @@
     controls.forEach(el=>el.disabled=true);
     message('Working…');
     try{await work();}
-    catch(e){message(e instanceof TypeError?'The account service is unavailable. Check your connection and try again.':e.message,true);}
+    catch(e){message(e instanceof TypeError?'Could not reach the account service. Check your connection and visit /status/ for browser permission help.':e.message,true);}
     finally{busy=false;controls.forEach(el=>el.disabled=false);}
   }
   function submit(id,work){

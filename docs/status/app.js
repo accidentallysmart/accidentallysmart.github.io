@@ -8,6 +8,7 @@ const checks=[
 const button=document.querySelector('#check');
 async function update(){
   button.disabled=true;
+  document.querySelector('#network-help').hidden=true;
   document.querySelector('#when').textContent='Checking from your browser…';
   await Promise.all(checks.map(async ([id,url,read])=>{
     const el=document.getElementById(id);
@@ -21,11 +22,16 @@ async function update(){
       const value=r.ok&&await read(r);
       if(!value)throw Error();
       el.textContent=value;el.className='good';
-    }catch{el.textContent='Could not verify';el.className='warn';}
+    }catch{
+      el.textContent='Could not verify';el.className='warn';
+      if(id==='api')document.querySelector('#network-help').hidden=false;
+    }
     finally{clearTimeout(timer);}
   }));
   document.querySelector('#when').textContent='Last checked '+new Date().toLocaleString();
   button.disabled=false;
+  button.textContent='Check again';
 }
+document.querySelector('#when').textContent='Start a check when you’re ready.';
+button.disabled=false;
 button.onclick=update;
-update();

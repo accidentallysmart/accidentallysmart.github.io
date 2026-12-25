@@ -17,4 +17,5 @@ function update(){
 }
 label.addEventListener('input',update);
 years.addEventListener('change',update);
+label.disabled=years.disabled=false;
 update();

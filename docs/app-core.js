@@ -127,7 +127,7 @@ async function api(url, options = {}) {
   try {
     response = await fetch(targetUrl, { credentials: 'omit', ...requestOptions, headers, mode: 'cors', cache: 'no-store' });
   } catch (cause) {
-    const error = new Error('The AccidentallySmart API could not be reached. Your saved login has been kept.');
+    const error = new Error('The AccidentallySmart API could not be reached. Your saved login has been kept. See /status/ for connection and browser permission help.');
     error.networkError = true;
     error.cause = cause;
     throw error;

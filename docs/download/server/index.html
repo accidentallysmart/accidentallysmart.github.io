@@ -54,7 +54,7 @@
     </section>
     <section class="wrap setup">
       <h2 id="debian">Open the Linux setup app</h2>
-      <p><strong>Server 1.0.0</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
+      <p><strong>Server 1.0.1</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
       <p>On the Linux desktop, click <strong>Copy command</strong>. In an empty terminal press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. This verifies the ZIP, installs the helper and opens the app. Next time, open <strong>AccidentallySmart Server</strong> from Applications.</p>
       <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. Community posts are public. For sensitive output use My clipboard or Encrypted pair. Never paste credentials.</p>
       <div class="install-command system-check" id="check">
@@ -69,7 +69,7 @@
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=e86323b5","node.zip")' &amp;&amp; echo "e86323b5ade3e63660ed074975cf26458392edba97f863ace2de6f6d3de6bdb1  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=aff63fbe","node.zip")' &amp;&amp; echo "aff63fbee871ea3280aa835684a67abf550e91de7ae83db81bfac02d47ed30f7  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
       <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
@@ -83,7 +83,7 @@
       <ol class="steps">
         <li><div><h3>Prepare Linux</h3><p>Set up SSH and Docker. Only grant Docker access to a trusted administrator. Connect both computers to your home network. Tailscale is optional for the website API.</p></div></li>
         <li><div><h3>Pair your PC</h3><p>In the Linux app, open Pair → Allow pairing for 3 minutes. In Windows Owner, select Pair Debian → Find servers and click your server. Compare all five groups of the code before you approve on both screens. If discovery is blocked, use the home IP shown on Linux.</p></div></li>
-        <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. The host assigns your Discord ID to each server you can see. Keep the admin login private.</p></div></li>
+        <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. Give the host the account ID shown in My servers. Each sign-in method has its own ID. Keep the admin login private.</p></div></li>
       </ol>
       <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>
       <h2>Optional desktop bridge</h2>

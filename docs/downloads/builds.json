@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.9.0",
-    "size": 55873107,
-    "sha256": "8BA19CC043D0EC8F171C2B36F311FB1BA0380468F912218548107A9599370AF5",
-    "signature": "vmH+lFoOz20OPt788iPRV9W+3731nqNuYSSE7sDUJbpM0OqN43QG0JWgi8X54gEdLja6gXoqYWuR/ibv+1jN1w==",
+    "version": "1.9.1",
+    "size": 55869011,
+    "sha256": "4951E8D46A04A3AF561BC608EF151E6971B12446BDE7D51A90D33DE3D5E7341C",
+    "signature": "GzJ/6NXViNVJG1uLxLah8oYg3MTeF4+UP5n/Pn3VAwZEuwXtdMjDzn1H5N5tK58r0KSPIMXKYY7+PsYaKwNYiw==",
     "notes": [
-      "Signed updates are checked at startup and every 12 hours, even while minimized. Failed checks retry after 15 minutes. You choose when to install."
+      "Sign in with your website @username and password, or continue with Discord. Each sign-in method has its own workspace and server assignments."
     ]
   }
 ]

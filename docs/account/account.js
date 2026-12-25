@@ -65,9 +65,11 @@
   }
   async function afterLogin(){
     if(params.has('clip')) {location.replace('/clip/?mine');return;}
+    if(params.has('recover')) {location.replace('/account/');return;}
     await load();
   }
   async function load(){
+    if(params.has('recover'))return form('recover');
     if(!token())return form(params.has('signup')?'register':'login');
     let profile;
     try{profile=await call('profile');}

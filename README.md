@@ -1,6 +1,27 @@
-# A.S.S. Web Dashboard
+# AccidentallySmart
 
-A dark, responsive member and moderation dashboard for the Accidentally Smart Stuff Discord bot. The dashboard uses Discord OAuth2 Authorization Code Grant. The browser never receives the Discord client secret or bot token.
+Play Twisters and Asteroid Destroyer, chat with STEVE and manage your own servers with AccidentallySmart for Windows and Debian.
+
+[Community](https://accidentallysmart.github.io/community/) · [Downloads](https://accidentallysmart.github.io/download/) · [Browser games](https://accidentallysmart.github.io/games/) · [Wiki](https://accidentallysmart.github.io/wiki/)
+
+![AccidentallySmart community, games and self-hosted tools](docs/art/share-horizon.jpg)
+
+## Explore
+
+- **Twisters** lets you chase storms, read radar and deploy probes. Start with the [field guide](https://accidentallysmart.github.io/wiki/twisted/).
+- **Asteroid Destroyer** lets you pilot a ship with a keyboard, mouse or touchscreen. The [pilot guide](https://accidentallysmart.github.io/wiki/asteroid/) covers controls, power-ups, bosses and scoring.
+- **Consumer for Windows** brings together STEVE, connected apps, community messages and My servers. Some connections require configuration by the host.
+- **Debian server manager** lets you host websites, bots and Minecraft worlds. Use the [guided installer](https://accidentallysmart.github.io/download/server/) or download the ZIP. The public package contains a Python helper and documentation. Your keys, application settings and accounts stay with you.
+
+## How this repository is organised
+
+GitHub Pages publishes `docs/`. The public site uses a separate backend for sign-in, chat, scores and other online features. You can browse the static pages locally with `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [localhost](http://127.0.0.1:8000/). This static preview uses the published API configuration. Keep credentials out of the public tree.
+
+The root Node.js project and `public/` contain the earlier Discord dashboard. The setup notes below apply to that standalone project. The private Owner app and live service settings are separate.
+
+## Standalone Discord dashboard
+
+The dashboard uses Discord OAuth2 Authorization Code Grant. The browser never receives the Discord client secret or bot token.
 
 ## What is included
 
@@ -28,9 +49,9 @@ No npm packages are required by the dashboard backend.
 
    `http://localhost:3000/auth/callback`
 
-2. Copy `.env.example` to `.env`.
+2. Create an untracked `.env` in the repository root.
 3. Set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and a long random `SESSION_SECRET` in `.env`.
-4. The dashboard reads `discord_bot_token` from the project-root `settings.json` if `DISCORD_BOT_TOKEN` is not set. Alternatively, set `DISCORD_BOT_TOKEN` in `.env`.
+4. Include `DISCORD_BOT_TOKEN` in the private environment. Keep all credentials outside `docs/` and version control.
 5. Start the dashboard:
 
    ```bash
@@ -53,7 +74,7 @@ The bot needs to be installed in the server and have the specific permissions fo
 - Ban Members
 - Moderate Members
 
-The bot's highest role must be above members it needs to moderate. The dashboard checks the bot's permission bitfield and role position before attempting each action; Discord remains the final authority.
+The bot's highest role must be above members it needs to moderate. The dashboard checks the bot's permission bitfield and role position before attempting each action. Discord remains the final authority.
 
 ## Role access
 
@@ -81,7 +102,7 @@ If you host the web dashboard and bot on separate machines, they will **not** sh
 
 ## Hosting and GitHub Pages
 
-GitHub Pages can host the static landing page, but it cannot run the OAuth callback, keep the Discord client secret private, or execute moderation API requests. This project is therefore built as one small Node service that serves both the web page and its private API from the same origin. For a fully working dashboard, deploy the `website` folder to a Node.js host (or run it on the same machine as the bot) and configure:
+GitHub Pages can host the static landing page, but it cannot run the OAuth callback, keep the Discord client secret private, or execute moderation API requests. This project is therefore built as one small Node service that serves both the web page and its private API from the same origin. For a fully working dashboard, deploy the root Node.js project to a Node.js host (or run it on the same machine as the bot) and configure:
 
 - `NODE_ENV=production`
 - `APP_ORIGIN=https://your-dashboard-domain.example`

@@ -16,3 +16,4 @@
 .hero.missing .error-number{font-weight:800;letter-spacing:-.09em;font-size:clamp(78px,14vw,172px);line-height:.96;color:#ff5773}
 .hero.missing h1{font-size:clamp(34px,5.5vw,74px);margin:18px 0}
 .hero.missing p a{text-decoration:underline;text-underline-offset:4px}
+footer.wrap{gap:12px;flex-wrap:wrap}

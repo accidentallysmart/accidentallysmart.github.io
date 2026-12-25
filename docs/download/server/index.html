@@ -71,7 +71,7 @@
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=7a6f7394","node.zip")' &amp;&amp; echo "7a6f7394e9dd145d25f7054dad213a602fcca3100647d4b1d51c584cee63421e  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=819e3552","node.zip")' &amp;&amp; echo "819e35520482aabc473c16de2c7599a0e8a21f58f6c6418c80d84df542e4cb76  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
       <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
@@ -88,6 +88,9 @@
         <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. Give the host the account ID shown in My servers. Each sign-in method has its own ID. Keep the admin login private.</p></div></li>
       </ol>
       <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>
+      <h2 id="filtering">Set up Pi-hole for free</h2>
+      <p>On your own Debian server, open AccidentallySmart Server → Settings → Prepare and set up Docker. In Apps, choose Pi-hole, select the server’s home network address and confirm setup. Reserve that address in your router so it stays the same.</p>
+      <p>Set one device’s DNS to the server address. Run the <a href="/blocker-test/">ad blocker test</a> before and after the change, then check Pi-hole’s query log. Other blockers or private DNS settings can affect the results. Keep the server on while devices use it for DNS.</p>
       <h2>Optional desktop bridge</h2>
       <p>Skip this step on a headless server. Use the separate desktop installer only if you need graphical access with the legacy dashboard.</p>
       <ol>

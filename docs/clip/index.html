@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#090710">
+  <title>Live clipboard · AccidentallySmart</title>
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/clip/clip.css">
+  <script defer src="/app-config.js"></script>
+  <script defer src="/clip/clip.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="/"><img draggable="false" src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+      <a class="back" href="/download/server/#debian" target="_blank" rel="noopener">Debian setup ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Live <span>clipboard</span></h1>
+      <button id="end" type="button" hidden>End session</button>
+    </div>
+    <p id="intro">Move commands and terminal output between two browsers. No Discord sign-in needed.</p>
+    <noscript>Turn on JavaScript in both browsers to use the clipboard.</noscript>
+    <p id="error" role="alert"></p>
+    <section id="pair" class="columns">
+      <div class="card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4M7 8l2 2-2 2m5 0h4"/></svg>
+        <h2>First device</h2>
+        <p>Get a single-use code. Keep this tab open while you pair the other device.</p>
+        <button type="button" class="action" id="create">Create a code <span aria-hidden="true">→</span></button>
+      </div>
+      <form id="join" class="card" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 9h.5M10 9h.5M14 9h.5M18 9h.5M8 14h8"/></svg>
+        <h2><label for="pin">Second device</label></h2>
+        <p>Enter the eight digits shown on your first device.</p>
+        <div class="row">
+          <input id="pin" type="text" aria-label="Pairing code" inputmode="numeric" placeholder="0000 0000" maxlength="12" autocomplete="off" required>
+          <button class="action" type="submit" id="connect">Join</button>
+        </div>
+      </form>
+    </section>
+    <section class="card center" id="waiting" hidden>
+      <h2>Enter this code on your other device</h2>
+      <p>Open <strong>accidentallysmart.github.io/clip</strong>, enter the code and choose Join.</p>
+      <output id="code" class="digits"></output>
+      <p>Use within five minutes. Keep the code private.</p>
+    </section>
+    <section class="card center" id="verify" hidden>
+      <h2>Do both screens show this number?</h2>
+      <output id="match" class="digits"></output>
+      <p>Compare it on both devices before sending anything. End the session if the numbers differ.</p>
+      <button type="button" class="action" id="confirm">Numbers match</button>
+    </section>
+    <section id="desk" hidden>
+      <div class="row connection"><span id="presence"></span><span id="timer"></span></div>
+      <div class="columns">
+        <form class="card" id="compose" autocomplete="off">
+          <div class="row"><h2><label for="draft">Send text</label></h2><button type="button" id="paste">Paste</button></div>
+          <textarea id="draft" placeholder="Paste a command or terminal output here…" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="32768" required></textarea>
+          <div class="row"><small id="count">0 / 32 KB</small><button class="action" id="send" type="submit" disabled>Send <span aria-hidden="true">→</span></button></div>
+          <small>Ctrl+Enter to send. Only text you send is shared.</small>
+        </form>
+        <section class="card">
+          <div class="row"><h2>Received</h2><button type="button" id="clear" hidden>Clear here</button></div>
+          <p id="empty">Text from the other device will appear here.</p>
+          <div id="inbox" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <aside>
+      <p><strong>Linux terminal</strong> &nbsp; Select output and press <kbd>Ctrl+Shift+C</kbd> to copy. Use <kbd>Ctrl+Shift+V</kbd> to paste back.</p>
+      <p>Review commands before pasting. Keep passwords, tokens and private keys out. Text is encrypted in your browser. Sessions end after 15 minutes of inactivity or one hour total.</p>
+    </aside>
+  </main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+[hidden] { display:none!important }
+body { min-height:100vh; background:radial-gradient(ellipse at 25% 12%,#290e4652,transparent 57%),var(--bg) }
+.bar { min-height:72px; gap:8px }
+.back { color:var(--button-light); font-size:14px; font-weight:700 }
+main.wrap { max-width:970px; padding:clamp(36px,7vw,88px) 0 42px }
+.heading,.row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+h1 { font-size:clamp(38px,6vw,68px); word-spacing:.08em }
+h2 { font-size:23px; margin:0 }
+p { color:var(--muted); line-height:1.6 }
+#intro { margin-top:16px; font-size:17px }
+.columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start }
+#pair,#desk,.center { margin-top:32px }
+.card { background:linear-gradient(125deg,#191224,#100d18); border:1px solid #3c304b; padding:clamp(20px,3vw,32px); border-radius:20px; display:flex; flex-direction:column; gap:16px; min-width:0 }
+#pair { align-items:stretch }
+#pair p { margin:0 0 14px; max-width:37ch; flex:1 }
+.card svg { width:34px; height:34px; color:#dcb6ff; stroke-width:1.6; margin-bottom:4px }
+.card input,.card textarea { border-radius:10px; background:#0a0710; border:1px solid #524161; padding:12px; color:white; width:100%; min-width:0; font:15px/1.6 ui-monospace,monospace }
+.card input { flex:1; font-size:20px; height:48px; letter-spacing:.09em; padding:10px 14px }
+.card textarea { resize:vertical; min-height:200px; tab-size:4 }
+button { background:transparent; color:#dabaff; font:700 14px Jakarta,system-ui,sans-serif; border:1px solid #58416b; border-radius:10px; padding:9px 15px; cursor:pointer }
+button:hover { background:#322140; color:white }
+button.action { border:0; background:#dabaff; color:#20102d; min-height:48px; padding:12px 22px; font-size:16px; font-weight:800 }
+button.action:hover { background:#eddcff; color:#20102d }
+button.action span { margin-left:8px }
+button:disabled { opacity:.55; cursor:default }
+button#end { border-color:#693449; color:#ffbfc9 }
+.center { text-align:center; align-items:center }
+.center p { overflow-wrap:anywhere }
+.center strong, aside strong { color:#f6f1ff }
+.digits { font:700 clamp(32px,6vw,60px) ui-monospace,monospace; letter-spacing:.08em; color:#debfff; user-select:all }
+#confirm { margin-top:8px }
+.connection { margin-bottom:14px; color:var(--muted); font-size:14px }
+#presence,#status { color:#94eaca }
+#presence::before { content:''; display:inline-block; width:8px; height:8px; background:currentColor; border-radius:50%; margin-right:9px }
+small { color:var(--muted) }
+#empty { min-height:180px; text-align:center; padding:52px 12px }
+#inbox:empty { display:none }
+#inbox { display:grid; gap:16px; max-height:58vh; overflow:auto; overflow-anchor:none }
+article { min-width:0; border-top:1px solid var(--edge); padding:14px 0 0 }
+article pre { font:14px/1.55 ui-monospace,monospace; margin:10px 0 0; overflow-wrap:anywhere; white-space:pre-wrap; tab-size:4; background:#0a0710; padding:12px; border-radius:10px }
+#status:not(:empty),#error:not(:empty) { margin-top:16px }
+#error { color:#ffb1ba }
+aside { margin-top:26px; display:grid; gap:8px; font-size:14px }
+kbd { color:#decdf1; font:600 13px ui-monospace,monospace; white-space:nowrap }
+@media(max-width:760px) {
+  .columns { grid-template-columns:minmax(0,1fr) }
+  #pair p { margin-bottom:4px }
+  .card { gap:12px }
+  .bar { flex-wrap:wrap; padding:8px 0 }
+  .back { font-size:12px }
+  .card input { font-size:16px; letter-spacing:.04em; padding-inline:9px }
+  .card textarea { min-height:128px }
+  #intro { font-size:15px }
+  .action#connect { padding-inline:14px }
+  #empty { min-height:72px; padding:12px 0 }
+}

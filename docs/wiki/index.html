@@ -4,8 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090710">
-  <meta name="description" content="Guides to AccidentallySmart, Minecraft hosting, and the Twisters storm chasing game.">
-  <title>AccidentallySmart Wiki</title>
+  <title>Guides for games, apps and servers · AccidentallySmart</title>
+  <meta name="description" content="Find controls and strategies for Asteroid Destroyer and Twisters, get started with STEVE, link apps and host your own servers.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/wiki/">
+  <meta property="og:site_name" content="AccidentallySmart">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Guides for games, apps and servers · AccidentallySmart">
+  <meta property="og:description" content="Find controls and strategies for Asteroid Destroyer and Twisters, get started with STEVE, link apps and host your own servers.">
+  <meta property="og:url" content="https://accidentallysmart.github.io/wiki/">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AccidentallySmart community, games and self-hosted tools">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../art/mark.svg">
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="/brand.css">
@@ -33,7 +44,10 @@
   <div class="product-shell wiki-layout">
     <nav class="wiki-nav" aria-label="Wiki contents">
       <a href="#getting-started">Getting started</a>
-      <a href="./twisted/">Twisted Wiki ↗</a>
+      <a href="./twisted/">Twisters ↗</a>
+      <a href="./asteroid/">Asteroid Destroyer ↗</a>
+      <a href="#steve">STEVE and Plugins</a>
+      <a href="#hosting">Linux and My servers</a>
       <a href="#discord">Discord support</a>
       <a href="#minecraft">Minecraft setup</a>
       <a href="#joining">Joining your server</a>
@@ -44,9 +58,13 @@
 
     <main id="wiki-main" class="wiki-content" tabindex="-1">
       <header>
-        <h1>AccidentallySmart Wiki</h1>
-        <p class="product-lede">Set up the Windows app, host a Minecraft server, and manage it from your browser.</p>
-        <a draggable="false" class="storm-link" href="./twisted/"><strong>Twisted Wiki ↗</strong> Explore the Twisters map, learn radar and compare vehicles.</a>
+        <small class="guide-eyebrow">ACCIDENTALLYSMART / WIKI</small>
+        <h1>What do you want to do?</h1>
+        <p class="product-lede">Pick a game guide or jump to app setup and server hosting.</p>
+        <div class="game-guides">
+          <a class="game-guide" href="./twisted/"><img src="/art/twisters.webp" alt=""><span>Field guide ↗</span><strong>Twisters</strong><p>Read radar, select vehicles and place probes.</p></a>
+          <a class="game-guide" href="./asteroid/"><img src="/art/asteroid.webp" alt=""><span>Pilot guide ↗</span><strong>Asteroid Destroyer</strong><p>Steer, fire, collect power-ups and build a combo.</p></a>
+        </div>
       </header>
 
       <section id="getting-started" aria-labelledby="getting-started-title">
@@ -58,6 +76,19 @@
         </ol>
         <p>Use <strong>AI chat</strong> for conversations and <strong>Messages</strong> for the community room and private messages.</p>
         <p>A corner notice appears when a newer release is available. Stop any running Minecraft servers, save your drafts, then choose <strong>Update &amp; restart</strong>. Windows Installer upgrades the app in place. If you cancel setup, reopen the app from Start. <strong>Ignore</strong> skips just that version. Use <strong>Updates</strong> to check again anytime.</p>
+      </section>
+
+      <section id="steve">
+        <h2>STEVE and Plugins</h2>
+        <p>Open <strong>AI chat</strong> and leave STEVE on Auto. Ask a question in your own words. STEVE can call a coding or reasoning specialist and use public sources for current topics. Start with <code>/local</code> to skip external lookups.</p>
+        <p>In <strong>Plugins</strong>, choose <strong>Tools</strong> to try a calculator, news search or weather lookup. Try in chat prepares a draft for you to complete. To link an account, select <strong>Connect</strong>, approve it with the provider, then enter the one-time code in the same app. A host setup notice means the administrator needs to enable the integration first.</p>
+        <p>Use <strong>Preview</strong> for a quick look. If you ask STEVE to show linked information in chat, the result becomes part of the saved conversation. Disconnect removes the link. You can also revoke access at the provider.</p>
+      </section>
+      <section id="hosting">
+        <h2>Linux and My servers</h2>
+        <p>Use the <a href="/download/server/">Debian setup guide</a> on the host. The server manager runs over SSH. Each website, bot or Minecraft world has its own Docker container and data folder.</p>
+        <p>In Consumer, open <strong>My servers</strong> and copy your Discord user ID. A host administrator can assign that ID to your node. Connect with your own authorized SSH address to see its name and status. Never share an administrator’s login.</p>
+        <p>The Windows Minecraft tab hosts a world on that PC. To keep a world running while the PC is off, host it on Debian instead. Use the server’s Tailscale IP and game port with an approved Java username. A new world starts empty.</p>
       </section>
 
       <section id="discord" aria-labelledby="discord-title">
@@ -117,6 +148,6 @@
     </main>
   </div>
 
-  <footer class="product-footer product-shell"><span>Accidentally Smart Stuff</span><a href="../">Product home</a></footer>
+  <footer class="product-footer product-shell"><span>AccidentallySmart</span><a href="../">Product home</a></footer>
 </body>
 </html>

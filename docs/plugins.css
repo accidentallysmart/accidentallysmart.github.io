@@ -1,4 +1,4 @@
-.plug-page{--pc:#ffac98;--ps:#1c1e29;--pl:#343744;--pm:#bcbfce;max-width:1220px;margin:0 auto;padding:16px 0 40px;color:#f6f5fb;line-height:1.55}
+.plug-page{--pc:#c9afff;--ps:#191623;--pl:#3b354f;--pm:#bcbfce;max-width:1220px;margin:0 auto;padding:16px 0 40px;color:#f6f5fb;line-height:1.55}
 #view-plugins.plug-page{--pc:#f1b4ff;--ps:#141320;--pl:#302a42}
 .plug-page [hidden],.plug-page .plug-notice:empty,.plug-page .plug-preview:empty{display:none!important}
 .plug-page .plug-intro small{font-size:10px;letter-spacing:1.4px;font-weight:750;color:var(--pc)}

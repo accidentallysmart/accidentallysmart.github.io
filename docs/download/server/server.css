@@ -9,3 +9,15 @@ nav { flex-wrap:wrap }
 .info li::before { content:"•" }
 .support { font-size:14px!important }
 @media(max-width:700px){.hero h1 {font-size:clamp(27px,8vw,40px)} nav { gap:5px; justify-content:space-between } .info { gap:24px }}
+
+.setup code { color:#e4ceff; font-family:ui-monospace,monospace }
+.setup p code { display:inline; padding:2px 5px; white-space:normal; overflow-wrap:anywhere }
+.install-command { margin:22px 0; background:#171222; border-radius:15px; border:1px solid #453456; overflow:hidden }
+.install-command div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:14px 18px; background:#21182e }
+.install-command button { border:0; padding:9px 14px; border-radius:8px; background:#d5b7ff; color:#1a1123; font:inherit; font-weight:750 }
+.install-command button:hover { background:#ecdfff }
+.install-command pre { margin:0; padding:18px; font-size:14px; line-height:1.75; user-select:all }
+#copy-result:not(:empty) { display:block; padding:0 18px 18px; color:#a3f2d0 }
+.setup .steps { margin:30px 0 }
+.setup a { color:#dbbfff; text-decoration:underline }
+.setup h2 { letter-spacing:-.035em }

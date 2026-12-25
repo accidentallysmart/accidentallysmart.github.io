@@ -5,14 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
-  <title>AccidentallySmart Server · Linux node</title>
-  <meta name="description" content="Install the free A.S.S. Linux server node for embedded desktop access, SSH terminal access and system information.">
+  <title>Debian server setup · AccidentallySmart</title>
+  <meta name="description" content="Set up Docker, SSH and Tailscale on Debian, pair your machine and run websites, Discord bots and Minecraft while your PC is off.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/download/server/">
+  <meta property="og:site_name" content="AccidentallySmart">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Debian server setup · AccidentallySmart">
+  <meta property="og:description" content="Set up Docker, SSH and Tailscale on Debian, pair your machine and run websites, Discord bots and Minecraft while your PC is off.">
+  <meta property="og:url" content="https://accidentallysmart.github.io/download/server/">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AccidentallySmart community, games and self-hosted tools">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/art/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/download/download.css">
   <link rel="stylesheet" href="/download/server/server.css">
+  <script defer src="/download/server/setup.js"></script>
 </head>
 <body id="product">
   <header>
@@ -40,16 +52,28 @@
       </div>
     </section>
     <section class="wrap setup">
-      <h2>Hosting and My servers</h2>
-      <p>Owner can deploy a static website, Node.js backend, Discord bot or small Minecraft Java world. Each has its own Docker container and data. Websites can use private Tailscale Serve. Minecraft uses the tailnet IP and a player allowlist.</p>
-      <p>Download the server manager ZIP. On Debian, run the following as your normal user.</p><pre><code>python3 ass-server-node.zip</code></pre><p> Connect with your own SSH key in Consumer → My servers. See the guide in the ZIP for Docker, GitHub and Tailscale setup.</p>
-      <h2>Optional SSH and desktop setup</h2>
+      <h2 id="debian">Set up Debian with one command</h2>
+      <p>Use a personal account with sudo, Python 3.9 or newer and systemd. Change any shared or default password with <code>passwd</code> first. Run this on the Linux server as your normal user.</p>
+      <div class="install-command">
+        <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=916c0047","node.zip")' &amp;&amp; echo "916c00476b5335ebf844db93b46836c8a483f3746973af5517907253908cce9c  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --setup)</code></pre>
+        <span role="status" id="copy-result"></span>
+      </div>
+      <p>The command verifies the ZIP before running it. Already downloaded it? Run <code>python3 ass-server-node.zip --setup</code> from its folder. Run with <code>--check</code> to see the machine, SSH address and Docker status without making changes.</p>
+      <ol class="steps">
+        <li><div><h3>Choose services</h3><p>Approve the packages you need. SSH and Docker can start on boot. Docker group access gives full control of the machine. Tailscale and local AI are optional.</p></div></li>
+        <li><div><h3>Pair your PC</h3><p>Use your own Windows public SSH key and compare both fingerprints. Save the exact address printed on Debian. Use a fresh login for new Docker permissions.</p></div></li>
+        <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. The host assigns your Discord ID to each server you can see. Keep the admin login private.</p></div></li>
+      </ol>
+      <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>
+      <h2>Optional desktop bridge</h2>
+      <p>Skip this step on a headless server. Use the separate desktop installer only if you need graphical access with the legacy dashboard.</p>
       <ol>
-        <li><div><h3>Generate a key on Windows</h3><p>Open PowerShell and run:</p><pre><code>ssh-keygen -t ed25519 -C "ass-owner"
+        <li><div><h3>Generate a key on Windows</h3><p>If you already have a key, use its public half. Otherwise open PowerShell and run</p><pre><code>ssh-keygen -t ed25519 -C "ass-owner"
 Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub" | Set-Clipboard</code></pre></div></li>
         <li><div><h3>Copy the installer to your Linux server</h3><p>Download the shell script above, copy it to your Linux server, then run:</p><pre><code>chmod +x ass-server-node-install.sh
 sudo ./ass-server-node-install.sh</code></pre><p>Paste the public key when prompted. The installer enables OpenSSH Server and adds a read-only system summary command. On Debian/Ubuntu, choose to install the embedded desktop bridge and set its VNC password.</p></div></li>
-        <li><div><h3>Connect from the Owner app</h3><p>Open Owner → Linux Servers, add the host's LAN IP, Linux username and SSH port. Select Terminal or Desktop. Your Windows SSH key is used; A.S.S. does not store the private key or Linux password.</p></div></li>
+        <li><div><h3>Connect from the Owner app</h3><p>Open the legacy dashboard → Linux Servers, add the host's LAN IP, Linux username and SSH port. Select Terminal or Desktop. Your Windows SSH key is used; A.S.S. does not store the private key or Linux password.</p></div></li>
       </ol>
     </section>
     <section class="wrap info">

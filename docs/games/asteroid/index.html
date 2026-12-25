@@ -6,6 +6,18 @@
   <meta name="theme-color" content="#090c16">
   <meta name="referrer" content="no-referrer">
   <title>Asteroid Destroyer · AccidentallySmart</title>
+  <meta name="description" content="Launch your ship, dodge rocks and take on bosses. Play Asteroid Destroyer with a keyboard, mouse or touchscreen and chase a new high score.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/games/asteroid/">
+  <meta property="og:site_name" content="AccidentallySmart">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Asteroid Destroyer · AccidentallySmart">
+  <meta property="og:description" content="Launch your ship, dodge rocks and take on bosses. Play Asteroid Destroyer with a keyboard, mouse or touchscreen and chase a new high score.">
+  <meta property="og:url" content="https://accidentallysmart.github.io/games/asteroid/">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-asteroid.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Asteroid Destroyer in deep space">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/art/mark.svg">
   <script src="/app-config.js"></script>
   <script defer src="/sign-in.js"></script>
@@ -18,6 +30,7 @@
     <nav class="game-switch" aria-label="Game controls">
       <a draggable="false" href="/games/"><img draggable="false" src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>
       <div>
+        <a href="/wiki/asteroid/">Controls</a>
         <a href="#scores">Scores</a>
         <button id="game-wide" aria-pressed="true" aria-label="Exit expanded view" title="Exit expanded view"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></svg></button>
       </div>
@@ -40,7 +53,7 @@
         <label>Guest name <input id="pilot" placeholder="Choose a name" autocomplete="nickname" maxlength="24"></label>
         <button id="send-score" type="submit">Publish score</button>
       </form>
-      <p id="flight-guide" class="game-notes">Drag to steer and fire, or use ← → and hold Space. P pauses. Catch glowing capsules. Four missed rocks cost one hull. Every level repairs your ship and adds firepower.</p>
+      <p id="flight-guide" class="game-notes">Drag to steer and fire, or use ← → and hold Space. P pauses. Catch glowing capsules. Four missed rocks cost one hull. Level up for repairs and extra guns. <a href="/wiki/asteroid/">Pilot guide ↗</a></p>
       <div id="boost-guide"></div>
       <section id="scores" aria-labelledby="ranks-title">
         <div class="orbit-bar"><h2 id="ranks-title">Public leaderboards</h2><button id="refresh-scores">Refresh</button></div>

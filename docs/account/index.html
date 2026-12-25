@@ -39,7 +39,7 @@
    <label>@username<input id="handle" autocomplete="username" required maxlength="25" placeholder="@yourname" autocapitalize="none" spellcheck="false"></label>
    <small id="rules" hidden>3–24 characters. Start with a letter and use letters, numbers or underscores.</small>
    <label id="recover-label" hidden>Recovery code<input id="recovery" autocomplete="off" spellcheck="false"></label>
-   <label><span id="pw-label">Password</span><input type="password" id="password" autocomplete="current-password" required minlength="15" maxlength="128" placeholder="At least 15 characters"></label>
+   <label><span id="pw-label">Password</span><input type="password" id="password" autocomplete="current-password" required minlength="5" maxlength="128" placeholder="At least 5 characters"></label>
    <button class="action" id="enter">Sign in</button>
    <button id="forgot" type="button">Use recovery code</button>
   </form>
@@ -67,14 +67,14 @@
     <details><summary>Change display name</summary>
      <form id="display" class="stack">
       <label>Display name<input id="display-name" maxlength="40" required autocomplete="nickname"></label>
-      <label>Current password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+      <label>Current password<input type="password" autocomplete="current-password" required minlength="5" maxlength="128"></label>
       <button>Save name</button>
      </form>
     </details>
     <details><summary>Change password</summary>
      <form id="change" class="stack">
-      <label>Current password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
-      <label>New password<input type="password" id="new-password" autocomplete="new-password" required minlength="15" maxlength="128"></label>
+      <label>Current password<input type="password" autocomplete="current-password" required minlength="5" maxlength="128"></label>
+      <label>New password<input type="password" id="new-password" autocomplete="new-password" required minlength="5" maxlength="128"></label>
       <button>Change and sign out other sessions</button>
      </form>
     </details>
@@ -88,20 +88,20 @@
    <div id="other-connections" class="stack"></div>
    <form id="link" class="stack" hidden>
     <label>Existing @username<input id="link-handle" maxlength="25" autocomplete="username" required></label>
-    <label>Site password<input id="link-password" type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+    <label>Site password<input id="link-password" type="password" autocomplete="current-password" required minlength="5" maxlength="128"></label>
     <button>Connect this Discord account</button>
     <button type="button" id="new-account">Create a username with Discord</button>
    </form>
    <form class="stack" id="unlink" hidden>
     <label>Disconnect a sign-in<select id="disconnect-method"></select></label>
-    <label>Confirm with your site password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+    <label>Confirm with your site password<input type="password" autocomplete="current-password" required minlength="5" maxlength="128"></label>
     <button>Disconnect</button>
    </form>
    <details id="import-panel" hidden>
     <summary>Import earlier Discord data</summary>
     <form class="stack" id="import">
      <p>Copy earlier AI chats, files, projects and offline server listings. Originals stay in the old profile. Imported automations start disabled. This leaves old private messages, plugin authorizations and local server files in place.</p>
-     <label>Site password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+     <label>Site password<input type="password" autocomplete="current-password" required minlength="5" maxlength="128"></label>
      <button>Import my earlier data</button>
     </form>
    </details>

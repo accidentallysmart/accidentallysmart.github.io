@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const loader=document.currentScript,platform=loader.dataset.platform,asset=new URL('studio.css',loader.src).href;
+ const loader=document.currentScript,platform=loader.dataset.platform,asset=new URL('studio.css?v=debug-2',loader.src).href;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'}),$=id=>root.getElementById(id);
  const icons={

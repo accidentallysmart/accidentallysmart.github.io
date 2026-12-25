@@ -34,7 +34,7 @@
   <script defer src="/studio.js?v=debug-2" data-platform="website"></script>
   <script defer src="/discord-composer.js"></script>
   <script defer src="./pastebin.js"></script>
-  <script defer src="/app-core.js?v=dashboard-tools-4"></script><script defer src="/app-chat.js?v=dashboard-tools-4"></script><script defer src="/app-project.js?v=dashboard-tools-4"></script><script defer src="/app-system.js?v=dashboard-tools-4"></script>
+  <script defer src="/app-core.js?v=dashboard-tools-4"></script><script defer src="/app-chat.js?v=dashboard-tools-4"></script><script defer src="/app-project.js?v=dashboard-tools-4"></script><script defer src="/app-system.js?v=account-1"></script>
   <script defer src="/minecraft-tools.js"></script>
 </head>
 <body>
@@ -42,8 +42,9 @@
     <div>
       <a draggable="false" href="/" class="wordmark"><img draggable="false" src="/art/mark.svg" width="32" height="32" alt="">AccidentallySmart</a>
       <h1>Open your workspace</h1>
-      <p id="sign-in-status" role="status">Sign in or create your account with Discord to chat with STEVE, link apps, and open your projects.</p>
+      <p id="sign-in-status" role="status">Use your @username or Discord to open your workspace. Choose Discord for server administration.</p>
       <a draggable="false" class="button button-primary" href="/dashboard/" data-discord-login>Continue with Discord</a>
+      <a class="button button-secondary" href="/account/">Sign in or create an @username</a>
       <a class="back-link" href="/">← Back to the hub</a>
     </div>
   </main>
@@ -289,7 +290,7 @@
 
         <section id="view-account" class="dash-view hidden"><div class="metric-grid"><article class="metric-card"><div class="metric-top"><span>GLOBAL WALLET</span><i class="metric-icon green-tint" aria-label="Money">💵</i></div><strong id="metric-balance">—</strong><small>Shared across enabled servers</small></article><article class="metric-card"><div class="metric-top"><span>YOUR SERVERS</span><i class="metric-icon purple-tint">◈</i></div><strong id="metric-servers">—</strong><small>Communities you belong to</small></article><article class="metric-card"><div class="metric-top"><span>YOUR WARNINGS</span><i class="metric-icon red-tint">⚑</i></div><strong id="metric-warnings">—</strong><small>Saved across connected servers</small></article></div>
 <nav class="area-links" aria-label="Area navigation"><button type="button" class="button button-secondary button-small" data-open-view="account" >Profile</button><button type="button" class="button button-secondary button-small" data-open-view="settings" >Devices & preferences</button><button type="button" class="button button-secondary button-small" data-open-view="analytics" >Usage</button></nav>
-          <div class="page-heading"><div><div class="section-kicker">MEMBER SPACE</div><h1>My account<span>.</span></h1><p>Your personal AccidentallySmart profile and shared economy overview.</p></div></div>
+          <div class="page-heading"><div><div class="section-kicker">MEMBER SPACE</div><h1>My account<span>.</span></h1><p>Your personal AccidentallySmart profile and shared economy overview.</p><a class="button button-secondary button-small" href="/account/">Account &amp; connections ↗</a></div></div>
           <div class="account-grid"><section class="panel profile-panel"><div class="profile-cover"></div><div class="profile-details"><img draggable="false" id="profile-avatar" class="profile-avatar" alt="Discord avatar"><div class="profile-name"><h2 id="profile-name">Discord user</h2><p id="profile-handle">@username</p></div><span class="profile-badge"><i></i> DISCORD CONNECTED</span></div><div class="profile-meta"><div><small>USER ID</small><b id="profile-id">—</b></div><div><small>GLOBAL WALLET</small><b id="profile-balance">—</b></div><div><small>WARNINGS</small><b id="profile-warnings">—</b></div></div></section><section class="panel account-note"><div class="section-kicker">YOUR DATA</div><h2>One account.<br><span>Every server.</span></h2><p>Your wallet is keyed to your Discord user ID, so its balance follows you between servers where the economy is enabled.</p><div class="account-note-line"><span>✦</span><div><b>Shared economy</b><small>Server opt-outs do not erase your balance.</small></div></div></section></div>
           <section class="panel account-servers"><div class="panel-heading"><div><div class="section-kicker">CONNECTED COMMUNITIES</div><h2>Server access</h2></div></div><div id="account-guild-list" class="account-guild-list"></div></section>
         </section>

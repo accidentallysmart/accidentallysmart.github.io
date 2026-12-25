@@ -1334,10 +1334,10 @@ function loadMeIntoDashboard(data, offline = false) {
   $('#sign-in').classList.add('hidden');
   $('#dashboard').classList.remove('hidden');
   setConnectionState(!offline, offline ? 'BACKEND OFFLINE' : 'API CONNECTED');
-  setView(/^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
+  setView(location.hash==='#plugins' ? 'plugins' : /^#paste=[a-f0-9]{64}$/.test(location.hash) ? 'pastebin' : state.ownerVerified ? 'overview' : 'ai');
   $('#settings-account').innerHTML = `
-    <div class="detail-row"><span>Discord account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
-    <div class="detail-row"><span>Discord user ID</span><b>${escapeHtml(data.user.id)}</b></div>
+    <div class="detail-row"><span>Account</span><b>${escapeHtml(data.user.global_name || data.user.username || 'Discord user')}</b></div>
+    <div class="detail-row"><span>User ID</span><b>${escapeHtml(data.user.id)}</b></div>
     <div class="detail-row"><span>Session expires</span><b>${data.sessionExpiresAt ? escapeHtml(new Date(data.sessionExpiresAt).toLocaleString()) : 'Managed by server'}</b></div>
     <div class="detail-row"><span>Browser login</span><b>Persistent until sign-out / expiry</b></div>`;
 }
@@ -1449,7 +1449,7 @@ async function initialize() {
   catch (error) { showSignIn(); showToast(error.message || 'Invalid desktop sign-in request.'); return; }
   configureLoginLinks(desktopIntent);
   if (getApiToken() || location.hash.includes('oauth_code=')) {
-    $('#sign-in-status').textContent = 'Connecting your Discord account…';
+    $('#sign-in-status').textContent = 'Checking your sign-in…';
     $('[data-discord-login]').classList.add('hidden');
   }
 
@@ -1492,6 +1492,16 @@ async function initialize() {
         sessionStorage.removeItem('arcade-login-state');
         sessionStorage.removeItem('arcade-selection');
         location.replace(['space','asteroid'].includes(game) ? '/games/asteroid/' : '/games/twisters/');
+        return;
+      }
+      if (sessionStorage.getItem('account-login-state') === handoffState) {
+        sessionStorage.removeItem('account-login-state');
+        location.replace('/account/?discord');
+        return;
+      }
+      if (sessionStorage.getItem('clip-login-state') === handoffState) {
+        sessionStorage.removeItem('clip-login-state');
+        location.replace('/clip/?mine');
         return;
       }
       const paste = sessionStorage.getItem('paste-return');

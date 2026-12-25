@@ -54,3 +54,23 @@ kbd { color:#decdf1; font:600 13px ui-monospace,monospace; white-space:nowrap }
   .action#connect { padding-inline:14px }
   #empty { min-height:72px; padding:12px 0 }
 }
+
+.modes{display:flex;gap:6px;margin:22px 0 18px;flex-wrap:wrap}
+.site-account{color:#e2c5ff;font-weight:700}
+.modes a{background:#1c1429;border:1px solid #403152;color:#ded3eb;border-radius:12px;font-weight:700;padding:10px 16px;font-size:14px;text-decoration:none}
+.modes a[aria-current],.modes a:hover{background:#392354;color:#edddff;border-color:#8a65ad}
+#notice{padding:13px 16px;background:#302134;border-left:3px solid #e8ad8f;color:#ffd6b6;border-radius:6px;margin-bottom:20px}
+main:has(#mine[aria-current]) #notice{background:#102729;color:#9ceade;border-color:#57af99}
+#board-error{color:#ffb1ba;margin-top:14px}
+#board label{color:#e5d8f2;font-size:14px;font-weight:650}
+#board input{display:block;margin-top:6px;font-size:16px;letter-spacing:0}
+#connection{color:#94eaca}
+#posts article{margin-top:15px}
+#posts article:first-child{margin-top:0}
+#posts b{color:#d7b8ff;overflow-wrap:anywhere}
+#posts pre{max-height:225px;overflow:auto}
+.board-tools{display:flex;gap:8px;margin-top:12px}
+#posts button{padding:7px 14px}
+#feed,#publish{min-width:0}
+@media(min-width:761px){#workspace{grid-template-columns:minmax(0,4fr) minmax(0,5fr)}#publish{position:sticky;top:20px}}
+@media(max-width:540px){.modes a{font-size:12px;padding:8px}.modes{gap:5px}}

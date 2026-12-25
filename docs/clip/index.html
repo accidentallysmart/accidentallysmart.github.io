@@ -10,9 +10,11 @@
   <link rel="icon" href="/art/mark.svg">
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="/clip/clip.css">
+  <link rel="stylesheet" href="/clip/clip.css?v=4">
   <script defer src="/app-config.js"></script>
-  <script defer src="/clip/clip.js?v=2"></script>
+  <script defer src="/sign-in.js"></script>
+  <script defer src="/clip/board.js?v=1"></script>
+  <script defer src="/clip/clip.js?v=3"></script>
 </head>
 <body>
   <header>
@@ -26,6 +28,40 @@
       <h1>Live <span>clipboard</span></h1>
       <button id="end" type="button" hidden>End session</button>
     </div>
+    <nav class="modes" aria-label="Clipboard visibility">
+      <a href="/clip/" id="community">Community</a>
+      <a href="/clip/?mine" id="mine">My clipboard</a>
+      <a href="/clip/?pair" id="secure">Encrypted pair</a>
+      <a href="/account/">Account ↗</a>
+    </nav>
+    <section id="board" hidden>
+      <p id="notice"></p>
+      <div id="signin" class="card" hidden>
+        <h2>My clipboard</h2>
+        <p>Use the same @username or Discord account on both devices. Only your account can access these five posts. Your website API stores them in memory.</p>
+        <button id="discord" class="action" type="button">Sign in with Discord</button>
+        <a class="site-account" href="/account/?clip">Sign in or create an @username →</a>
+      </div>
+      <div class="columns" id="workspace" hidden>
+        <form class="card" id="publish" autocomplete="off">
+          <div class="row"><h2>New post</h2><button id="board-paste" type="button">Paste</button></div>
+          <label>Device name<input id="device" placeholder="e.g. guest" maxlength="32" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,31}" spellcheck="false"></label>
+          <textarea id="post" aria-label="Text to share" placeholder="Paste a command or output…" spellcheck="false" required></textarea>
+          <div class="row"><small id="size">0 / 32 KB</small><button class="action" id="share" type="submit" disabled>Post publicly</button></div>
+          <small>Only text you submit is shared. Keep secrets and private keys out.</small>
+        </form>
+        <section class="card" id="feed">
+          <div class="row"><h2>Latest five</h2><small id="connection" role="status">Connecting…</small></div>
+          <div id="posts"></div>
+        </section>
+      </div>
+      <p id="board-error" role="alert"></p>
+      <aside>
+        <p>Device names are unverified. Anyone can choose the same name. Read commands before pasting them into a terminal.</p>
+        <p>Each board keeps its five newest posts until replaced, deleted or the API restarts. Use Encrypted pair for a private transfer without signing in.</p>
+      </aside>
+    </section>
+    <div id="encrypted" hidden>
     <p id="intro">Move commands and terminal output between two browsers. No Discord sign-in needed.</p>
     <noscript>Turn on JavaScript in both browsers to use the clipboard.</noscript>
     <p id="error" role="alert"></p>
@@ -80,6 +116,7 @@
       <p><strong>To Linux</strong> &nbsp; Click Copy under Received. At an empty terminal prompt, press <kbd>Ctrl+Shift+V</kbd>.</p>
       <p>Review commands before pasting. Keep passwords, tokens and private keys out. Text is encrypted in your browser. Sessions end after 15 minutes of inactivity or one hour total.</p>
     </aside>
+    </div>
   </main>
 </body>
 </html>

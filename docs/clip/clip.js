@@ -1,6 +1,8 @@
 'use strict';
 (() => {
   const el = id => document.getElementById(id);
+  if (!new URLSearchParams(location.search).has('pair')) return;
+  el('encrypted').hidden = false;
   const encoder = new TextEncoder();
   const b64 = bytes => btoa(String.fromCharCode(...bytes));
   const decode = text => Uint8Array.from(atob(text), ch => ch.charCodeAt(0));

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Account · AccidentallySmart</title>
+<link rel="icon" href="/art/mark.svg">
+<link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/hub.css">
+<link rel="stylesheet" href="/clip/clip.css?v=4">
+<link rel="stylesheet" href="/account/account.css">
+<script defer src="/app-config.js"></script>
+<script defer src="/sign-in.js"></script>
+<script defer src="/account/account.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="/"><img src="/art/mark.svg" alt="" width="36" height="36">Accidentally<span>Smart</span></a>
+  <a class="back" href="/clip/?mine">My clipboard ↗</a>
+</div></header>
+<main class="wrap">
+ <div class="heading"><h1>Your <span>account</span></h1><button id="logout" hidden>Sign out</button></div>
+ <p id="message" role="status">Checking your sign-in…</p>
+ <section class="card" id="backup" hidden>
+  <h2>Save your recovery code</h2><p>This code can reset your password. Keep it in your password manager. It is shown once, and a reset replaces it.</p>
+  <code id="recovery-code"></code>
+  <div class="row"><button id="copy">Copy code</button><button class="action" id="saved">I saved it →</button></div>
+ </section>
+ <section class="columns" id="signed-out" hidden>
+  <form class="card" id="entry">
+   <div class="row"><h2 id="form-title">Sign in</h2><button id="switch" type="button">Create account</button></div>
+   <label>@username<input id="handle" autocomplete="username" required maxlength="25" placeholder="@yourname" autocapitalize="none" spellcheck="false"></label>
+   <small id="rules" hidden>3–24 characters. Start with a letter and use letters, numbers or underscores.</small>
+   <label id="recover-label" hidden>Recovery code<input id="recovery" autocomplete="off" spellcheck="false"></label>
+   <label><span id="pw-label">Password</span><input type="password" id="password" autocomplete="current-password" required minlength="15" maxlength="128" placeholder="At least 15 characters"></label>
+   <button class="action" id="enter">Sign in</button>
+   <button id="forgot" type="button">Use recovery code</button>
+  </form>
+  <section class="card">
+   <h2>Already use Discord?</h2>
+   <p>Continue to your existing Discord profile. You can connect an @username from here after signing in.</p>
+   <button class="discord">Continue with Discord ↗</button>
+   <p>Discord server permissions and private Owner controls always require verified Discord sign-in.</p>
+  </section>
+ </section>
+ <section id="signed-in" class="columns" hidden>
+  <div class="stack">
+   <section class="card">
+    <span id="method"></span><h2 id="profile"></h2><strong id="tag"></strong>
+    <div class="row"><a class="button" href="/dashboard/">Workspace ↗</a><a class="button" href="/clip/?mine">My clipboard ↗</a></div>
+   </section>
+   <section class="card" id="settings" hidden>
+    <h2>Profile &amp; security</h2>
+    <details><summary>Change display name</summary>
+     <form id="display" class="stack">
+      <label>Display name<input id="display-name" maxlength="40" required autocomplete="nickname"></label>
+      <label>Current password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+      <button>Save name</button>
+     </form>
+    </details>
+    <details><summary>Change password</summary>
+     <form id="change" class="stack">
+      <label>Current password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+      <label>New password<input type="password" id="new-password" autocomplete="new-password" required minlength="15" maxlength="128"></label>
+      <button>Change and sign out other password sessions</button>
+     </form>
+    </details>
+   </section>
+  </div>
+  <section class="card">
+   <h2>Connections</h2>
+   <p id="identity"></p>
+   <button class="discord" id="connect">Connect Discord ↗</button>
+   <form id="link" class="stack" hidden>
+    <label>Existing @username<input id="link-handle" maxlength="25" autocomplete="username" required></label>
+    <label>Site password<input id="link-password" type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+    <button>Link this Discord account</button>
+    <button type="button" id="new-account">Create an @username first</button>
+   </form>
+   <form class="stack" id="unlink" hidden>
+    <label>Confirm with your site password<input type="password" autocomplete="current-password" required minlength="15" maxlength="128"></label>
+    <button>Disconnect Discord</button>
+   </form>
+   <small>Linking shares your @username and personal clipboard across sign-ins. Workspaces, plugin permissions and Discord privileges stay separate.</small>
+   <a class="site-account" id="plugins" href="/dashboard/#plugins">Other connections in Plugins ↗</a>
+  </section>
+ </section>
+</main>
+</body></html>

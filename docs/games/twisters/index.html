@@ -9,6 +9,7 @@
   <link rel="icon" href="/art/mark.svg">
   <script src="/app-config.js"></script>
   <script defer src="/sign-in.js"></script>
+  <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="../arcade.css">
   <link rel="stylesheet" href="../expedition.css">
   <script type="module" src="../arcade.js"></script>
@@ -16,7 +17,7 @@
 <body>
   <main id="game-room" class="wide" data-game="twisters" aria-label="Twisters">
     <nav class="game-switch" aria-label="Game controls">
-      <a href="/#games"><img src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>
+      <a draggable="false" href="/games/"><img draggable="false" src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>
       <div>
         <a href="/wiki/twisted/" target="_blank" rel="noopener">Field guide ↗</a>
         <button id="game-wide" aria-pressed="true" aria-label="Exit expanded view" title="Exit expanded view"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></svg></button>
@@ -132,7 +133,7 @@
           <div class="tape-grid">
             <canvas id="route" width="640" height="640" aria-label="Recorded chase route"></canvas>
             <div><strong id="tape-total"></strong><p id="tape-stats"></p>
-              <button id="highlight" title="Next photo"><img id="best-shot" alt="Chase photograph"><span id="best-label"></span></button>
+              <button id="highlight" title="Next photo"><img draggable="false" id="best-shot" alt="Chase photograph"><span id="best-label"></span></button>
               <p><span style="color:#4aa6ff">Your route</span> · <span style="color:#ff6079">Tornadoes</span> · <span style="color:#d68bff">Probes</span> · <span style="color:#8df3cc">Team</span> · <span style="color:#ffec5d">ϟ Lightning</span> · ▣ Photos</p>
               <small>Drag to orbit a 3D view. Storms are reconstructed from the chase time. Damage to towns may differ.</small>
             </div>

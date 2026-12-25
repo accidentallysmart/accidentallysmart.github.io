@@ -7,65 +7,25 @@ function route() {
     location.replace('/games/twisters/' + location.search);
     return true;
   }
+  const legacyPages = {'#games':'/games/','#games/':'/games/','#download':'/download/','#download/':'/download/','#social':'/community/','#social/':'/community/'};
+  if (legacyPages[location.hash]) {
+    location.replace(legacyPages[location.hash] + location.search);
+    return true;
+  }
   if (location.hash === '#dashboard' || new URLSearchParams(location.hash.slice(1)).has('oauth_code')
       || query.has('ass_desktop_login') || query.has('login') || query.has('setup')) {
     location.replace('/dashboard/' + location.search + location.hash);
     return true;
   }
-  if (location.hash === '#whats-new') document.querySelector('#whats-new').open = true;
+  if (location.hash === '#whats-new') {
+    const notes = document.querySelector('#whats-new');
+    if (notes) notes.open = true;
+  }
   for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === (location.hash || '#product')) link.setAttribute('aria-current', 'location');
+    if (link.pathname === location.pathname && (!link.hash || link.hash === location.hash)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   return false;
-}
-
-async function readJSON(url) {
-  const response = await fetch(url, { credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(6000) });
-  if (!response.ok) throw new Error('Request failed');
-  return response.json();
-}
-
-const repository = 'accidentallysmart/accidentallysmart.github.io';
-function windowsAsset(release) {
-  const assets = (release.assets || []).filter(asset =>
-    asset.browser_download_url?.startsWith('https://github.com/' + repository + '/releases/download/') &&
-    !/arm64|ia32|x86(?![_-]64)|symbols|debug/i.test(asset.name));
-  return assets.find(asset => /\.msi$/i.test(asset.name))
-    || assets.find(asset => /setup.*\.exe$/i.test(asset.name))
-    || assets.find(asset => /(?:win|portable|x64).*\.zip$/i.test(asset.name));
-}
-
-async function updateReleases() {
-  const data = await readJSON('https://api.github.com/repos/' + repository + '/releases?per_page=30').catch(() => []);
-  const releases = data.filter(item => item.tag_name && !item.draft && !item.prerelease);
-  const latest = releases.find(windowsAsset);
-  const notes = document.querySelector('#notes');
-  if (latest) {
-    const asset = windowsAsset(latest);
-    for (const link of document.querySelectorAll('[data-installer]')) link.href = asset.browser_download_url;
-    document.querySelector('#version').textContent = latest.tag_name + ' · ' + asset.name.split('.').pop().toUpperCase();
-    notes.replaceChildren();
-  } else {
-    // Consumer-Installer.ps1 also stages builds directly on Pages, independently of Releases.
-    const builds = await readJSON('/downloads/builds.json').catch(() => []);
-    const build = builds.find(item => item.file === 'AccidentallySmartConsumer-Setup-x64.msi');
-    if (build?.version && build.notes?.length) {
-      document.querySelector('#version').textContent = 'v' + build.version + ' · x64 MSI';
-      notes.querySelector('h3').textContent = 'Version ' + build.version;
-      notes.querySelector('p').textContent = build.notes.join('\n');
-      for (const link of document.querySelectorAll('[data-installer]')) {
-        link.href = '/downloads/' + build.file + '?v=' + encodeURIComponent(build.version);
-      }
-    }
-  }
-  for (const release of releases.slice(0, 5)) {
-    const title = document.createElement('h3');
-    title.textContent = release.name || release.tag_name;
-    const body = document.createElement('p');
-    body.textContent = release.body?.trim().slice(0, 2400) || 'See GitHub Releases for package details.';
-    notes.append(title, body);
-  }
 }
 
 async function updateBoard(panel) {
@@ -95,7 +55,7 @@ async function updateBoard(panel) {
       item.append(score);
       list.append(item);
     }
-    status.textContent = 'Live';
+    status.textContent = window.ASS_CONFIG.preview ? 'Local' : 'Live';
     note.textContent = wind ? 'Opt in before joining a chase to post the first record.' : 'Publish a flight to take the first spot.';
     note.hidden = top.length > 0;
   } catch {
@@ -107,8 +67,6 @@ async function updateBoard(panel) {
 
 if (!route()) {
   window.addEventListener('hashchange', route);
-  // Both the installer and its changelog are part of the static site.
-  updateReleases().catch(() => {});
   const boards = document.querySelectorAll('[data-board]');
   const refresh = () => {
     if (!document.hidden) boards.forEach(updateBoard);

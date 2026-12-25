@@ -44,6 +44,13 @@
  '<div id="veil" hidden><aside><div class="bar"><strong id="panelTitle"></strong><div class="end">'+tool('dismiss','x','Close panel')+'</div></div><div id="panel"></div></aside></div>'+
  '<input type="file" id="folder" webkitdirectory multiple hidden></dialog>';
  const dialog=$('studio'),waiting=new Map();let serial=0;
+ const dockMode=()=>platform==='owner'&&window.ASS_STUDIO_DOCK==='1';
+ dialog.addEventListener('close',()=>{
+   if(!dockMode())return;
+   host.style.height='';host.style.display='';
+   if(host.parentElement!==document.body)document.body.append(host);
+   window.dispatchEvent(new CustomEvent('ass-studio-undocked'));
+ });
  if(platform==='owner')window.chrome?.webview?.addEventListener('message',({data})=>{
    if(data?.type==='studio_result')waiting.get(data.requestId)?.(data);
  });
@@ -569,9 +576,16 @@
  async function open(){
    if(dialog.open)return;
    try{const pref=JSON.parse(localStorage.getItem('studio-preferences'));if(pref){vision=pref.vision!==false;retries=pref.retries??2;review=pref.review!==false;}}catch{}
-   dialog.showModal();note('');
+   if(dockMode()){
+     const slot=document.getElementById('studio-dock-slot');
+     if(slot){slot.append(host);host.style.height='100%';host.style.display='block';}
+     dialog.classList.add('docked');
+     if(!dialog.open)dialog.show();
+     window.dispatchEvent(new CustomEvent('ass-studio-docked'));
+   }else dialog.showModal();
+   note('');
    await refresh(dirty?'poll':'open');view(tab);
  }
  document.addEventListener('click',e=>{if(e.target.closest('[data-open-studio]'))open();});
- window.CodeStudio={open,reset};
+ window.CodeStudio={open,reset,close:()=>{if(dialog.open)dialog.close();}};
 })();

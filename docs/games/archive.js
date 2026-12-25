@@ -55,7 +55,7 @@ export function gallery(vault){
       $('gallery-more').hidden=photos.length<12;
       for(const p of photos){
         before=p.id;
-        const card=document.createElement('article'),img=document.createElement('img');
+        const card=document.createElement('article'),img=document.createElement('img');img.draggable=false;
         img.src=p.src;img.alt=p.label;
         const caption=document.createElement('strong');caption.textContent=p.label+' · $'+p.n.toLocaleString();
         const save=document.createElement('a');save.download='Twisters-'+p.id+'.jpg';save.href=p.src;

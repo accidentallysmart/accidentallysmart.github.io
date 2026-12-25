@@ -1,13 +1,13 @@
 @font-face{font-family:Jakarta;src:url(/art/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--red:#9670ff;--red2:#bc9aff;--display:Jakarta,system-ui,sans-serif;--body:Jakarta,system-ui,sans-serif}
-#sign-in{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(#060916b0,#090a15ed),url(/art/horizon.webp) center/cover}
+:root{--display:Jakarta,system-ui,sans-serif;--body:Jakarta,system-ui,sans-serif}
+#sign-in{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(125deg,#24035cbd,#090710e0 54%,#470000ad),url(/art/horizon.webp) center/cover}
 #sign-in>div{width:min(430px,100%);padding:clamp(24px,5vw,46px);background:#101320ee;border:1px solid #34364c;border-radius:22px}
 .wordmark{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:-.055em;font-weight:800}
 #sign-in h1{font-size:30px;letter-spacing:-.05em;margin:38px 0 12px}
 #sign-in p{color:#c5c7d9;line-height:1.6;margin-bottom:26px}
-#sign-in .button{width:100%;background:#6657ed;color:white;min-height:46px}
+#sign-in .button{width:100%;min-height:46px}
 #sign-in .back-link{display:block;text-align:center;margin-top:20px;color:#b6b9cd;font-size:14px}
-#dashboard{background:#0a0c14}
+#dashboard{background:var(--brand-black)}
 .sidebar{background:#10121e;padding:24px 16px}
 .sidebar .wordmark{margin:0 4px 26px}
 #workspace-nav details{padding-block:6px;border-bottom:1px solid var(--line)}
@@ -17,7 +17,8 @@
 #workspace-nav [open]>summary::after{transform:rotate(225deg);margin-top:5px}
 #workspace-nav .side-link{font-size:12px;color:#babccd;min-height:39px;width:100%;padding:10px;gap:10px}
 #workspace-nav .side-link:hover,#workspace-nav summary:hover{color:white}
-#workspace-nav .side-link.active{background:#9172ff24;color:#d9caff;border:1px solid #9575ff38}
+#workspace-nav .side-link.active{background:linear-gradient(105deg,#9e31df3d,#dc0e1b21);color:var(--button-light);border:1px solid #9e31df7d}
+#workspace-nav .side-link.active svg{color:var(--violet)}
 #workspace-nav svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65}
 #workspace-nav>.side-link{margin-top:18px}
 #menu-toggle{display:none}
@@ -34,14 +35,16 @@
 @media(max-width:760px){
   #dashboard .sidebar{display:flex;flex-direction:row;justify-content:space-between;flex-wrap:wrap;padding:12px 16px}
   .sidebar .wordmark{margin:0}
-  #menu-toggle{display:block;padding:8px 14px;background:#211e3a;border:1px solid #514675;border-radius:8px;color:white;font-size:13px}
+  #menu-toggle{display:block;padding:8px 14px;background:var(--deep-purple);border:1px solid var(--purple);border-radius:8px;color:var(--button-light);font-size:13px}
   #workspace-nav{width:100%;white-space:normal}
   #menu-toggle[aria-expanded=false]+nav{display:none}
   #view-pastebin .workspace-grid{grid-template-columns:minmax(0,1fr)}
 }
 
-#dashboard .button-primary,#dashboard .chat-send{background:#7351e1;box-shadow:none;color:#fff}
-#dashboard .button-primary:hover,#dashboard .chat-send:hover{background:#8767ee}
+#sign-in .button,#dashboard :is(.button-primary,.chat-send,.chat-send-button){background:var(--button-fill);box-shadow:var(--button-edge);border:0;color:var(--button-ink);font-weight:800}
+#dashboard :is(.button-primary,.chat-send,.chat-send-button):hover,#sign-in .button:hover{box-shadow:var(--button-edge),var(--button-glow)}
+.chat-new-button{background:var(--deep-purple);border-color:var(--purple);color:var(--button-light)}
+.chat-new-button:hover{background:var(--violet);border-color:var(--button-ink);color:var(--button-ink)}
 #dashboard .chat-main-header{flex-wrap:wrap;gap:12px}
 #dashboard .chat-header-actions{flex-wrap:wrap;max-width:100%;gap:8px}
 #dashboard .chat-runtime-state{white-space:nowrap;font-size:9px}
@@ -49,7 +52,6 @@
 #dashboard .chat-model-readout{max-width:160px}
 #paste-list{margin-top:16px}
 #paste-form label{font:600 13px/1.5 var(--body);letter-spacing:0;color:#c9cbe1}
-#sign-in .button{box-shadow:none}
 @media(max-width:760px){
   #dashboard #view-ai{margin-inline:0}
   #view-ai .area-links{margin-inline:0}

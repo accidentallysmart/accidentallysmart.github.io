@@ -71,7 +71,7 @@ export function identityBar(send,enabled,token,refreshMenu){
         details.append(summary,code);label.append(details);
       }
       if(look.look||look.portrait){
-        const img=new Image();img.src=look.look||look.portrait;img.alt='Current avatar';img.height=50;
+        const img=new Image();img.draggable=false;img.src=look.look||look.portrait;img.alt='Current avatar';img.height=50;
         label.prepend(img);
       }
     }catch(e){

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>AccidentallySmart Server · Linux node</title>
+  <meta name="description" content="Install the free A.S.S. Linux server node for embedded desktop access, SSH terminal access and system information.">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/download/download.css">
+  <link rel="stylesheet" href="/download/server/server.css">
+</head>
+<body id="product">
+  <header>
+    <div class="wrap bar">
+      <a draggable="false" class="brand" href="/"><img draggable="false" src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+      <nav aria-label="Main">
+        <a href="/">Home</a><a href="/community/">Community</a><a href="/download/" aria-current="page">Download</a>
+        <a href="/games/">Games</a><a href="/wiki/">Wiki</a>
+      </nav>
+      <a draggable="false" class="button dashboard" href="/dashboard/">Dashboard</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <img src="/art/horizon.webp" draggable="false" alt="">
+      <div class="wrap">
+        <h1>AccidentallySmart<br><span>for Linux servers</span></h1>
+        <p>Host a website, Discord bot or Minecraft world on your own Linux machine. Manage it over SSH and view its status in Consumer.</p>
+        <div class="actions">
+          <a class="button primary" href="/downloads/ass-server-node.zip" download>Download server ZIP</a>
+          <a class="button" href="/downloads/ass-server-node-install.sh" download>Optional SSH and desktop installer</a>
+          <a class="button" href="/download/">Windows app</a>
+        </div>
+        <p class="support">Free · Open tooling · Desktop runs inside Owner · No cloud relay or public VNC ports</p>
+      </div>
+    </section>
+    <section class="wrap setup">
+      <h2>Hosting and My servers</h2>
+      <p>Owner can deploy a static website, Node.js backend, Discord bot or small Minecraft Java world. Each has its own Docker container and data. Websites can use private Tailscale Serve. Minecraft uses the tailnet IP and a player allowlist.</p>
+      <p>Download the server manager ZIP. On Debian, run the following as your normal user.</p><pre><code>python3 ass-server-node.zip</code></pre><p> Connect with your own SSH key in Consumer → My servers. See the guide in the ZIP for Docker, GitHub and Tailscale setup.</p>
+      <h2>Optional SSH and desktop setup</h2>
+      <ol>
+        <li><div><h3>Generate a key on Windows</h3><p>Open PowerShell and run:</p><pre><code>ssh-keygen -t ed25519 -C "ass-owner"
+Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub" | Set-Clipboard</code></pre></div></li>
+        <li><div><h3>Copy the installer to your Linux server</h3><p>Download the shell script above, copy it to your Linux server, then run:</p><pre><code>chmod +x ass-server-node-install.sh
+sudo ./ass-server-node-install.sh</code></pre><p>Paste the public key when prompted. The installer enables OpenSSH Server and adds a read-only system summary command. On Debian/Ubuntu, choose to install the embedded desktop bridge and set its VNC password.</p></div></li>
+        <li><div><h3>Connect from the Owner app</h3><p>Open Owner → Linux Servers, add the host's LAN IP, Linux username and SSH port. Select Terminal or Desktop. Your Windows SSH key is used; A.S.S. does not store the private key or Linux password.</p></div></li>
+      </ol>
+    </section>
+    <section class="wrap info">
+      <section>
+        <h2>Desktop inside Owner</h2>
+        <p>On Debian/Ubuntu desktop hosts, the node installs x11vnc and noVNC. The Owner app opens an SSH tunnel and renders the live desktop directly inside its own window. You do not need to install or launch a separate remote desktop client.</p>
+        <p>VNC and noVNC listen only on Linux localhost. The desktop stream and input are carried through the encrypted SSH tunnel.</p>
+      </section>
+      <section>
+        <h2>Security by design</h2>
+        <ul>
+          <li>SSH key authentication; no remote shell password is saved by A.S.S.</li>
+          <li>VNC/noVNC are loopback-only and reachable through the authenticated SSH tunnel.</li>
+          <li>No router port forwarding is configured by the installer.</li>
+          <li>Headless systems use SSH; graphical control requires a desktop session.</li>
+        </ul>
+        <p>Do not expose SSH, VNC or noVNC ports directly to the public internet. Use a VPN for access away from home.</p>
+      </section>
+    </section>
+  </main>
+  <footer class="wrap">© AccidentallySmart <a href="/download/">Windows app</a> · <a href="/">Home</a></footer>
+</body>
+</html>

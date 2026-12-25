@@ -3,16 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0c14">
+  <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
-  <title>AccidentallySmart · Games, community &amp; Windows app</title>
-  <meta name="description" content="Play Twisters and Asteroid Destroyer in your browser, join our Discord, or download AccidentallySmart for Windows.">
+  <title>AccidentallySmart · Connect, install, and play</title>
+  <meta name="description" content="Explore AccidentallySmart browser games, download the Windows app, and find the community on Discord, GitHub, YouTube, TikTok, and Instagram.">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/horizon.webp">
   <link rel="icon" href="/art/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
+  <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/home.css">
   <script defer src="/app-config.js"></script>
-  <script defer src="/hub.js"></script>
+  <script defer src="/releases.js"></script>
+  <script defer src="/hub.js?v=3"></script>
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -23,96 +26,46 @@
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   </svg>
-  <a class="skip" href="#games">Skip to games</a>
+  <a class="skip" href="#main-content">Skip to content</a>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+      <a draggable="false" class="brand" href="/"><img draggable="false" src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
       <nav aria-label="Main">
-        <a href="#product" aria-current="location">Home</a>
-        <a href="#games">Games</a>
-        <a href="#download">Download</a>
-        <a href="#social">Community</a>
+        <a href="/" aria-current="page">Home</a>
+        <a href="/community/">Community</a>
+        <a href="/download/">Download</a>
+        <a href="/games/">Games</a>
         <a href="/wiki/">Wiki <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </nav>
-      <a class="button dashboard" href="/dashboard/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+      <a draggable="false" class="button dashboard" href="/dashboard/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
     </div>
   </header>
-  <main>
+  <main id="main-content">
     <section class="hero">
-      <img src="/art/horizon.webp" alt="" fetchpriority="high" width="2172" height="724">
+      <img draggable="false" src="/art/horizon.webp" alt="" fetchpriority="high" width="2172" height="724">
       <div class="wrap">
-        <h1>Play. Build.<br><span>Connect.</span></h1>
+        <h1>Connect.<br><span>Install. Play.</span></h1>
         <p>Browser games, AI chat, and Minecraft tools for your Discord community.</p>
         <div class="actions">
-          <a class="button primary" data-installer href="/downloads/AccidentallySmartConsumer-Setup-x64.msi"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
-          <a class="button" href="https://discord.gg/HwFQq4Jdpx"><svg aria-hidden="true"><use href="#discord"/></svg>Join Discord</a>
+          <a draggable="false" class="button primary" href="/community/"><svg aria-hidden="true"><use href="#discord"/></svg>Community</a>
+          <a draggable="false" class="button" href="/download/"><svg aria-hidden="true"><use href="#windows"/></svg>Get the app</a>
+          <a draggable="false" class="button" href="/games/"><svg aria-hidden="true"><use href="#play"/></svg>Explore games</a>
         </div>
       </div>
     </section>
-    <section id="games" class="wrap">
-      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12c3 0 4 6 5 12 0 3-3 4-5 2l-3-3H9l-3 3c-2 2-5 1-5-2C2 11 3 5 6 5Z"/><path d="M5 11h5m-2.5-2.5v5m7.5-1.5h.1m2.9-2h.1"/></svg>Browser games</h2>
-      <div class="games">
-        <article>
-          <div class="cover">
-            <img src="/art/twisters.webp" width="1200" height="500" alt="A storm chase truck approaching a tornado">
-            <div><h3>Twisters</h3><p>Chase tornadoes with radar and probes.</p></div>
-            <a class="button play" href="/games/twisters/" aria-label="Play now – Twisters"><svg aria-hidden="true"><use href="#play"/></svg>Play Now</a>
-          </div>
-          <details data-board="twisters">
-            <summary><svg aria-hidden="true"><use href="#trophy"/></svg>Top 5 leaderboard<span></span><svg aria-hidden="true"><use href="#down"/></svg></summary>
-            <div class="rankings">
-              <small>Peak probe wind · km/h</small>
-              <ol></ol>
-              <p>Live scores need a connection to the game server.</p>
-            </div>
-          </details>
-        </article>
-        <article>
-          <div class="cover">
-            <img src="/art/asteroid.webp" width="1200" height="500" alt="A starfighter firing at an asteroid">
-            <div><h3>Asteroid Destroyer</h3><p>Blast asteroids and upgrade your ship.</p></div>
-            <a class="button play" href="/games/asteroid/" aria-label="Play now – Asteroid Destroyer"><svg aria-hidden="true"><use href="#play"/></svg>Play Now</a>
-          </div>
-          <details data-board="asteroid">
-            <summary><svg aria-hidden="true"><use href="#trophy"/></svg>Top 5 leaderboard<span></span><svg aria-hidden="true"><use href="#down"/></svg></summary>
-            <div class="rankings">
-              <small>Best flights · points</small>
-              <ol></ol>
-              <p>Live scores need a connection to the game server.</p>
-            </div>
-          </details>
-        </article>
+    <section class="wrap home-directory" aria-labelledby="explore-title">
+      <div class="home-directory-heading">
+        <span>ACCIDENTALLYSMART</span>
+        <h2 id="explore-title">Find your way in</h2>
+        <p>Meet the community, get the app for your PC or server, or play a browser game.</p>
       </div>
-    </section>
-    <section id="download" class="wrap">
-      <h2><svg aria-hidden="true"><use href="#windows"/></svg>AccidentallySmart for Windows</h2>
-      <div class="features">
-        <div><h3>AI chat</h3><p>Plan a build, work through code, or pick up a conversation from your dashboard.</p></div>
-        <div><h3>Community chat</h3><p>Sign in with Discord to join the shared room or message a friend directly.</p></div>
-        <div><h3>Minecraft servers</h3><p>Host a Java server on your PC, check its console, and back up your world.</p></div>
-      </div>
-      <div class="release">
-        <a class="button primary" data-installer href="/downloads/AccidentallySmartConsumer-Setup-x64.msi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>Download for Windows</a>
-        <span id="version">v1.5.0 · x64 MSI</span>
-        <a class="external" href="https://github.com/accidentallysmart/accidentallysmart.github.io/releases">GitHub Releases <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-      </div>
-      <details id="whats-new">
-        <summary>What’s new<svg aria-hidden="true"><use href="#down"/></svg></summary>
-        <div id="notes"><h3>Version 1.5.0</h3><p>The installer now includes .NET. This release adds a Home screen, chat drafts, improved Minecraft controls, and optional in-app updates.</p></div>
-      </details>
-    </section>
-    <section id="social" class="wrap">
-      <h2><svg aria-hidden="true"><use href="#discord"/></svg>Community</h2>
-      <p>Find a chase crew, share a high score, or get help with the app.</p>
-      <div class="actions">
-        <a class="button primary" href="https://discord.gg/HwFQq4Jdpx">Join Discord <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-        <a href="https://www.youtube.com/channel/UCOljAwgcP2JlcGPzWpFfAtw">YouTube</a>
-        <a href="https://www.tiktok.com/@accidentally_smart">TikTok</a>
-        <a href="https://www.instagram.com/accidentally_smart/">Instagram</a>
-        <a href="https://github.com/accidentallysmart">GitHub</a>
+      <div class="home-directory-grid">
+        <a class="home-directory-card" href="/community/"><span class="home-directory-index">01 · CONNECT</span><h3>Community</h3><p>Follow updates, browse recent videos, and join the Discord server.</p><b>See all community links <span aria-hidden="true">↗</span></b></a>
+        <a class="home-directory-card" href="/download/"><span class="home-directory-index">02 · INSTALL</span><h3>Windows and Linux</h3><p>Download the desktop control center or set up the Linux server node.</p><b>Choose a download <span aria-hidden="true">↗</span></b></a>
+        <a class="home-directory-card" href="/games/"><span class="home-directory-index">03 · PLAY</span><h3>Browser games</h3><p>Chase storms in Twisters or clear the field in Asteroid Destroyer.</p><b>Open the games page <span aria-hidden="true">↗</span></b></a>
       </div>
     </section>
   </main>
-  <footer class="wrap">© AccidentallySmart <a href="#product">Back to top ↑</a></footer>
+  <footer class="wrap">© AccidentallySmart <a href="/">Back to top ↑</a></footer>
 </body>
 </html>

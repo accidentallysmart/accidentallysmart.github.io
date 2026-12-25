@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="description" content="Play Twisters, a storm-chasing browser game, and Asteroid Destroyer, a space arcade game. See live community scores.">
+  <title>Browser games · AccidentallySmart</title>
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/games/games.css">
+  <script defer src="/app-config.js"></script>
+  <script defer src="/releases.js"></script>
+  <script defer src="/hub.js?v=4"></script>
+</head>
+<body id="product">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4q0-3 3-1.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20Z"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-4 1h8"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <a class="skip" href="#games-main">Skip to games</a>
+  <header>
+    <div class="wrap bar">
+      <a draggable="false" class="brand" href="/"><img draggable="false" src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/community/">Community</a>
+        <a href="/download/">Download</a>
+        <a href="/games/" aria-current="page">Games</a>
+        <a href="/wiki/">Wiki <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
+      <a draggable="false" class="button dashboard" href="/dashboard/">Dashboard</a>
+    </div>
+  </header>
+  <main id="games-main">
+    <section class="hero">
+      <img draggable="false" src="/art/horizon.webp" alt="" width="2172" height="724" fetchpriority="high">
+      <div class="wrap">
+        <h1>Pick your<br><span>next game.</span></h1>
+        <p>Storm chase with radar and probes, or take on an arcade field of asteroids. Both games run in your browser.</p>
+        <div class="actions">
+          <a class="button primary" href="/community/">Join the community</a>
+          <a class="button" href="#game-list">Browse games <svg aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="game-list" class="wrap game-library">
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12c3 0 4 6 5 12 0 3-3 4-5 2l-3-3H9l-3 3c-2 2-5 1-5-2C2 11 3 5 6 5Z"/><path d="M5 11h5m-2.5-2.5v5m7.5-1.5h.1m2.9-2h.1"/></svg>Play in your browser</h2>
+      <div class="games">
+        <article>
+          <div class="cover">
+            <img draggable="false" src="/art/twisters.webp" width="1200" height="500" alt="A storm chase truck approaching a tornado">
+            <div><h3>Twisters</h3><p>Chase storms with radar, probes, vehicles, and a field guide.</p></div>
+            <a draggable="false" class="button play" href="/games/twisters/" aria-label="Play Twisters"><svg aria-hidden="true"><use href="#play"/></svg>Play Twisters</a>
+          </div>
+          <details data-board="twisters">
+            <summary><svg aria-hidden="true"><use href="#trophy"/></svg>Top 5 chase scores<span></span><svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <div class="rankings"><small>Peak probe wind · km/h</small><ol></ol><p>Scores load when the game server is available.</p></div>
+          </details>
+          <div class="game-card-links"><a href="/wiki/twisted/">Open the Twisters field guide <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="/community/">Find a crew in Community <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        </article>
+        <article>
+          <div class="cover">
+            <img draggable="false" src="/art/asteroid.webp" width="1200" height="500" alt="A starfighter firing at an asteroid">
+            <div><h3>Asteroid Destroyer</h3><p>Fly, fire, and upgrade your ship as the asteroid field builds.</p></div>
+            <a draggable="false" class="button play" href="/games/asteroid/" aria-label="Play Asteroid Destroyer"><svg aria-hidden="true"><use href="#play"/></svg>Play Asteroid Destroyer</a>
+          </div>
+          <details data-board="asteroid">
+            <summary><svg aria-hidden="true"><use href="#trophy"/></svg>Top 5 arcade scores<span></span><svg aria-hidden="true"><use href="#down"/></svg></summary>
+            <div class="rankings"><small>Best flights · points</small><ol></ol><p>Scores load when the game server is available.</p></div>
+          </details>
+          <div class="game-card-links"><a href="/community/">Share a score or get help <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="/">Back to AccidentallySmart home <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>© AccidentallySmart</span><div class="footer-links"><a href="/community/">Community</a><a href="/">Home</a></div></footer>
+</body>
+</html>

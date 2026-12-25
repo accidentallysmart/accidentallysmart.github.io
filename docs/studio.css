@@ -3,6 +3,7 @@
 [hidden]{display:none!important}
 dialog{--base:#101015;--bg:#17161c;--surface:#1f1d25;--line:#34323d;--text:#f8f7fd;--dim:#b5b2c2;--lav:#cdadff;--red:#ff8d9f;--good:#72dcb1;--tint:#2b233a;--grad:linear-gradient(115deg,#a772e9,#b31c41);border:0;max-width:none;max-height:none;inset:0;margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.55 "Segoe UI Variable","Segoe UI",Arial,sans-serif;letter-spacing:0;color-scheme:dark}
 dialog[open]{display:flex;flex-direction:column}
+dialog.docked{position:absolute;inset:0;width:100%;height:100%;border-left:1px solid var(--line)}
 dialog::backdrop{background:#101015}
 svg{width:17px;height:17px;flex:none;vertical-align:middle}
 header,.row,.brand,.projects,.right,nav,.bar,.footer,.hint,#online,.identity{display:flex;align-items:center;gap:9px}

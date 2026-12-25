@@ -32,7 +32,7 @@ function boards(data){
       const rank=document.createElement('span'),level=document.createElement('small');
       rank.textContent=String(i+1).padStart(2,'0');li.append(rank);
       if(row.avatar){
-        const img=document.createElement('img');img.alt='';img.src=row.avatar;img.loading='lazy';img.width=30;img.height=30;
+        const img=document.createElement('img');img.draggable=false;img.alt='';img.src=row.avatar;img.loading='lazy';img.width=30;img.height=30;
         li.append(img);
       }
       name.textContent=row.name;score.textContent=format(row.score);level.textContent='L'+row.level;

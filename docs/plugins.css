@@ -1,0 +1,34 @@
+.plug-page{--pc:#ffac98;--ps:#1c1e29;--pl:#343744;--pm:#bcbfce;max-width:1220px;margin:0 auto;padding:16px 0 40px;color:#f6f5fb;line-height:1.55}
+#view-plugins.plug-page{--pc:#f1b4ff;--ps:#141320;--pl:#302a42}
+.plug-page [hidden],.plug-page .plug-notice:empty,.plug-page .plug-preview:empty{display:none!important}
+.plug-page .plug-intro small{font-size:10px;letter-spacing:1.4px;font-weight:750;color:var(--pc)}
+.plug-page .plug-intro h1{margin:5px 0 6px;font-size:clamp(32px,4vw,43px);letter-spacing:-.045em;line-height:1.14}
+.plug-page p{font-size:14px;color:var(--pm);margin:0;max-width:72ch;line-height:1.55}
+.plug-page .plug-filters,.plug-page .plug-tabs,.plug-page .plug-head,.plug-page .plug-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.plug-page .plug-filters{margin:24px 0 16px;justify-content:space-between}
+.plug-page :is(button,input,select,textarea){font:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--pl);border-radius:9px;background:#11121a;color:#eeeef4;max-width:100%;min-width:0;width:auto;height:auto;line-height:1.4}
+.plug-page button{cursor:pointer;font-weight:600}
+.plug-page button[aria-pressed=true]{color:#18151a;background:var(--pc)}
+.plug-page button:hover{border-color:var(--pc)}
+.plug-page input[type=search]{width:min(250px,100%)}
+.plug-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+.plug-page .plug-card,.plug-page .plug-extra{background:var(--ps);border:1px solid var(--pl);border-radius:15px;padding:18px;min-width:0}
+.plug-page .plug-card{display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+.plug-page .plug-head{gap:12px}
+.plug-page .plug-head h2{font:inherit;font-size:17px;font-weight:680;letter-spacing:-.025em;color:inherit;margin:0}
+.plug-page .plug-mark{display:grid;place-items:center;font-size:14px;font-weight:750;line-height:1;width:37px;height:37px;border-radius:11px;background:#323646;color:#dedaff}
+.plug-page [data-plugin="gmail"] .plug-mark,.plug-page [data-plugin="youtube"] .plug-mark,.plug-page [data-plugin="gitlab"] .plug-mark{background:#4d2b32;color:#ffb49e}
+.plug-page :is([data-plugin="calendar"],[data-plugin="onedrive"],[data-plugin="outlook"],[data-plugin="todo"],[data-plugin="tasks"]) .plug-mark{background:#233956;color:#9ad2ff}
+.plug-page .plug-foot{margin-top:auto;color:var(--pm);font-size:12px}
+.plug-page .plug-foot span{margin-right:auto}
+.plug-page .plug-linked{color:#84e7bd}.plug-page .plug-linked:before{content:"●";font-size:9px;margin-right:7px}
+.plug-page .plug-notice{margin:12px 0;color:#ffca98}
+.plug-page .plug-hint,.plug-page .plug-preview p{font-size:12px}
+.plug-page .plug-preview p{border-top:1px solid var(--pl);padding:5px 0}
+.plug-page .plug-extra{margin-top:24px}
+.plug-page .plug-extra summary{cursor:pointer;font-weight:650}
+.plug-page .plug-extra p{margin:10px 0}
+.plug-page .plug-extra select{margin-right:8px}
+.plug-page .plug-extra textarea{display:block;width:100%;min-height:88px;margin:10px 0}
+.plug-page .plug-extra pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.plug-page .plug-tabs{gap:4px}.plug-page .plug-tabs button{font-size:12px;padding:8px}.plug-page input[type=search]{width:100%}}

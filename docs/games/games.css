@@ -1,0 +1,8 @@
+.game-library{padding:35px 0 58px}
+.game-library h2{margin-bottom:21px}
+.game-card-links{display:grid;gap:0;padding:5px 18px 14px}
+.game-card-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-top:1px solid #ffffff0d;color:#bcb8c7;font-size:12px}
+.game-card-links a:hover{color:#fff}
+.game-card-links svg{width:14px;height:14px;color:#df8afa}
+.footer-links{display:flex;align-items:center;gap:20px}
+@media(max-width:700px){.game-library{padding:24px 0 42px}.game-library h2{font-size:24px}.game-card-links{padding-inline:13px}.game-card-links a{font-size:11px}}

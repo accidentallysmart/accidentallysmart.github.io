@@ -1,12 +1,12 @@
 [
     {
         "file":  "AccidentallySmartConsumer-Setup-x64.msi",
-        "version":  "1.5.0",
-        "size":  55954420,
-        "sha256":  "A4EB89ACF990DE9F3C7C665D3456388FB08C41EB38D9A95D6037144BA7446058",
-        "signature":  "fCQlBAJjw08H+rJsa4FK/fbhi6Gff8lI1tBnQag7E71bL0hJUi91P508asH2X0DwFti7IWpJid5dO9w2YAL+wA==",
+        "version":  "1.8.0",
+        "size":  56028755,
+        "sha256":  "BB9FCCE173804915ACA3F1865A821D89393C470EC343348CEF1DBA3A2B2C5B2B",
+        "signature":  "2n6fqcaDTyBx4pwVZacbxMH73Affd6VJM5YKVWU2Lrl6ajVQJOlcepT99wm6Q9M5LpKsYsN/Na21UB/fw8Q+bg==",
         "notes":  [
-                      "One Windows installer with the .NET runtime included, a new Home screen, chat drafts, improved Minecraft controls and optional in-app updates."
+                      "Consumer 1.8 adds STEVE automatic routing, a Plugins tab for linking accounts, and My servers for checking your Windows and Linux hosts."
                   ]
     }
 ]

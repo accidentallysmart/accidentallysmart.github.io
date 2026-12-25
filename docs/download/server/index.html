@@ -53,8 +53,8 @@
       </div>
     </section>
     <section class="wrap setup">
-      <h2 id="debian">Set up Debian with one command</h2>
-      <p>Open this page on the Debian computer. Copy a command, switch to its terminal and press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. You can also right-click and choose Paste.</p>
+      <h2 id="debian">Open the Linux setup app</h2>
+      <p>On the Linux desktop, click <strong>Copy command</strong>. In an empty terminal press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. This verifies the ZIP, installs the helper and opens the app. Next time, open <strong>AccidentallySmart Server</strong> from Applications.</p>
       <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. No Discord login needed.</p>
       <div class="install-command system-check" id="check">
         <div><strong>Setup stopped before the questions?</strong><button type="button" id="copy-check" hidden>Copy system check</button></div>
@@ -68,20 +68,20 @@
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=6a36f3dc","node.zip")' &amp;&amp; echo "6a36f3dcba9e8098549567b5ee958dd0498c7071e19f21c7681de641caba088f  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --setup)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=59332db1","node.zip")' &amp;&amp; echo "59332db107926e3f60e84bc0266899b1783d402eb87e48c1cb0b2753ab144db0  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
-      <p>The command verifies the ZIP before running it. If you downloaded the ZIP yourself, run <code>python3 ass-server-node.zip --setup</code> in its folder.</p>
+      <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>
       <details class="setup-help">
         <summary>How do I fix a failed check or resume setup?</summary>
         <p><strong>systemd installed but not running</strong> means the service manager is inactive. If the boot menu offers a systemd option, use it on the installed system. A live USB session may lose changes on restart.</p>
         <p><strong>On MX Linux</strong>, you may see both Debian and MX version numbers. If you have both startup systems, look for <strong>Change Default Init System</strong> in <a href="https://mxlinux.org/wiki/help-files/help-mx-tweak/" target="_blank" rel="noopener">MX Tweak ↗</a>. Select systemd, apply, save your work and restart. Check that <code>ps -p 1</code> shows <code>systemd</code> before retrying.</p>
         <p><strong>Missing tools</strong> means setup could not find sudo, apt-get or systemctl. Ask your system administrator to check the listed tools and your account permissions before continuing.</p>
-        <p><strong>After fixing the issue</strong>, rerun the command above. If this version already installed the helper, you can use <code>python3 ~/.local/share/ass-node --setup</code> instead. Existing apps are preserved. Replace <code>--setup</code> with <code>--check</code> to see SSH, Docker and Tailscale status.</p>
+        <p><strong>After fixing the issue</strong>, reopen AccidentallySmart Server or rerun the command above to update an older helper. Existing apps are preserved. The Prepare tab shows SSH, Docker and Tailscale status.</p>
       </details>
       <ol class="steps">
-        <li><div><h3>Choose services</h3><p>Approve the packages you need. SSH and Docker can start on boot. Docker group access gives full control of the machine. Tailscale and local AI are optional.</p></div></li>
-        <li><div><h3>Pair your PC</h3><p>Use your own Windows public SSH key and compare both fingerprints. For Owner, open START.bat → D and wait for Debian to print a .ts.net address. Use a fresh login for new Docker permissions.</p></div></li>
+        <li><div><h3>Prepare Linux</h3><p>Set up SSH and Docker. Only grant Docker access to a trusted administrator. For Owner, connect to the network shown in Pair Debian on Windows. Skip steps you already completed.</p></div></li>
+        <li><div><h3>Pair your PC</h3><p>Copy the public key from Owner → Pair Debian into the Linux Pair tab. Check the fingerprint. Copy the Linux address back and select Verify and pair. Compare the server fingerprint before accepting.</p></div></li>
         <li><div><h3>Check your servers</h3><p>In Consumer, open My servers and enter your SSH address. The host assigns your Discord ID to each server you can see. Keep the admin login private.</p></div></li>
       </ol>
       <p>Hosting supports static sites, Node.js apps, Discord bots and small Minecraft Java worlds. Each runs in Docker. Setup leaves public access off and contains no account settings. Read the <a href="/wiki/#hosting">hosting guide ↗</a></p>

@@ -22,11 +22,13 @@ window.AssDomains=(()=>{
       b.type='button'; b.onclick=action;
       return b;
     }
+    const shop=el('section',undefined,'md-wrap');
+    shop.hidden=true;
     const box=el('div',undefined,'md-wrap');
     box.innerHTML='<small>DOMAIN LAB &nbsp; / &nbsp; SIMULATION</small><h1>My Domains</h1>'+
       '<p>Practice with sample names. No real registration, PayPal charge or DNS change. Use example data only. Your account saves the simulation across devices.</p>'+
       '<div class="md-message" role="status"></div><div class="md-body"></div>';
-    target.replaceChildren(box);
+    target.replaceChildren(shop,box);
     const msg=box.querySelector('.md-message'),body=box.querySelector('.md-body');
     let state,busy=false,selected,search='',suffix='com';
     async function send(action,fields={},note=''){
@@ -37,6 +39,26 @@ window.AssDomains=(()=>{
         if(id!==generation)return;
         if(next?.mode!=='simulation')throw Error('The domain simulator is unavailable.');
         state=next;
+        shop.hidden=!next.shop||!regions;
+        if(!shop.hidden){
+          const sandbox=next.shop.mode==='sandbox';
+          const cta=button(sandbox?'Open provider test':'Check availability and buy',async()=>{
+            cta.disabled=true;
+            try{
+              const response=await api({action:'checkout'});
+              if(id!==generation)return;
+              const url=new URL(response.url);
+              if(url.protocol!=='https:'||url.origin!==window.ASS_CONFIG.apiBase||url.pathname!=='/checkout/')throw Error('Unexpected checkout address.');
+              const params=new URLSearchParams({ticket:url.hash.slice(1),currency:market.currency});
+              if(search)params.set('name',search+'.'+suffix);
+              url.hash=params.toString();
+              location.assign(url.href);
+            }catch(err){msg.textContent=err.message;cta.disabled=false;}
+          },'md-main');
+          shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
+            el('h2',sandbox?'Try the full checkout':'Buy a domain or view your orders'),
+            el('p',sandbox?'Use test accounts and fictional contact information.':'Availability and one-year pricing are checked on the registration server. Practice names below are separate.'),cta);
+        }
         if(action==='register')selected=fields.name;
         render();msg.textContent=note;
       }catch(error){
@@ -142,6 +164,13 @@ window.AssDomains=(()=>{
       });
       details.append(remove);
     }
+    try{
+      const handoff=JSON.parse(sessionStorage.getItem('ass.domain.handoff'));
+      sessionStorage.removeItem('ass.domain.handoff');
+      if(handoff&&Date.now()-handoff.time<300000&&/^[a-z0-9-]{1,63}$/.test(handoff.label)&&/^(com|net|org|xyz|dev)$/.test(handoff.suffix)){
+        search=handoff.label;suffix=handoff.suffix;
+      }
+    }catch{}
     await send('list');
   }
   return {mount,reset};

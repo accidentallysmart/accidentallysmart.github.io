@@ -80,6 +80,12 @@
       if(!event.target.closest('label'))radio.click();
     });
   }
+  document.querySelector('a[href="/dashboard/#domains"]')?.addEventListener('click',()=>{
+    const value=label.value.trim().toLowerCase();
+    if(value&&label.getAttribute('aria-invalid')!=='true'){
+      try{sessionStorage.setItem('ass.domain.handoff',JSON.stringify({time:Date.now(),label:value,suffix:selected().value}));}catch{}
+    }
+  });
   review.onclick=()=>dialog.showModal();
   label.addEventListener('input',()=>{suggestions.replaceChildren();update();});
   years.addEventListener('change',update);

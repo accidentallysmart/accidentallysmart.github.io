@@ -45,3 +45,5 @@ footer.wrap{gap:12px;flex-wrap:wrap}
   #product .bar nav a:first-child{display:none}
   #product .bar nav{grid-template-columns:repeat(3,auto);text-align:center}
 }
+
+#product .hero:not(.missing) h1{word-spacing:.045em;letter-spacing:-.045em}

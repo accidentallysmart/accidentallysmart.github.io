@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="./check.css?v=2">
   <script src="./check.js?v=2" defer></script>
+  <script defer src="/app-config.js"></script>
+  <script defer src="/campaign-counts.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to test</a>
@@ -46,6 +48,7 @@
         <p id="state" role="status" aria-live="polite">Ready to test</p>
         <p id="context">12 domains · 3 page elements</p>
         <p id="elements"></p>
+        <button type="button" class="button" id="share-result" hidden>Copy result</button><p id="share-feedback" role="status"></p>
         <p id="compare" aria-live="polite"></p>
         <a class="next" target="_blank" rel="noopener" href="/download/server/#filtering">Set up Pi-hole for free →</a>
         <button type="button" id="reset-test" hidden>Clear comparison</button>

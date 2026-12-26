@@ -19,3 +19,21 @@ label.addEventListener('input',update);
 years.addEventListener('change',update);
 label.disabled=years.disabled=false;
 update();
+
+const suggestions=document.getElementById('suggestions');
+document.getElementById('suggest').onclick=()=>{
+  suggestions.replaceChildren();
+  const seed=label.value.trim().toLowerCase();
+  if(seed && label.getAttribute('aria-invalid')==='true'){label.focus();return;}
+  const pick=list=>list[Math.floor(Math.random()*list.length)];
+  const stem=seed.slice(0,51)||pick(['cedar','sunset','frost','moss','orbit','river']);
+  const ideas=[stem+pick(['forge','club','valley','craft']),pick(['join','play','try','hello'])+stem,stem+pick(['lab','node','base','cloud'])];
+  for(const name of ideas){
+    const button=document.createElement('button');
+    button.className='button';button.type='button';button.textContent=name;
+    button.onclick=()=>{label.value=name;update();};
+    suggestions.append(button);
+  }
+  hint.textContent='Try an idea to compare prices. Availability has not been checked.';
+};
+label.addEventListener('input',()=>suggestions.replaceChildren());

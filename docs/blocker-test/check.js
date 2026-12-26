@@ -72,6 +72,14 @@
     byId('score').textContent=running?done+'/'+items.length:decided.length?ratio+'%':'—';
     byId('arc').setAttribute('stroke-dasharray',(running?100*done/items.length:ratio)+' 100');
     byId('score').nextElementSibling.textContent=running?'Completed':'Domains blocked';
+    const share=byId('share-result');
+    share.hidden=running||!done;
+    byId('share-feedback').textContent='';
+    share.onclick=async()=>{
+      const snippet=byId('state').textContent+' · '+(network.length-decided.length)+' unclear · '+byId('elements').textContent+'. Browser test only. Try yours at https://accidentallysmart.github.io/blocker-test/';
+      try{await navigator.clipboard.writeText(snippet);byId('share-feedback').textContent='Copied counts and a test link.';}
+      catch{byId('share-feedback').textContent=snippet;}
+    };
     if(running) byId('state').textContent='Testing this browser…';
     else if(done) {
       byId('state').textContent=decided.length?blocked(decided)+' of '+decided.length+' domains likely blocked':'Domain test inconclusive';

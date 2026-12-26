@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>Vote and share feedback · AccidentallySmart</title>
+  <meta name="description" content="Choose what we build next, give feedback and register interest in future hosting.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/ideas/">
+  <meta property="og:title" content="Vote and share feedback · AccidentallySmart">
+  <meta property="og:description" content="Choose what we build next, give feedback and register interest in future hosting.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:url" content="https://accidentallysmart.github.io/ideas/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/tools.css">
+  <script defer src="/app-config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/lab/">Tools</a><a href="/domains/">Domains</a><a href="/download/">Download</a><a href="/wiki/">Wiki</a></nav>
+    <a class="button dashboard" href="/dashboard/">Dashboard</a>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="kicker">Community roadmap</div>
+    <h1>What should we <span>build next?</span></h1>
+    <p class="lede">Give your favorite idea a vote. Change it whenever you want. Each account gets one vote.</p>
+    <div class="grid">
+      <div class="panel">
+        <span class="tag">Feature vote</span>
+        <h2>Pick a priority</h2>
+        <form id="plan">
+          <label>Feature<select id="vote">
+            <option value="">No vote</option>
+            <option value="backups">Scheduled world backups</option>
+            <option value="diagnostics">More crash diagnoses</option>
+            <option value="friends">Invite friends to manage a server</option>
+            <option value="linux">More Debian tools</option>
+            <option value="domains">Domain management</option>
+          </select></label>
+          <label>Private feedback, optional<textarea rows="4" maxlength="500" id="note" placeholder="What’s missing? Leave out passwords, logs and private details."></textarea></label>
+          <label class="join"><input id="join" type="checkbox"> Join the future hosting waitlist</label>
+          <p class="fine">Hosting is still in planning. No payment or reservation. The owner sees your account ID and submission. Other members see vote totals only. You can clear your entry here.</p>
+          <div class="actions"><button class="button primary" id="save" disabled>Save choices</button><button class="button" type="button" id="clear" disabled>Clear my entry</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <span class="tag">Community votes</span>
+        <div id="counts"></div>
+        <p id="status" role="status">Sign in to see totals and save your choices. Return here after signing in.</p>
+        <div class="actions"><a id="login" class="button" href="/account/" target="_blank" rel="noopener">Sign in ↗</a><button class="button" id="refresh">Refresh</button></div>
+        <div class="actions"><a href="/lab/#demo">Try a server →</a><a href="/crash/">Crash help →</a></div>
+      </div>
+    </div>
+    <section hidden id="owner"><h2>Owner inbox</h2><p id="waiting"></p><div id="entries"></div></section>
+  </main>
+  <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
+</body>
+</html>

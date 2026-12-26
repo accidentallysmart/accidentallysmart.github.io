@@ -72,3 +72,14 @@ main .line h3{margin:0}
 .walkthrough[open] summary::after{content:'−'}
 .walkthrough video{display:block;width:100%;max-width:950px;aspect-ratio:16/9;margin:auto}
 .walkthrough p{font-size:14px;padding:15px 18px}
+
+#compare .grid,.panel h2,.panel label+label{margin-top:16px}
+#compare .button,#winner,.join{margin-top:18px}
+#share-url,#suggestions button,#entries p{overflow-wrap:anywhere;max-width:100%;white-space:normal}
+.join{display:flex;align-items:center;gap:10px;cursor:pointer}
+.join input{width:20px;height:20px;flex:none;margin:0;accent-color:#b373f5}
+#owner p{padding:10px 0;border-bottom:1px solid var(--edge)}
+
+#code{margin:20px 0 8px;color:#a7f2cf}
+#compare .panel label+label{margin-top:0}
+#counts{margin-bottom:20px}

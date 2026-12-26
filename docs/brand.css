@@ -32,3 +32,7 @@ img::selection { background: transparent }
     cursor: url("/art/pointer.svg") 10 3, pointer;
   }
 }
+
+.optin-count{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:#ccc5dd;background:#181324;border:1px solid #473957;padding:16px;border-radius:14px;font:14px/1.55 system-ui;margin:24px auto;max-width:980px}
+.optin-count span{flex:1 1 320px}.optin-count button{cursor:pointer;color:inherit;background:#261b39}
+.optin-count [hidden]{display:none!important}

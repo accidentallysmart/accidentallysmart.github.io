@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/tools.css">
   <script defer src="./app.js?v=3"></script>
+  <script defer src="/app-config.js"></script>
+  <script defer src="/campaign-counts.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,7 +42,9 @@
 
       </div>
     </div>
-        <p class="fine" id="hint" role="status">Enter just the name without the extension. Your entry stays in this tab.</p>
+        <div class="actions"><button type="button" class="button" id="suggest">Suggest names</button></div>
+        <div class="actions" id="suggestions" aria-live="polite"></div>
+        <p class="fine" id="hint"  role="status">Enter just the name without the extension. Your entry stays in this tab.</p>
         <p class="fine">The total assumes the annual renewal price stays the same.</p>
     <noscript>The table shows a three-year estimate. Enable JavaScript to personalize it.</noscript>
     <table class="prices" aria-label="Estimated domain prices in USD">

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090710">
+  <meta name="referrer" content="no-referrer">
+  <title>Minecraft crash help · AccidentallySmart</title>
+  <meta name="description" content="Check Minecraft errors by symptom. Use Windows Sandbox for private ZIP and log analysis up to 512 MiB.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/crash/">
+  <meta property="og:title" content="Minecraft crash help · AccidentallySmart">
+  <meta property="og:description" content="Check Minecraft errors by symptom. Use Windows Sandbox for private ZIP and log analysis up to 512 MiB.">
+  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
+  <meta property="og:url" content="https://accidentallysmart.github.io/crash/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/art/mark.svg">
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/hub.css">
+  <link rel="stylesheet" href="/tools.css">
+  <script defer src="/app-config.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="/campaign-counts.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+    <nav aria-label="Main"><a href="/">Home</a><a href="/lab/">Tools</a><a href="/domains/">Domains</a><a href="/download/">Download</a><a href="/wiki/">Wiki</a></nav>
+    <a class="button dashboard" href="/dashboard/">Dashboard</a>
+  </div></header>
+  <main id="main" class="wrap">
+    <div class="kicker">Minecraft Java · Free troubleshooting</div>
+    <h1>Why did my <span>server crash?</span></h1>
+    <p class="lede">Match the first error in your log to a symptom. Start with a copy of your world so you can undo changes.</p>
+    <div class="grid">
+      <div class="panel">
+        <label>What went wrong?<select id="symptom"><option value="HEAP">Java ran out of memory</option><option value="JAVA">Java version mismatch</option><option value="PORT">Server could not bind the address</option><option value="MODS">Missing or incompatible dependencies</option><option value="SPACE">Storage is full</option><option value="ACCESS">File access was denied</option><option value="LOCK">World is in use</option><option value="TICK">Server tick took too long</option><option value="WORLD">World or region data failed to load</option><option value="AUTH">Account or service verification failed</option><option value="EULA">Game terms need review</option><option value="CONFIG">Configuration could not be read</option></select></label>
+        <div aria-live="polite">
+          <h3 id="code"></h3><p id="advice"></p>
+        </div>
+        <div class="actions"><a href="/lab/#compare">Check my PC →</a><a href="/wiki/#minecraft">Setup guide →</a></div>
+      </div>
+      <div class="panel">
+        <span class="tag">File analysis preview · Windows</span>
+        <h2>Read a large log privately</h2>
+        <p>The desktop app can open LOG, TXT, ZIP or GZ copies in a disposable Windows Sandbox. No uploads. No sign-in for the offline check.</p>
+        <div class="actions"><a class="button primary" href="/download/">Get the Windows app</a></div>
+      </div>
+    </div>
+    <section>
+      <h2>How it works</h2>
+      <ol>
+        <li>Enable <a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-install" rel="noreferrer">Windows Sandbox</a> on a supported Windows PC. First launch Sandbox by itself and close it. If Windows reports a startup error such as 0x80070490, use the symptom guide until Sandbox opens normally. There is no host-side reader.</li>
+        <li>Choose “Check a crash log offline” from the sign-in screen or “Private crash report” under Minecraft. The app stages a local copy for the VM. Networking and shared clipboard are disabled.</li>
+        <li>Read suggested fixes inside the VM. The reader matches error signatures and estimates possible matches by word similarity. For an optional AI explanation, choose the finding in Minecraft, review your question and send it. The file stays out of the chat.</li>
+        <li>Close Sandbox, then choose “Clear copies”. Older staged copies expire after two hours with the app open or on a later launch. The original stays where you saved it.</li>
+      </ol>
+      <p class="fine">Up to 512 MiB per input and 512 MiB of expanded logs combined. Standard ZIP files with up to 1,024 entries. Only plain TXT and LOG entries are read. No nested archives. Slow, damaged or unsupported files may stop early. Isolation reduces risk. This tool cannot certify that a file is safe. Keep known malware off your everyday PC.</p>
+      <div class="actions"><a href="/ideas/">Suggest another error →</a><a href="/lab/#demo">Try the dashboard →</a></div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
+</body>
+</html>

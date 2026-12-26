@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/tools.css">
   <script defer src="./app.js"></script>
+  <script defer src="/app-config.js"></script>
+  <script defer src="/campaign-counts.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -49,6 +51,49 @@
     </div>
     <p class="fine">Our suggested starting budgets are 3 GiB of available memory and 5 GiB of disk for a small vanilla world, 1 and 4 GiB for Pi-hole, and 1 and 5 GiB for Kuma. Each estimate is independent. CPU, Java, Docker, mods, player count and data growth can change what fits.</p>
     <div class="actions"><a href="/download/" class="button primary">Get the Windows app</a><a class="button" href="/download/server/">Set up Debian</a><a href="/blocker-test/">Test my ad blocker →</a></div>
+    <section id="compare">
+      <div class="kicker">Plan with a friend</div>
+      <h2>Who should host game night?</h2>
+      <p>Use the available RAM and disk above for your PC. Add a friend’s numbers or open their comparison link. For a small vanilla world, we check 3 GiB of spare memory and 5 GiB of disk, then favor upload speed. Test the game before inviting everyone.</p>
+      <div class="grid">
+        <div class="panel">
+          <label>My upload (Mbps)<input id="up" type="number" min="0" max="100000" step="any" required placeholder="Try 20"></label>
+          <p class="fine" id="my-specs"></p>
+          <button class="button" type="button" id="share-pc">Copy my comparison link</button>
+          <p class="fine">Shares only available RAM, free disk and upload speed in a link fragment.</p>
+          <p id="share-status" role="status"></p>
+          <input hidden readonly id="share-url" aria-label="Copy comparison link">
+        </div>
+        <div class="panel">
+          <div class="grid">
+            <label>Friend’s RAM (GiB)<input id="friend-ram" type="number" min="0" max="65536" step="any" required></label>
+            <label>Free disk (GiB)<input id="friend-disk" type="number" min="0" max="10000000" step="any" required></label>
+          </div>
+          <label>Friend’s upload (Mbps)<input id="friend-up" type="number" min="0" max="100000" step="any" required></label>
+        </div>
+      </div>
+      <p id="winner" class="good" aria-live="polite"></p>
+      <p class="fine">CPU speed, latency, mods and uptime matter too. These estimates can’t predict player capacity or whether your network allows connections.</p>
+    </section>
+    <section>
+      <h2>What does a year cost?</h2>
+      <p>Use your measured extra power draw and local prices. These example values are editable. Use one currency throughout.</p>
+      <div class="grid">
+        <div class="panel grid">
+          <label>Extra watts<input id="watts" type="number" value="60" min="0" max="10000" step="any" required></label>
+          <label>Hours per day<input id="hours" type="number" value="8" min="0" max="24" step="any" required></label>
+          <label>Price per kWh<input id="kwh" type="number" value="0.15" min="0" max="100" step="any" required></label>
+          <label>Other host per month<input id="quote" type="number" value="10" min="0" max="100000" step="any" required></label>
+        </div>
+        <div class="panel" aria-live="polite">
+          <span class="tag">Annual estimate</span>
+          <h2 id="yearly"></h2>
+          <p id="delta"></p>
+          <p class="fine">Electricity only. Excludes hardware, internet, repairs and your time.</p>
+          <div class="actions"><a href="/download/">Start on my PC →</a><a href="/crash/">Find a crash fix →</a></div>
+        </div>
+      </div>
+    </section>
     <section class="grid" id="demo">
       <div>
         <div class="kicker">Interactive demo</div>
@@ -77,6 +122,7 @@
         <label>Preferred region<select id="region"><option>North America</option><option>South America</option><option>Europe</option><option>Asia</option><option>Oceania</option><option>Africa</option></select></label>
         <label>Monthly budget in USD<select id="budget"><option>Undecided</option><option>Under $10</option><option>$10–20</option><option>Over $20</option></select></label>
       </div>
+      <div class="actions"><a class="button" href="/ideas/">Join the hosting waitlist</a></div>
       <label>Your note<textarea rows="3" id="note" readonly></textarea></label>
       <div class="actions"><button class="button" id="copy" type="button">Copy note</button><a href="https://discord.gg/HwFQq4Jdpx" target="_blank" rel="noopener" class="button primary">Open Discord ↗</a></div>
       <p class="fine" id="copied" role="status">Nothing is sent automatically. Ask staff in the same ticket if you want to opt out.</p>

@@ -42,7 +42,7 @@ window.AssDomains=(()=>{
         shop.hidden=!next.shop||!regions;
         if(!shop.hidden){
           const sandbox=next.shop.mode==='sandbox';
-          const cta=button(sandbox?'Open provider test':'Check availability and buy',async()=>{
+          const cta=button(sandbox?'Open provider test':'Open domain manager',async()=>{
             cta.disabled=true;
             try{
               const response=await api({action:'checkout'});
@@ -56,8 +56,8 @@ window.AssDomains=(()=>{
             }catch(err){msg.textContent=err.message;cta.disabled=false;}
           },'md-main');
           shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
-            el('h2',sandbox?'Try the full checkout':'Buy a domain or view your orders'),
-            el('p',sandbox?'Use test accounts and fictional contact information.':'Availability and one-year pricing are checked on the registration server. Practice names below are separate.'),cta);
+            el('h2',sandbox?'Test checkout and domain management':'Register or manage domains'),
+            el('p',sandbox?'Use test accounts and fictional contact information.':'Manage DNS, renew a domain, transfer a name or review your payments. Practice names below are separate.'),cta);
         }
         if(action==='register')selected=fields.name;
         render();msg.textContent=note;

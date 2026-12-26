@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.12.0",
-    "size": 55885785,
-    "sha256": "D7FA6395C5146DECBAEBB362CCEC89CAD91377101B56E752FF34DCF9AC9D2E25",
-    "signature": "PNMPSzsR3ciDFNLoH1BmuDSM3M/KEkEowGU9AFbBFYkRt+L+Zt2xuLOXWiDejQ34yb9sWpGvbuX0CH6JVD/nzw==",
+    "version": "1.13.0",
+    "size": 64692185,
+    "sha256": "5A317B8CA929E5B954F4995E12D9A9975603865237B70EBA9A79EEBB44A4B793",
+    "signature": "ipN61dP4TBWXGJV21YMnF21xfJmmKF6hFTYtSE1tLkT7hBhhRHSR95GTO1+M4dF7SvivjdJqg4yt18D/cGi+Tw==",
     "notes": [
-      "Preview private log checks up to 512 MiB on PCs with working Windows Sandbox. Compare home servers, estimate electricity costs and vote on new features."
+      "Scan mods and logs in an offline VM. Get optional local AI explanations, server health scores and repairs with backup and undo. VM and AI use separate downloads."
     ]
   }
 ]

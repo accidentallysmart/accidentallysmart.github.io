@@ -1,12 +1,16 @@
 'use strict';
 window.AssDomains=(()=>{
   let generation=0,root;
-  const usd=n=>'$'+(n/100).toFixed(2);
+  // Desktop builds without the website region selector use the API's USD prices.
+  const usd={currency:'USD',amount:n=>'$'+(n/100).toFixed(2),
+    quote:(start,annual,years)=>({start,annual,total:start+(years-1)*annual})};
   function reset(){generation++;root?.replaceChildren();root=null;}
   async function mount(target,api){
     reset();
     root=target;
     const id=generation;
+    const regions=window.DomainRegions;
+    let region=regions?.current(),market=regions?.pricing(region) || usd;
     const el=(tag,text,style)=>{
       const node=document.createElement(tag);
       if(text!==undefined)node.textContent=text;
@@ -42,9 +46,11 @@ window.AssDomains=(()=>{
     }
     function checkout(name,renew){
       const prices=state.prices[name.split('.')[1]], cents=prices[renew?1:0];
+      // Only display amounts are localized. Approval sends the original USD quote.
+      const {start,annual}=market.quote(...prices,1);
       const card=el('section');
       card.append(el('small','PAYPAL CHECKOUT SIMULATION'),el('h2',name),
-        el('p',(renew?'One-year renewal':'First year')+' · '+usd(cents)+' USD. Following years estimated at '+usd(prices[1])+' each. No automatic renewals.'),
+        el('p',(renew?'One-year renewal':'First year')+' · '+market.amount(renew?annual:start)+' '+market.currency+'. Following years estimated at '+market.amount(annual)+' each. No automatic renewals.'),
         el('p','This is a practice order. Availability is fictional. No payment details are needed.'),
         button('Simulate approval',()=>send(renew?'renew':'register',{name,cents,confirm:'simulate'},renew?'Test renewal saved.':'Test domain saved.'),'md-main'),
         button('Cancel',render));
@@ -58,9 +64,30 @@ window.AssDomains=(()=>{
       field.value=search;
       for(const key of Object.keys(state.prices))ending.add(new Option('.'+key,key));
       ending.value=suffix;
+      if(regions){
+        const regionLabel=el('label','Pricing region');
+        const select=el('select');
+        for(const [key,m] of Object.entries(regions.markets)){
+          select.add(new Option(m.country+' · '+m.currency,key));
+        }
+        select.value=region;
+        select.onchange=()=>{
+          region=select.value;
+          regions.remember(region);
+          market=regions.pricing(region);
+          render();
+          body.querySelector('[name=region]').focus();
+        };
+        select.name='region';
+        regionLabel.append(select);
+        form.querySelector('.md-main').before(regionLabel);
+      }
       const quote=()=>{
         const [a,b]=state.prices[suffix=ending.value];
-        form.querySelector('p').textContent=usd(a)+' first year   /   '+usd(b)+' per renewal year   /   '+usd(a+2*b)+' over 3 years · USD';
+        const {amount,quote,currency}=market;
+        const {start,annual,total}=quote(a,b,3);
+        const note=region==='ca'?' · Planning rate CA$'+(market.rate/100).toFixed(2)+' per US$1.00':'';
+        form.querySelector('p').textContent=amount(start)+' first year   /   '+amount(annual)+' per renewal year   /   '+amount(total)+' over 3 years · '+currency+note;
       };
       field.oninput=()=>search=field.value;
       ending.onchange=quote;quote();
@@ -82,7 +109,7 @@ window.AssDomains=(()=>{
       const modify=(action,data={})=>send(action,{name,...data},'Simulation saved.');
       const days=Math.ceil((expires-Date.now())/86400000);
       details.append(el('h2',name),el('p','Test expiry · '+new Date(expires).toISOString().slice(0,10)+(days<=30?(days<=0?' · Expired':' · Renewal due soon'):'')+'    /    Transfer '+(locked?'locked':'unlocked')),
-        button('Renew for '+usd(state.prices[name.split('.')[1]][1]),()=>checkout(name,true)),
+        button('Renew for '+market.amount(market.quote(...state.prices[name.split('.')[1]],1).annual)+(region?' '+market.currency:''),()=>checkout(name,true)),
         button(locked?'Unlock transfer':'Lock transfer',()=>modify('lock')));
       const ns=el('form');
       ns.innerHTML='<label>Nameservers<input name="servers" placeholder="Default DNS" maxlength="1024"></label><p>Separate 2–4 names with spaces. Clear to restore default DNS.</p><button>Save nameservers</button>';

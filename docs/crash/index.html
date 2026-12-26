@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
-  <title>Minecraft crash help · AccidentallySmart</title>
+  <title>Modpack Doctor &amp; Minecraft crash help · AccidentallySmart</title>
   <meta name="description" content="Check Minecraft errors by symptom. Scan mods and logs up to 512 MiB on your PC with optional offline AI.">
   <link rel="canonical" href="https://accidentallysmart.github.io/crash/">
-  <meta property="og:title" content="Minecraft crash help · AccidentallySmart">
+  <meta property="og:title" content="Modpack Doctor &amp; Minecraft crash help · AccidentallySmart">
   <meta property="og:description" content="Check Minecraft errors by symptom. Scan mods and logs up to 512 MiB on your PC with optional offline AI.">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
   <meta property="og:url" content="https://accidentallysmart.github.io/crash/">
@@ -16,9 +16,9 @@
   <link rel="icon" href="/art/mark.svg">
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="/tools.css">
+  <link rel="stylesheet" href="/tools.css"><link rel="stylesheet" href="/crash/doctor.css">
   <script defer src="/app-config.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=2"></script>
   <script defer src="/campaign-counts.js"></script>
 </head>
 <body>
@@ -44,21 +44,44 @@
         <span class="tag">Private diagnostics · Windows</span>
         <h2>Find the mods that clash</h2>
         <p>Choose a mods folder or a crash log. A disposable VM checks it on your PC. Get a plain-language explanation offline and a summary you can share without log text or mod names. No sign-in required.</p>
-        <div class="actions"><a class="button primary" href="/download/">Get the Windows app</a></div>
+        <div class="actions"><a class="button primary" href="#doctor">Try Modpack Doctor</a><a href="/download/">Windows app →</a></div>
       </div>
     </div>
-    <section>
-      <h2>Try it with a sample first</h2>
+    <section id="doctor" aria-labelledby="doctor-title">
+      <div class="demo-top"><span class="tag">Play with a sample · Nothing uploaded</span><button id="reset-pack" type="button">Reset demo</button></div>
+      <h2 id="doctor-title">Can you fix this modpack?</h2>
+      <p>Someone updated a mod and now the server won’t start. Try the three repairs on this fictional pack. Your files stay untouched.</p>
+      <div class="doctor-work">
+        <div class="pack-sample">
+          <div class="pack-title"><span>Birch Valley</span><small>Fabric · 1.21.1</small></div>
+          <div class="pack-item"><span>Trail Map</span><b>3.4</b></div>
+          <div class="pack-item"><span>Atlas Core</span><b id="core-file">Missing</b></div>
+          <div class="pack-item"><span>Night Lantern</span><b id="lamp-file">1.0 + 1.3</b></div>
+          <div class="pack-item"><span>Timber Mill</span><b id="mill-file">Forge</b></div>
+          <div class="pack-meter"><span id="pack-progress"></span></div>
+          <div id="pack-status" role="status">3 issues · Waiting for repairs</div>
+        </div>
+        <div class="doctor-tasks">
+          <article><h3>Missing dependency</h3><p>Trail Map needs Atlas Core 2.0 or newer.</p><button type="button" data-fix="core">Add Atlas Core 2.2</button></article>
+          <article><h3>Duplicate ID</h3><p>Two copies of Night Lantern declare the same ID.</p><button type="button" data-fix="lamp">Keep version 1.3</button></article>
+          <article><h3>Loader mismatch</h3><p>This Timber Mill build targets Forge. The server runs Fabric.</p><button type="button" data-fix="mill">Switch to Fabric edition</button></article>
+        </div>
+      </div>
+      <div class="demo-foot"><p id="pack-tip">The Windows app checks local metadata and suggests what to review. You choose any real changes.</p><a class="button primary" href="/download/">Check my own pack →</a></div>
+    </section>
+    <section id="setup">
+      <h2>Run a private check on Windows</h2>
       <ol>
-        <li>On Windows 11 or Windows 10 version 2004 or later (x64), enable CPU virtualization and <a href="https://www.qemu.org/docs/master/system/whpx.html" rel="noreferrer">Windows Hypervisor Platform</a> in Windows Features. Restart after enabling it. The offline VM works independently of Windows Sandbox.</li>
-        <li>Open <strong>Check a crash log offline</strong> on the sign-in screen or <strong>Private crash report</strong> under Minecraft. Choose <strong>Set up offline tools → Set up VM</strong>. Setup downloads about 241 MB once for this version. Allow 1.5 GB of free space. A sample ZIP checks that the VM boots, reports the expected error and cleans up. Repeat with <strong>Test isolation</strong>.</li>
-        <li>Choose a LOG, TXT, ZIP or GZ file, or select <strong>Scan mods folder</strong>. The VM has no network adapter, shared clipboard or shared folders. It reads metadata without running the mods and removes the temporary image after the check.</li>
-        <li>For local explanations, choose <strong>Set up AI</strong> (about 519 MB), then <strong>Explain offline</strong> on a finding. <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF" rel="noreferrer">Qwen2.5 0.5B</a> runs on your CPU with a built-in description of the problem. It never receives your file. Check suggestions before making changes.</li>
+        <li>Open <strong>Check a crash log or modpack offline</strong> on the sign-in screen or <strong>Private crash report</strong> under Minecraft. Choose <strong>Check a log</strong> or <strong>Modpack Doctor · Scan mods folder</strong>. For game compatibility, enter the Minecraft release first.</li>
+        <li>Setup checks for x64 Windows 11 or Windows 10 version 2004 or later and the <a href="https://www.qemu.org/docs/master/system/whpx.html" rel="noreferrer">Windows Hypervisor Platform</a>. You may need to enable CPU virtualization in your PC firmware. Approve the Windows feature if prompted. If a restart is needed, reopen the app and repeat the check.</li>
+        <li>Approve the VM download (up to 241 MB). Allow 1.5 GB free disk space and at least 2 GiB available memory. Setup verifies the files and tests a sample ZIP. Repeat with <strong>Test isolation</strong>. For a failed download, retry <strong>Set up or repair VM</strong>.</li>
+        <li>Choose a LOG, TXT, ZIP or GZ file, or a local mods folder. The VM has no network adapter, shared clipboard or shared folders. It reads manifests without executing mods. Selecting an optional Modrinth search asks before sharing the missing mod ID with that site.</li>
+        <li>Choose <strong>Explain offline</strong> to set up local AI on demand (up to 519 MB). <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF" rel="noreferrer">Qwen2.5 0.5B</a> runs on your CPU with a built-in description of the finding. Review AI advice before making changes.</li>
       </ol>
       <h2>What the checks can tell you</h2>
-      <p>Scan up to 256 top-level JARs totaling 512 MiB. Fabric, Quilt, Forge and NeoForge metadata can reveal missing dependencies, duplicate IDs, incompatible versions, declared conflicts and mixed loaders. Check game versions, nested mods and complex requirements manually. A clean scan cannot guarantee compatibility.</p>
-      <p>For servers you manage in the Windows app, the health score considers recent unexpected exits, backup age, disk space and port availability. When the server is stopped you can back it up and apply a suggested port or distance change. Undo restores the previous settings if the file still matches.</p>
-      <p>Without the VM pack, the app can open logs in a working Windows Sandbox. Close Sandbox and choose <strong>Clear staged copies</strong> afterward. If neither VM runs, use the symptom guide above.</p>
+      <p>Scan up to 512 top-level JARs totaling 512 MiB. Fabric, Quilt, Forge and NeoForge metadata can reveal missing dependencies, duplicate IDs, incompatible versions, declared conflicts and mixed loaders. Enter your Minecraft version to check simple game requirements. Review nested mods, loader releases and complex requirements manually. A clean scan cannot guarantee compatibility.</p>
+      <p>For servers you manage in the Windows app, the health score considers recent unexpected exits, backup age, disk space and port availability. When the server is stopped you can back it up and apply a suggested port or distance change. Undo restores the previous settings if the file still matches. Enable daily backup to save a ZIP before startup when no backup was made in the past 24 hours. Keep an eye on free space as backups accumulate.</p>
+      <p>For a separate log-only option, select Use Windows Sandbox for a log on PCs where Sandbox works. Close Sandbox and choose <strong>Clear staged copies</strong> afterward. If neither VM runs, use the symptom guide above.</p>
       <p class="fine">Up to 512 MiB per input and 512 MiB of expanded logs combined. Standard ZIP files with up to 1,024 entries. Only plain TXT and LOG entries are read. No nested archives. Slow, damaged or unsupported files may stop early. Isolation reduces risk. This tool cannot certify that a file is safe. Keep known malware off your everyday PC.</p>
       <div class="actions"><a href="/ideas/">Suggest another error →</a><a href="/lab/#demo">Try the dashboard →</a></div>
     </section>

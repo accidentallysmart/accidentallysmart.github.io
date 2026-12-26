@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.13.0",
-    "size": 64692185,
-    "sha256": "5A317B8CA929E5B954F4995E12D9A9975603865237B70EBA9A79EEBB44A4B793",
-    "signature": "ipN61dP4TBWXGJV21YMnF21xfJmmKF6hFTYtSE1tLkT7hBhhRHSR95GTO1+M4dF7SvivjdJqg4yt18D/cGi+Tw==",
+    "version": "1.14.0",
+    "size": 64729049,
+    "sha256": "A38C17E59F7ED529F1FA6E56A5BB041FE8B6C27E4E9802F7CB4B7073E56E4004",
+    "signature": "bbXXqdlFkZkMymhfgKMkGBngDhL1SCXqw+3nca0DFw6+xAyaZJp45cYB3GfN84lrnFd+/E2BRbmzQrkiIi8plQ==",
     "notes": [
-      "Scan mods and logs in an offline VM. Get optional local AI explanations, server health scores and repairs with backup and undo. VM and AI use separate downloads."
+      "Try Modpack Doctor for up to 512 JARs. Automatic VM setup verifies downloads and tests a synthetic ZIP. Add daily backups before starting a server. VM and AI use separate downloads."
     ]
   }
 ]

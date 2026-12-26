@@ -10,8 +10,22 @@ function estimate(){
 }
 for(const id of ['ram','disk']) $(id).oninput=estimate;
 estimate();
-let running=false, count=0;
+let running=false, count=0, reduced=false;
+function showDistances(){
+  $('distances').classList.toggle('reduced',reduced);
+  $('reduce').disabled=running||reduced;
+  $('undo-load').disabled=running||!reduced;
+  $('view-count').textContent=reduced?'12 → 6 chunks':'12 chunks';
+  $('sim-count').textContent=reduced?'8 → 4 chunks':'8 chunks';
+  $('repair-status').textContent=running?'Stop Maple Valley above to change its settings.':
+    reduced?'Sample backup saved. The new limits apply when you next start the server.':
+    'Original settings. The Windows app makes a backup before a repair.';
+}
+$('reduce').onclick=()=>{reduced=true;count++;render('Saved a safety copy and reduced world load');};
+$('undo-load').onclick=()=>{reduced=false;count++;render('Saved a safety copy and restored the original settings');};
+showDistances();
 function render(text){
+  showDistances();
   $('power').textContent=running?'Online':'Stopped';
   $('power').className=running?'good':'';
   $('toggle').textContent=running?'Stop':'Start';

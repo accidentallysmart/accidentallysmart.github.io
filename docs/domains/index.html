@@ -1,23 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-US" data-region="us" data-route="domains">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090710">
   <meta name="referrer" content="no-referrer">
-  <title>Domain prices and renewals · AccidentallySmart</title>
-  <meta name="description" content="Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.">
-  <link rel="canonical" href="https://accidentallysmart.github.io/domains/">
-  <meta property="og:title" content="Domain prices and renewals · AccidentallySmart">
-  <meta property="og:description" content="Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.">
+  <title>Domain prices in United States (USD) · AccidentallySmart</title>
+  <meta name="description" content="Compare estimated domain registration and renewal costs in USD for up to five years. Preview a sample order without paying or signing in.">
+  <link rel="canonical" href="https://accidentallysmart.github.io/us/">
+  <link rel="alternate" hreflang="x-default" href="https://accidentallysmart.github.io/domains/">
+  <link rel="alternate" hreflang="en-CA" href="https://accidentallysmart.github.io/ca/">
+  <link rel="alternate" hreflang="en-US" href="https://accidentallysmart.github.io/us/">
+  <meta property="og:title" content="Domain prices in United States (USD) · AccidentallySmart">
+  <meta property="og:description" content="Compare estimated domain registration and renewal costs in USD for up to five years. Preview a sample order without paying or signing in.">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
-  <meta property="og:url" content="https://accidentallysmart.github.io/domains/">
+  <meta property="og:url" content="https://accidentallysmart.github.io/us/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/art/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="/tools.css">
-  <script defer src="./app.js?v=3"></script>
+  <link rel="stylesheet" href="/domains/planner.css">
+  <script defer src="/domains/regions.js"></script>
+  <script defer src="/domains/app.js?v=4"></script>
   <script defer src="/app-config.js"></script>
   <script defer src="/campaign-counts.js"></script>
 </head>
@@ -29,40 +34,95 @@
     <a class="button dashboard" href="/dashboard/">Dashboard</a>
   </div></header>
   <main id="main" class="wrap">
-    <div class="kicker">Domain planner · Price preview</div>
-    <h1>Plan your <span>domain.</span></h1>
-    <p class="lede">Compare estimated registration and renewal prices for standard domains in US dollars. This preview does not check availability, reserve names or take payments.</p>
-    <div class="grid domain-inputs">
-      <div class="panel"><label for="label">Domain name</label>
-        <input id="label" disabled maxlength="63" placeholder="yourproject" autocomplete="off" spellcheck="false" autocapitalize="off">
-
-      </div>
-      <div class="panel"><label for="years">Period</label>
-        <select id="years" disabled><option value="1">1 year</option><option value="2">2 years</option><option value="3" selected>3 years</option><option value="5">5 years</option></select>
-
+    <div class="intro">
+      <h1>Domain <span>pricing.</span></h1>
+      <p class="lede">Compare registration and renewal costs in USD.<br>Preview only. No orders or payments.</p>
+      <div class="regions" role="group" aria-label="Pricing region">
+          <a href="/ca/" data-region="ca">
+            <img src="/domains/ca.svg" alt="" width="23" height="16">Canada <b>CAD</b>
+          </a>
+          <a href="/us/" data-region="us" aria-current="page">
+            <img src="/domains/us.svg" alt="" width="23" height="16">United States <b>USD</b>
+          </a>
       </div>
     </div>
-        <div class="actions"><button type="button" class="button" id="suggest">Suggest names</button></div>
-        <div class="actions" id="suggestions" aria-live="polite"></div>
-        <p class="fine" id="hint"  role="status">Enter just the name without the extension. Your entry stays in this tab.</p>
-        <p class="fine">The total assumes the annual renewal price stays the same.</p>
-    <noscript>The table shows a three-year estimate. Enable JavaScript to personalize it.</noscript>
-    <table class="prices" aria-label="Estimated domain prices in USD">
-      <thead><tr><th scope="col">Domain</th><th scope="col">First year</th><th scope="col">Renewal / yr</th><th scope="col" id="term">3 years</th></tr></thead>
-      <tbody>
-        <tr data-cents="1499" data-renew="1499"><th scope="row"><span></span>.com</th><td>$14.99</td><td>$14.99</td><td class="good">$44.97</td></tr>
-        <tr data-cents="1599" data-renew="1599"><th scope="row"><span></span>.net</th><td>$15.99</td><td>$15.99</td><td class="good">$47.97</td></tr>
-        <tr data-cents="1299" data-renew="1499"><th scope="row"><span></span>.org</th><td>$12.99</td><td>$14.99</td><td class="good">$42.97</td></tr>
-        <tr data-cents="499" data-renew="1799"><th scope="row"><span></span>.xyz</th><td>$4.99</td><td>$17.99</td><td class="good">$40.97</td></tr>
-        <tr data-cents="1299" data-renew="1599"><th scope="row"><span></span>.dev</th><td>$12.99</td><td>$15.99</td><td class="good">$44.97</td></tr>
-      </tbody>
-    </table>
-    <p class="fine">Estimates as of December 25, 2026, for standard names through <a href="https://www.dynadot.com/domain/prices">Dynadot</a>. Excludes tax, premium names, privacy add-ons and hosting. Prices can change before launch.</p>
-    <section class="panel"><h2>Try My Domains</h2>
-      <p>Practice checkout, link a game server and change DNS settings with a sample domain. Your signed-in account saves the simulation across the dashboard and Windows app. No money changes hands.</p>
-      <a class="button" href="/dashboard/#domains">Open My Domains</a>
+    <noscript>These are three-year estimates in USD. Enable JavaScript to change the name or term and preview checkout.</noscript>
+    <div class="planner">
+      <section class="choices" aria-label="Compare domains">
+        <div class="inputs">
+          <div>
+            <div class="field-title"><label for="label">Domain<span class="wide"> name</span></label>
+              <button type="button" id="suggest" aria-label="Suggest names" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 2.4 6.6L18 14l-6.6 2.4L9 23l-2.4-6.6L0 14l6.6-2.4ZM19 1v7m-3.5-3.5h7"/></svg>Suggest<span class="wide"> names</span></button>
+            </div>
+            <input id="label" disabled maxlength="63" placeholder="yourproject" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="hint">
+          </div>
+          <div>
+            <label for="years" class="field-title">Term</label>
+            <select id="years" disabled><option value="1">1 year</option><option value="2">2 years</option><option value="3" selected>3 years</option><option value="5">5 years</option></select>
+          </div>
+        </div>
+        <div id="suggestions" aria-live="polite"></div>
+        <p id="hint" role="status">Skip the extension. Your entry stays in this tab.</p>
+        <table aria-label="Estimated domain prices in USD">
+          <thead><tr><th scope="col"><span class="full-name">Domain</span><span class="suffix-only">Ending</span></th><th scope="col">First year</th><th scope="col">Renewal<span class="wide"> / yr</span></th><th scope="col" id="term">3 years</th></tr></thead>
+          <tbody>
+          <tr data-cents="1499" data-renew="1499" data-ending="com">
+            <th scope="row"><label><input type="radio" name="ending" value="com" checked disabled><span></span>.com</label></th>
+            <td>$14.99</td><td>$14.99</td><td>$44.97</td>
+          </tr>
+          <tr data-cents="1599" data-renew="1599" data-ending="net">
+            <th scope="row"><label><input type="radio" name="ending" value="net" disabled><span></span>.net</label></th>
+            <td>$15.99</td><td>$15.99</td><td>$47.97</td>
+          </tr>
+          <tr data-cents="1299" data-renew="1499" data-ending="org">
+            <th scope="row"><label><input type="radio" name="ending" value="org" disabled><span></span>.org</label></th>
+            <td>$12.99</td><td>$14.99</td><td>$42.97</td>
+          </tr>
+          <tr data-cents="499" data-renew="1799" data-ending="xyz">
+            <th scope="row"><label><input type="radio" name="ending" value="xyz" disabled><span></span>.xyz</label></th>
+            <td>$4.99</td><td>$17.99</td><td>$40.97</td>
+          </tr>
+          <tr data-cents="1299" data-renew="1599" data-ending="dev">
+            <th scope="row"><label><input type="radio" name="ending" value="dev" disabled><span></span>.dev</label></th>
+            <td>$12.99</td><td>$15.99</td><td>$44.97</td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+      <aside class="estimate" aria-labelledby="estimate-title" hidden>
+        <h2 id="estimate-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16v18l-4-2-4 2-4-2-4 2ZM8 8h8m-8 4h6"/></svg>Your estimate</h2>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="domain"></p>
+          <div class="line"><span>First year</span><b id="start"></b></div>
+          <div class="line" id="renew-row"><span id="renew-label"></span><b id="renew"></b></div>
+          <div class="sum"><span id="duration"></span><div><small>USD</small> <strong id="total"></strong></div></div>
+        </div>
+        <button class="button primary" id="review" type="button">Preview checkout <span aria-hidden="true">→</span></button>
+        <p class="disclaimer">No charge or availability check.</p>
+      </aside>
+    </div>
+    <p class="fine">Estimates use <a href="https://www.dynadot.com/domain/prices">Dynadot</a> pricing for standard names as of December 25, 2026. Renewals assume a constant rate. Tax, premium names, privacy add-ons and hosting are excluded.</p>
+    <section class="more">
+      <div><h2>Practice with a sample domain</h2><p>Save a test order, edit DNS records or link a game server in your account.</p></div>
+      <a class="button" href="/dashboard/#domains">Open My Domains →</a>
     </section>
-    <section><h2>What does a domain give me?</h2><p>It’s a name people can use to reach a website or a server. Registering a name is separate from running a server. You can already <a href="/lab/">plan a server at home</a> without buying a domain.</p></section>
+    <section class="more">
+      <div><h2>Hosting on your own PC?</h2><p>You can host a server, check mods and make local backups for free without a domain.</p></div>
+      <a class="button" href="/download/">Download free →</a>
+    </section>
+    <dialog aria-labelledby="review-title">
+      <form method="dialog">
+        <button class="close" aria-label="Close preview">×</button>
+        <small>SIMULATION · USD</small>
+        <h2 id="review-title">Checkout preview</h2>
+        <p id="review-name"></p>
+        <div class="line"><span>First year</span><b id="review-first"></b></div>
+        <div class="line"><span id="review-years"></span><b id="review-renew"></b></div>
+        <div class="sum"><span id="review-term"></span><strong id="review-total"></strong></div>
+        <p class="notice">Nothing is due today. This preview does not check availability, reserve the name or take payment.</p>
+        <button class="button primary">Back to prices</button>
+      </form>
+    </dialog>
   </main>
   <footer class="wrap"><a href="/">© AccidentallySmart</a><a href="/community/">Community</a><a href="/status/">Service status</a><a href="/about/#releases">Updates</a><a href="/about/">Privacy &amp; help</a></footer>
 </body>

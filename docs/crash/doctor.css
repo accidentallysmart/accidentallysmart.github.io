@@ -1,0 +1,25 @@
+#doctor{margin:30px 0 0;scroll-margin:40px}
+.demo-top,.demo-foot,.pack-title,.pack-item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.demo-top{margin-bottom:12px}
+#doctor h2{font-size:clamp(28px,4vw,43px);letter-spacing:-.045em;line-height:1.1}
+#doctor button{border-radius:10px;padding:10px 15px;background:#392748;color:#f3dcff;font-size:14px;font-weight:700;border:1px solid #755190}
+#doctor button:not(:disabled):hover,#doctor button:focus-visible{background:#53316b;border-color:#d195ff}
+#doctor button:disabled{background:#142c2a;border-color:#337865;opacity:1;color:#89edcd}
+#doctor #reset-pack{background:transparent;border:0;text-decoration:underline;text-underline-offset:4px}
+.doctor-work{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,4vw,50px);margin:26px 0;align-items:center}
+.pack-sample{border:1px solid #553b70;border-radius:21px;background:radial-gradient(ellipse at 94% 0%,#472664 0%,transparent 65%),#16111f;padding:clamp(16px,3vw,32px)}
+.pack-title{font-size:23px;letter-spacing:-.03em;font-weight:800;margin:0 0 21px}
+.pack-title small{letter-spacing:0;font-size:13px;color:#dfb9ff}
+.pack-item{font-size:15px;padding:15px 0;border-top:1px solid #ffffff1c}
+.pack-item b{color:#ffc177;font:600 14px ui-monospace,monospace}
+.pack-item:first-of-type b,.pack-title+.pack-item b{color:#c3b8d5}
+#doctor .resolved,#doctor.solved #pack-status{color:#8cecc3}
+.pack-meter{height:7px;background:#423152;overflow:hidden;border-radius:9px;margin:22px 0 12px}
+.pack-meter span{display:block;height:100%;background:#8cecc3}
+#pack-status{color:#e6d9f5;font-size:14px}
+.doctor-tasks article+article{padding-top:15px;border-top:1px solid #372c43;margin-top:15px}
+.doctor-tasks h3,.doctor-tasks p{margin:0 0 6px}
+.doctor-tasks p,.demo-foot p{font-size:14px}
+.demo-foot{background:#1b1525;padding:18px 22px;border-radius:15px}
+.demo-foot p{margin:0;flex:1 1 340px}
+@media(max-width:730px){.doctor-work{grid-template-columns:1fr}.demo-foot{padding:16px}.demo-foot a{width:100%}}

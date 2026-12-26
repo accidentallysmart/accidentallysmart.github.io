@@ -47,3 +47,6 @@ footer.wrap{gap:12px;flex-wrap:wrap}
 }
 
 #product .hero:not(.missing) h1{word-spacing:.045em;letter-spacing:-.045em}
+
+.home-examples{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;margin-top:19px}
+.hero .home-examples .home-guide{margin:0;font-size:14px;text-decoration:underline;text-underline-offset:4px}

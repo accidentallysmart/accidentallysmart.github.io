@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 290" fill="none">
+  <defs>
+    <linearGradient id="rim" x2=".96" y2=".36">
+      <stop stop-color="#9e68ff"/><stop offset=".54" stop-color="#db6afc"/><stop offset="1" stop-color="#ff638f"/>
+    </linearGradient>
+    <radialGradient id="depth" cx=".74" cy=".2" r=".81">
+      <stop stop-color="#572350"/><stop offset=".42" stop-color="#311943"/><stop offset=".9" stop-color="#140c26"/><stop offset="1" stop-color="#46206f"/>
+    </radialGradient>
+    <radialGradient id="halo"><stop stop-color="#ff9adc"/><stop offset=".3" stop-color="#ef6ded" stop-opacity=".5"/><stop offset="1" stop-color="#e63ba2" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-.6" y="-.6" width="2.2" height="2.2"><feGaussianBlur stdDeviation="9"/></filter>
+    <g id="meridians">
+      <ellipse rx="34" ry="108"/><ellipse rx="64" ry="108"/><ellipse rx="88" ry="108"/><ellipse rx="103" ry="108"/>
+      <path d="M0-108v216"/>
+    </g>
+    <g id="dot"><circle r="22" fill="url(#halo)"/><circle r="4.4" fill="#fff2ff"/></g>
+    <path id="ring" d="M-204 0a204 37 0 1 0 408 0 204 37 0 1 0-408 0"/>
+    <path id="star" d="M-9 0Q0 0 0-10Q0 0 9 0Q0 0 0 10Q0 0-9 0" fill="#eacaff"/>
+  </defs>
+  <g transform="translate(279 144)">
+    <g stroke="#ad76eb">
+      <use href="#ring" transform="rotate(17) scale(1.17 1.6)" opacity=".26" stroke-dasharray="2 6"/>
+      <use href="#ring" transform="rotate(-17) scale(1.34 1.72)" opacity=".22"/>
+      <use href="#ring" transform="rotate(-17)" stroke="url(#rim)" stroke-width="1.6"/>
+    </g>
+    <circle r="108" stroke="url(#rim)" stroke-width="8" filter="url(#glow)" opacity=".68"/>
+    <g transform="rotate(-18)" stroke="url(#rim)">
+      <circle r="108" fill="url(#depth)" stroke-width="1.8"/>
+      <g stroke-opacity=".52" stroke-width=".9">
+        <use href="#meridians"/>
+        <path d="M-106-21Q0 57 106-21M-108 4Q0 104 108 4M-103 33Q0 136 103 33M-94 53Q0 156 94 53M-98-46Q0 14 98-46M-83-69Q0-29 83-69M-64-87Q0-66 64-87M-40-100Q0-93 40-100"/>
+      </g>
+      <path d="M-65 4Q-14-71 53-37Q72-21 83 41" stroke="#f9b1fb" stroke-width="1.6" stroke-dasharray="3 5"/>
+      <g stroke="none"><use href="#dot" x="-65" y="4"/><use href="#dot" x="53" y="-37"/><use href="#dot" x="83" y="41"/></g>
+    </g>
+    <g transform="rotate(-17)">
+      <path d="M-204 0a204 37 0 0 0 408 0" stroke="url(#rim)" stroke-width="2"/>
+      <use href="#dot" x="-150" y="25"/><use href="#dot" x="167" y="21"/>
+    </g>
+    <use href="#star" x="-147" y="-56"/><use href="#star" x="143" y="54"/>
+    <use href="#star" transform="translate(100 -93) scale(.65)"/>
+    <path stroke="#c48cff" stroke-linecap="round" stroke-width="3" d="M-211-12h0m104-96h0m-18 194h0m243 14h0m83-98h0m-42-59h0"/>
+  </g>
+</svg>

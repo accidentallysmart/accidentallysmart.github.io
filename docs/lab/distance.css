@@ -1,0 +1,12 @@
+#distances h2{margin-top:10px;text-wrap:balance}
+.chunk-map,.sight,.activity{display:grid;place-items:center;aspect-ratio:1}
+.chunk-map{position:relative;margin:0 auto 16px;width:min(100%,250px);background:#0c0a17}
+.chunk-map::after{content:"";position:absolute;inset:0;background:linear-gradient(#100e2199 1px,transparent 1px),linear-gradient(90deg,#100e2199 1px,transparent 1px);background-size:4% 4%}
+.sight{width:100%;background:#654686;box-shadow:inset 0 0 0 2px #ddaaff}
+.activity{width:68%;background:#307b72;box-shadow:inset 0 0 0 2px #91efce}
+.activity::before{content:"";z-index:1;width:7px;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 0 9px white}
+.reduced .sight{width:52%}
+.reduced .activity{width:69.23%}
+.view-key{color:#ddaaff}
+.sim-key{color:#91efce}
+@media(prefers-reduced-motion:no-preference){.sight,.activity{transition:width .32s ease-out}}

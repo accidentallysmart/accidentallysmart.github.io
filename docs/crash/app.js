@@ -20,3 +20,31 @@ function show(){
 }
 symptom.addEventListener('change',show);
 show();
+
+const sample={core:'2.2',lamp:'1.3',mill:'Fabric'};
+const actions=[...document.querySelectorAll('[data-fix]')];
+const panel=document.querySelector('#doctor');
+const tip=document.querySelector('#pack-tip'),initialTip=tip.textContent;
+const originals=actions.map(b=>({name:b.textContent,value:document.querySelector('#'+b.dataset.fix+'-file').textContent}));
+function updateDemo(){
+  const fixed=actions.filter(b=>b.disabled).length, left=actions.length-fixed;
+  document.querySelector('#pack-progress').style.width=(fixed*100/actions.length)+'%';
+  document.querySelector('#pack-status').textContent=left?left+' issue'+(left===1?'':'s')+' remaining · '+fixed+' of 3 resolved':'All three sample checks passed';
+  panel.classList.toggle('solved',!left);
+  tip.textContent=left?initialTip:'Next, test a copy of your world. A clean scan cannot guarantee a successful launch.';
+}
+actions.forEach(b=>b.addEventListener('click',()=>{
+  const cell=document.querySelector('#'+b.dataset.fix+'-file');
+  cell.textContent=sample[b.dataset.fix];
+  cell.classList.add('resolved');
+  b.disabled=true;b.textContent='✓ Resolved';updateDemo();
+}));
+document.querySelector('#reset-pack').addEventListener('click',()=>{
+  actions.forEach((b,i)=>{
+    const cell=document.querySelector('#'+b.dataset.fix+'-file');
+    cell.textContent=originals[i].value;cell.classList.remove('resolved');
+    b.disabled=false;b.textContent=originals[i].name;
+  });
+  updateDemo();
+});
+updateDemo();

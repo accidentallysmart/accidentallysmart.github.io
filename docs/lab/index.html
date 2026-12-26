@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/tools.css">
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./distance.css">
   <script defer src="/app-config.js"></script>
   <script defer src="/campaign-counts.js"></script>
 </head>
@@ -113,6 +114,24 @@
       <video controls playsinline preload="none" aria-label="Silent example of starting a sample world, stopping it, backing up and restoring it" src="/art/world-guide.webm"></video>
       <p>Start the sample server, choose Stop, then Back up. Choose Restore to return to the saved world. The demo keeps a safety copy.</p>
     </details>
+    <section id="distances" class="grid" aria-labelledby="distance-title">
+      <div>
+        <div class="kicker">Maple Valley · Sample settings</div>
+        <h2 id="distance-title">Try a shorter view distance</h2>
+        <p>A shorter view distance means less terrain to see. A shorter simulation distance keeps activity like mob movement closer to you. Try the Windows app’s limits on this sample world.</p>
+        <div class="actions">
+          <button type="button" class="button primary" id="reduce">Reduce world load</button>
+          <button type="button" class="button" id="undo-load" disabled>Undo repair</button>
+        </div>
+        <p class="fine" role="status" id="repair-status">Start with a stopped server. The Windows app makes a backup before a repair.</p>
+        <p class="fine">This diagram illustrates distances for one player. Actual server performance depends on your world, mods and hardware.</p>
+      </div>
+      <div class="panel">
+        <div class="chunk-map" aria-hidden="true"><div class="sight"><div class="activity"></div></div></div>
+        <div class="line"><span class="view-key">View distance</span><strong id="view-count">12 chunks</strong></div>
+        <div class="line"><span class="sim-key">Simulation distance</span><strong id="sim-count">8 chunks</strong></div>
+      </div>
+    </section>
     <section id="interest">
       <h2>Would you use hosted worlds?</h2>
       <p>Hosting is local today. To express interest in future hosting, make a short note and send it to staff in a private Discord support ticket. No reservations, payments or launch date.</p>

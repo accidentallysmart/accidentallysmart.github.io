@@ -42,13 +42,15 @@ window.AssDomains=(()=>{
         shop.hidden=!next.shop||!regions;
         if(!shop.hidden){
           const sandbox=next.shop.mode==='sandbox';
-          const cta=button(sandbox?'Open provider test':'Open domain manager',async()=>{
+          const cta=button(sandbox?'Open provider test':'Buy or renew with PayPal',async()=>{
             cta.disabled=true;
             try{
               const response=await api({action:'checkout'});
               if(id!==generation)return;
               const url=new URL(response.url);
-              if(url.protocol!=='https:'||url.origin!==window.ASS_CONFIG.apiBase||url.pathname!=='/checkout/')throw Error('Unexpected checkout address.');
+              if(url.protocol!=='https:'||url.origin!==next.shop.origin||
+                 ![window.ASS_CONFIG.apiBase,'https://accidentallysmartstuff.ca'].includes(url.origin)||
+                 url.pathname!=='/checkout/'||url.username||url.password||url.search||!/^#[a-f0-9-]{36}$/.test(url.hash))throw Error('Unexpected checkout address.');
               const params=new URLSearchParams({ticket:url.hash.slice(1),currency:market.currency});
               try{
                 const link=JSON.parse(sessionStorage.getItem('ass.optInCampaign.v2'));

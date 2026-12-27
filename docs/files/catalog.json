@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "name": "Project files",
+      "description": "Find code, project definitions and configuration files.",
+      "action": "filter",
+      "value": "ext:cs,csproj,sln,js,ts,py,rs,toml,json,yml,yaml,go,html,css"
+    },
+    {
+      "name": "Music library",
+      "description": "Show audio tracks in the current folder.",
+      "action": "filter",
+      "value": "ext:flac,mp3,ogg,wav,opus,m4a,aac"
+    },
+    {
+      "name": "Office documents",
+      "description": "Find documents, spreadsheets and presentations.",
+      "action": "filter",
+      "value": "ext:pdf,docx,doc,odt,rtf,xlsx,xls,ods,pptx,txt,md"
+    },
+    {
+      "name": "Archive library",
+      "description": "Find compressed packages and disk images.",
+      "action": "filter",
+      "value": "ext:zip,7z,rar,tar,gz,tgz,bz2,xz,zst,cab,iso"
+    },
+    {
+      "name": "Ruby",
+      "description": "A deep red accent on black surfaces.",
+      "action": "theme",
+      "value": "#d00000"
+    }
+  ]
+}

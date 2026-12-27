@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/community/community.css">
+  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -29,17 +30,24 @@
     <symbol id="discord" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.3 4.5a19 19 0 0 0-4.8-1.6l-.6 1.3a18 18 0 0 0-5.8 0l-.6-1.3a19 19 0 0 0-4.8 1.6C.7 9 .1 13.3.5 17.6a20 20 0 0 0 6 3l1.3-2a12 12 0 0 1-2-1l.5-.4a13.3 13.3 0 0 0 11.4 0l.5.4a12 12 0 0 1-2 1l1.3 2a20 20 0 0 0 6-3c.5-5.1-.8-9.4-3.2-13.1ZM8.2 15c-2.7 0-2.7-5 0-5s2.7 5 0 5Zm7.6 0c-2.7 0-2.7-5 0-5s2.7 5 0 5Z"/></symbol>
   </svg>
   <a class="skip" href="#community-main">Skip to community links</a>
-  <header>
-    <div class="wrap bar">
-      <a draggable="false" class="brand" href="/"><img draggable="false" src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
+  <header id="site-header">
+    <div class="site-bar">
+      <a class="site-logo" href="/" aria-label="AccidentallySmart home">
+        <img src="/art/mark.svg" alt="" width="34" height="34" draggable="false">AccidentallySmart
+      </a>
       <nav aria-label="Main">
         <a href="/">Home</a>
+        <a href="/files/">Files</a>
+        <a href="/lab/">Tools</a>
+        <a href="/domains/">Domains</a>
         <a href="/community/" aria-current="page">Community</a>
         <a href="/download/">Download</a>
         <a href="/games/">Games</a>
-        <a href="/wiki/">Wiki <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a href="/wiki/">Wiki</a>
       </nav>
-      <a draggable="false" class="button dashboard" href="/dashboard/">Dashboard</a>
+      <a class="site-dashboard" href="/dashboard/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+      </a>
     </div>
   </header>
   <main id="community-main">

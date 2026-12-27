@@ -18,14 +18,32 @@
   <script src="./check.js?v=2" defer></script>
   <script defer src="/app-config.js"></script>
   <script defer src="/campaign-counts.js"></script>
+  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
 </head>
 <body>
   <a class="skip" href="#main">Skip to test</a>
-  <header><div class="wrap bar">
-    <a class="brand" href="/"><img src="/art/mark.svg" width="36" height="36" alt="">Accidentally<span>Smart</span></a>
-    <a class="button dashboard" target="_blank" rel="noopener" href="/download/server/#filtering">Free setup <span aria-hidden="true">↗</span></a>
-  </div></header>
+  <header id="site-header">
+    <div class="site-bar">
+      <a class="site-logo" href="/" aria-label="AccidentallySmart home">
+        <img src="/art/mark.svg" alt="" width="34" height="34" draggable="false">AccidentallySmart
+      </a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/files/">Files</a>
+        <a href="/lab/" aria-current="location">Tools</a>
+        <a href="/domains/">Domains</a>
+        <a href="/community/">Community</a>
+        <a href="/download/">Download</a>
+        <a href="/games/">Games</a>
+        <a href="/wiki/">Wiki</a>
+      </nav>
+      <a class="site-dashboard" href="/dashboard/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+      </a>
+    </div>
+  </header>
   <main class="wrap" id="main">
+    <div class="site-shortcut"><a href="/download/server/#filtering" target="_blank" rel="noopener">Free setup <span aria-hidden="true">↗</span></a></div>
     <section class="intro" aria-labelledby="title">
       <div class="lead">
         <div class="eyebrow"><span class="pulse"></span> Browser &amp; DNS checks</div>

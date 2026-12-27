@@ -25,8 +25,29 @@
   <link rel="stylesheet" href="../arcade.css">
   <link rel="stylesheet" href="../expedition.css">
   <script type="module" src="../arcade.js"></script>
+  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
 </head>
 <body>
+  <header id="site-header">
+    <div class="site-bar">
+      <a class="site-logo" href="/" aria-label="AccidentallySmart home">
+        <img src="/art/mark.svg" alt="" width="34" height="34" draggable="false">AccidentallySmart
+      </a>
+      <nav aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/files/">Files</a>
+        <a href="/lab/">Tools</a>
+        <a href="/domains/">Domains</a>
+        <a href="/community/">Community</a>
+        <a href="/download/">Download</a>
+        <a href="/games/" aria-current="location">Games</a>
+        <a href="/wiki/">Wiki</a>
+      </nav>
+      <a class="site-dashboard" href="/dashboard/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+      </a>
+    </div>
+  </header>
   <main id="game-room" class="wide" data-game="twisters" aria-label="Twisters">
     <nav class="game-switch" aria-label="Game controls">
       <a draggable="false" href="/games/"><img draggable="false" src="/art/mark.svg" width="26" height="26" alt="">Back to games</a>

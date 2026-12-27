@@ -50,14 +50,18 @@ window.AssDomains=(()=>{
               const url=new URL(response.url);
               if(url.protocol!=='https:'||url.origin!==window.ASS_CONFIG.apiBase||url.pathname!=='/checkout/')throw Error('Unexpected checkout address.');
               const params=new URLSearchParams({ticket:url.hash.slice(1),currency:market.currency});
+              try{
+                const link=JSON.parse(sessionStorage.getItem('ass.optInCampaign.v2'));
+                if(link?.proof&&link.until>Date.now())params.set('referral',link.proof);
+              }catch{}
               if(search)params.set('name',search+'.'+suffix);
               url.hash=params.toString();
               location.assign(url.href);
             }catch(err){msg.textContent=err.message;cta.disabled=false;}
           },'md-main');
           shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
-            el('h2',sandbox?'Test checkout and domain management':'Register or manage domains'),
-            el('p',sandbox?'Use test accounts and fictional contact information.':'Manage DNS, renew a domain, transfer a name or review your payments. Practice names below are separate.'),cta);
+            el('h2',sandbox?'Test checkout and domain management':'Domains and digital products'),
+            el('p',sandbox?'Use test accounts and fictional contact information.':'Manage DNS, renew a domain, transfer a name or review products and payments. Practice names below are separate.'),cta);
         }
         if(action==='register')selected=fields.name;
         render();msg.textContent=note;

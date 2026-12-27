@@ -63,6 +63,7 @@ window.AssDomains=(()=>{
           },'md-main');
           if(plus)shop.replaceChildren(el('small','MINECRAFT JAVA'),el('h2','Minecraft Address Plus'),
             el('p',next.shop.paused?'Purchases are paused. Manage your existing pass here.':
+              next.shop.monthly?'CA$4.99 per month. Renews automatically until you cancel here or in PayPal. Reserve one confirmed name and connect your own subdomain. Requires the Windows launcher and IPv6.':
               'Reserve a confirmed name for 30 days and connect your own subdomain. Requires the Windows launcher and IPv6. No automatic renewal.'),cta);
           else shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
             el('h2',sandbox?'Test checkout and domain management':'Domains and digital products'),

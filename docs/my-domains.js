@@ -41,8 +41,8 @@ window.AssDomains=(()=>{
         state=next;
         shop.hidden=!next.shop||!regions;
         if(!shop.hidden){
-          const sandbox=next.shop.mode==='sandbox';
-          const cta=button(sandbox?'Open provider test':'Buy or renew with PayPal',async()=>{
+          const sandbox=next.shop.mode==='sandbox',plus=next.shop.digitalOnly;
+          const cta=button(sandbox?'Open provider test':plus?'Open Address Plus':'Buy or renew with PayPal',async()=>{
             cta.disabled=true;
             try{
               const response=await api({action:'checkout'});
@@ -61,7 +61,10 @@ window.AssDomains=(()=>{
               location.assign(url.href);
             }catch(err){msg.textContent=err.message;cta.disabled=false;}
           },'md-main');
-          shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
+          if(plus)shop.replaceChildren(el('small','MINECRAFT JAVA'),el('h2','Minecraft Address Plus'),
+            el('p',next.shop.paused?'Purchases are paused. Manage your existing pass here.':
+              'Reserve a confirmed name for 30 days and connect your own subdomain. Requires the Windows launcher and IPv6. No automatic renewal.'),cta);
+          else shop.replaceChildren(el('small',sandbox?'OWNER SANDBOX':'DOMAIN REGISTRATION'),
             el('h2',sandbox?'Test checkout and domain management':'Domains and digital products'),
             el('p',sandbox?'Use test accounts and fictional contact information.':'Manage DNS, renew a domain, transfer a name or review products and payments. Practice names below are separate.'),cta);
         }

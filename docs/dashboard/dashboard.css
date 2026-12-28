@@ -14,10 +14,10 @@
 #sign-in p{color:#c5c7d9;line-height:1.6;margin-bottom:26px}
 #sign-in .button{width:100%;min-height:46px;white-space:normal;text-align:center}
 #sign-in .button+.button{margin-top:10px}
-#sign-in .login-card .button-secondary{background:#1a1723;color:#e3ddee;box-shadow:inset 0 0 0 1px #ffffff30}
+#sign-in .login-card .button-secondary{background:var(--brand-raised);color:#e3ddee;box-shadow:inset 0 0 0 1px #ffffff30}
 #sign-in .back-link{display:block;text-align:center;margin-top:20px;color:#b6b9cd;font-size:14px}
 #dashboard{background:var(--brand-black)}
-.sidebar{background:#10121e;padding:24px 16px}
+.sidebar{background:#101115;padding:24px 16px}
 .sidebar .wordmark{margin:0 4px 26px}
 #workspace-nav details{padding-block:6px;border-bottom:1px solid var(--line)}
 #workspace-nav summary{padding:11px 10px;list-style:none;text-transform:uppercase;font-weight:750;letter-spacing:.11em;font-size:10px;color:#afb0c8;cursor:pointer}
@@ -26,7 +26,7 @@
 #workspace-nav [open]>summary::after{transform:rotate(225deg);margin-top:5px}
 #workspace-nav .side-link{font-size:12px;color:#babccd;min-height:39px;width:100%;padding:10px;gap:10px}
 #workspace-nav .side-link:hover,#workspace-nav summary:hover{color:white}
-#workspace-nav .side-link.active{background:linear-gradient(105deg,#9e31df3d,#dc0e1b21);color:var(--button-light);border:1px solid #9e31df7d}
+#workspace-nav .side-link.active{background:#412126;color:white;border:1px solid #ff656a36}
 #workspace-nav .side-link.active svg{color:var(--violet)}
 #workspace-nav svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65}
 #workspace-nav>.side-link{margin-top:18px}
@@ -53,7 +53,7 @@
 #sign-in .button,#dashboard :is(.button-primary,.chat-send,.chat-send-button){background:var(--button-fill);box-shadow:var(--button-edge);border:0;color:var(--button-ink);font-weight:800}
 #dashboard :is(.button-primary,.chat-send,.chat-send-button):hover,#sign-in .button:hover{box-shadow:var(--button-edge),var(--button-glow)}
 .chat-new-button{background:var(--deep-purple);border-color:var(--purple);color:var(--button-light)}
-.chat-new-button:hover{background:var(--violet);border-color:var(--button-ink);color:var(--button-ink)}
+.chat-new-button:hover{background:var(--button-fill);border-color:var(--red);color:var(--button-ink)}
 #dashboard .chat-main-header{flex-wrap:wrap;gap:12px}
 #dashboard .chat-header-actions{flex-wrap:wrap;max-width:100%;gap:8px}
 #dashboard .chat-runtime-state{white-space:nowrap;font-size:9px}

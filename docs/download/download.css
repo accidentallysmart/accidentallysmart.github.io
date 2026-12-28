@@ -1,7 +1,7 @@
 #installer {
   background:
     radial-gradient(ellipse 42% 78% at 82% 47%, #f7010130, transparent),
-    radial-gradient(ellipse 54% 86% at 26% 20%, #24035c8a, transparent);
+    radial-gradient(ellipse 54% 86% at 26% 20%, #24252c61, transparent);
 }
 .intro {
   display:grid;
@@ -22,11 +22,11 @@
   position:relative;
   border-radius:18px;
   padding:2px;
-  background:var(--brand-gradient);
-  box-shadow:-20px 0 90px #910cd940, 28px 12px 90px #f7010128, 0 18px 28px #07040e70;
+  background:var(--brand-border);
+  box-shadow:28px 12px 80px #f701011a, 0 18px 28px #07040e70;
 }
 .preview img { display:block; width:100%; height:auto; border-radius:16px }
-.preview svg { position:absolute; right:12px; bottom:12px; width:32px; height:32px; padding:6px; background:var(--button-ink); border-radius:8px; color:var(--button-light) }
+.preview svg { position:absolute; right:12px; bottom:12px; width:32px; height:32px; padding:6px; background:var(--brand-black); border-radius:8px; color:var(--button-light) }
 .preview:hover svg { background:var(--deep-purple) }
 .setup, .info { padding-block:44px; border-top:1px solid var(--edge) }
 .setup ol { display:grid; grid-template-columns:repeat(3,1fr); gap:4% }
@@ -45,7 +45,7 @@
   flex-shrink:0;
 }
 .setup li:nth-child(2)::before { background:var(--brand-gradient) }
-.setup li:last-child::before { background:var(--red) }
+.setup li:last-child::before { background:#ca2830 }
 .setup h3 { font-size:18px; letter-spacing:-.035em; margin:3px 0 8px }
 .setup p, .info p { font-size:15px; color:var(--muted) }
 strong { font-weight:700; color:#e9e4f6 }
@@ -87,4 +87,30 @@ strong { font-weight:700; color:#e9e4f6 }
   .pitch .button { width:100% }
   .pitch .actions { justify-content:center }
   .file { text-align:center }
+}
+
+.app-platform {
+  display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  font-size:11px; font-weight:800; color:#e4e5eb; letter-spacing:.16em; text-transform:uppercase;
+}
+.app-platform::before { content:""; width:21px; height:2px; background:var(--red) }
+.java-guide { padding-block:0 44px; border:0 }
+.java-guide > div {
+  padding:clamp(24px,4vw,50px); border-radius:18px; border:1px solid var(--edge);
+  background:linear-gradient(90deg,#0b0c0ffd 8%,#0b0c0fda 48%,#0b0c0f08 86%),
+             url(/art/mc-night.png) 75% center/cover;
+}
+.java-guide :is(h2,p) { max-width:56%; margin:0 0 14px }
+.java-guide h2 { font-size:clamp(28px,3.4vw,46px) }
+.java-guide p { color:#d4d4dc }
+.java-guide p a { color:#ff9095; text-decoration:underline; text-underline-offset:4px }
+.java-guide .actions { margin-top:24px }
+@media (max-width:880px) {
+  .java-guide { padding-top:0 }
+  .java-guide > div {
+    padding-top:185px;
+    background:linear-gradient(0deg,#0e0f13 53%,#0e0f13ce 66%,transparent 89%),
+               url(/art/mc-night.png) 82% top/auto 52% no-repeat;
+  }
+  .java-guide :is(h2,p) { max-width:none }
 }

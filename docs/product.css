@@ -1,11 +1,11 @@
 .product-site {
   --product-bg: var(--brand-black);
-  --product-card: #120e1a;
-  --product-edge: #343953;
+  --product-card: var(--brand-surface);
+  --product-edge: var(--brand-border);
   --product-ink: #fcf8ff;
-  --product-muted: #babdd1;
+  --product-muted: var(--brand-copy);
   --product-accent: var(--violet);
-  background: radial-gradient(ellipse 55% 640px at 0 0, #24035c73, transparent), radial-gradient(ellipse 48% 680px at 97% 0, #f7010114, transparent), var(--product-bg);
+  background: radial-gradient(ellipse 48% 680px at 97% 0, #f7010112, transparent), var(--product-bg);
   min-height: 100vh;
   color: var(--product-ink);
   display: flex;

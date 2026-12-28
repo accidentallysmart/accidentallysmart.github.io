@@ -144,3 +144,10 @@ footer.wrap a:hover { color:white; text-decoration:underline; text-underline-off
   .path-card,.home-directory-card { transition:none }
   .path-card:hover,.home-directory-card:hover { transform:none }
 }
+
+/* Keep SVG sizing independent of the Files theme's text badges. */
+body .home-directory-card svg.tool-icon {
+  display:block; width:23px; min-width:23px; height:23px; padding:0;
+  border:0; background:none; box-shadow:none; border-radius:0;
+}
+.hero.ripple-hero.launch-hero h1 { font-weight:800 }

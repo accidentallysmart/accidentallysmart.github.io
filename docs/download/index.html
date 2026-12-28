@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0d10">
   <meta name="referrer" content="no-referrer">
-  <title>AccidentallySmart apps · Windows and Linux Server</title>
+  <title>AccidentallySmart · Windows, Debian and Android</title>
   <meta name="description" content="Download AccidentallySmart for Windows or set up the Debian server manager for websites, Discord bots and Minecraft.">
   <link rel="canonical" href="https://accidentallysmart.github.io/download/">
   <meta property="og:site_name" content="AccidentallySmart">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AccidentallySmart apps · Windows and Linux Server">
+  <meta property="og:title" content="AccidentallySmart · Windows, Debian and Android">
   <meta property="og:description" content="Download AccidentallySmart for Windows or set up the Debian server manager for websites, Discord bots and Minecraft.">
   <meta property="og:url" content="https://accidentallysmart.github.io/download/">
   <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
@@ -22,11 +22,12 @@
   <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="/download/download.css">
+  <link rel="stylesheet" href="/download/download.css?v=154f2df5a3b8">
   <script defer src="/app-config.js"></script>
-  <script defer src="/releases.js?v=1.14.0"></script>
+  <script defer src="/releases.js?v=1.24.0"></script>
   <script defer src="/campaign-counts.js"></script>
-  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
+  <link rel="stylesheet" href="/site-navigation.css?v=34f2233f1273">
+  <link rel="stylesheet" href="/files-theme.css">
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -42,12 +43,13 @@
       </a>
       <nav aria-label="Main">
         <a href="/">Home</a>
+        <a href="/minecraft/">Minecraft</a>
         <a href="/files/">Files</a>
         <a href="/lab/">Tools</a>
         <a href="/domains/">Domains</a>
         <a href="/community/">Community</a>
         <a href="/download/" aria-current="page">Download</a>
-        <a href="/games/">Games</a>
+        <a href="/games/">Web Games</a>
         <a href="/wiki/">Wiki</a>
       </nav>
       <a class="site-dashboard" href="/dashboard/">
@@ -61,16 +63,16 @@
         <div class="pitch">
           <span class="app-platform">Windows · x64</span>
           <h1>AccidentallySmart<br><span>for Windows</span></h1>
-          <p>Host a Minecraft world, diagnose modpack crashes and keep backups on your PC. Manage your other machines from the same app.</p>
+          <p>Launch Minecraft Java, manage mods and host a server. Browse files and check performance without leaving the app.</p>
           <div class="actions">
             <a draggable="false" class="button primary" data-installer href="/downloads/AccidentallySmartConsumer-Setup-x64.msi"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
             <a draggable="false" class="button" href="/downloads/ass-server-node.zip" download>Linux server ZIP <svg aria-hidden="true"><use href="#down"/></svg></a>
             <a draggable="false" class="changes" href="#release-notes">What’s new <svg aria-hidden="true"><use href="#down"/></svg></a>
           </div>
-          <div class="file"><span id="version" data-version="1.14.0">v1.14.0 · x64 MSI</span><span id="file-size"> · 64.7 MB</span></div>
+          <div class="file"><span id="version" data-version="1.24.0">v1.24.0 · x64 MSI</span><span id="file-size"> · 74.7 MB</span></div>
         </div>
-        <a draggable="false" class="preview" href="/download/home.webp" aria-label="View the app screenshot at full size">
-          <img draggable="false" src="/download/home.webp" width="1104" height="764" fetchpriority="high" alt="The Windows app’s Home screen showing Minecraft server status, recent AI chats, and the community inbox">
+        <a draggable="false" class="preview" href="/download/launcher-windows.png" aria-label="View the app screenshot at full size">
+          <img draggable="false" src="/download/launcher-windows.png" width="1140" height="716" fetchpriority="high" alt="AccidentallySmart showing a Minecraft Java profile, Play and saved servers">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
         </a>
       </div>
@@ -95,19 +97,27 @@
           <p id="launch-info">When setup finishes, open the Windows Start menu and search for AccidentallySmart.</p>
         </div></li>
         <li><div>
-          <h3>Sign in to Consumer</h3>
+          <h3>Sign in to AccidentallySmart</h3>
           <p>Enter your website @username and password. You can also <a href="/account/?signup">create an account</a> or select <strong>Continue in browser</strong> to use a linked provider.</p>
         </div></li>
       </ol>
     </section>
+    <section class="wrap setup" id="android" aria-labelledby="android-title">
+      <div>
+        <h2 id="android-title">Android preview</h2>
+        <p>Open chats and workspace files on your phone. Requires Android 13 or later and Discord sign-in. The Minecraft launcher is available on Windows.</p>
+        <details><summary>APK checksum (SHA-256)</summary><code>a1445a8ca6cbe6e424206ea9133e8b61654b111d4387ae52ae5d70a81f1f14a4</code></details>
+      </div>
+      <a class="button" download href="/downloads/AccidentallySmart-Android.apk?v=0.1.1" draggable="false">Download APK · 2.1 MB</a>
+    </section>
     <section class="wrap setup java-guide" id="launcher" aria-labelledby="launcher-title">
       <div>
         <span class="app-platform">Minecraft · Java Edition</span>
-        <h2 id="launcher-title">Get ready to play</h2>
-        <p>Match your game version and mod loader to your server. Use <a href="/crash/#doctor">Modpack Doctor</a> to look for missing dependencies and incompatible versions.</p>
-        <p>In builds with launcher support, open <strong>Minecraft</strong> and sign in with a Microsoft account that owns Java Edition. Choose your profile before you play. If your build only offers mod browsing, start the game from your existing launcher.</p>
+        <h2 id="launcher-title">Start Minecraft</h2>
+        <p>Open <strong>Minecraft</strong> under Home. Sign in with the Microsoft account that owns Java Edition, choose a profile and select <strong>Play</strong>.</p>
+        <p>Joining friends? Match your profile’s game version and mod loader to the server. Use <a href="/crash/#doctor">Modpack Doctor</a> to check for missing dependencies.</p>
         <div class="actions">
-          <a class="button primary" href="#installer" draggable="false">View Windows download</a>
+          <a class="button primary" href="/minecraft/" draggable="false">Explore the launcher</a>
           <a class="button" href="/wiki/#joining" draggable="false">Join a server <span aria-hidden="true">→</span></a>
         </div>
       </div>
@@ -115,7 +125,7 @@
     <div class="wrap info">
       <section id="release-notes">
         <h2>What’s new</h2>
-        <div id="notes"><h3>Version 1.14.0</h3><p>Modpack Doctor checks up to 512 JARs and compares Minecraft versions. Start a scan to set up the private VM or resume downloads. Enable daily backups before server startup. VM and AI use separate downloads. <a href="/crash/">See how private crash reports work →</a></p></div>
+        <div id="notes"><h3>Version 1.24.0</h3><p>Sign in with Microsoft and launch Minecraft Java from a profile. Open Task Manager in the main sidebar to check CPU and memory use. Switching tabs pauses sampling.</p></div>
         <a class="external" href="/about/#releases">Release history <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <details id="checksum" hidden>
           <summary>File checksum (SHA-256)<svg aria-hidden="true"><use href="#down"/></svg></summary>

@@ -1,13 +1,7 @@
 /* Shared navigation is laid out independently of each page's local controls. */
-@font-face {
-  font-family: Jakarta;
-  src: url("/art/jakarta.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
 /* One shared offset for jump links, keyboard focus and secondary sticky controls. */
 html:has(body > #site-header) {
-  --site-header-height: 79px;
+  --site-header-height: 65px;
   scroll-padding-top: calc(var(--site-header-height) + 12px);
 }
 html:has(body > #game-room.wide) { --site-header-height: 0px; scroll-padding-top: 0 }
@@ -22,11 +16,11 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   padding: 0;
   margin: 0;
   width: 100%;
-  background: #0d0d11;
+  background: #101010;
   border: 0;
   border-bottom: 1px solid #ffffff19;
   color: #fbfafc;
-  font: 600 14px/1.4 Jakarta, "Segoe UI", system-ui, sans-serif;
+  font: 500 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: normal;
   text-transform: none;
   backdrop-filter: none;
@@ -49,7 +43,7 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   padding: 0;
   font: inherit;
   line-height: 1.4;
-  color: #bfc0cc;
+  color: #c4c4c4;
   background: transparent;
   border: none;
   text-decoration: none;
@@ -67,8 +61,8 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   min-height: 38px;
   gap: 9px;
   color: white;
-  font-size: 21px;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 650;
   letter-spacing: -.045em;
 }
 #site-header .site-logo img {
@@ -87,7 +81,7 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   justify-self: center;
   gap: 0;
   width: 100%;
-  max-width: 646px;
+  max-width: 740px;
   padding: 0;
   margin: 0;
   font: inherit;
@@ -102,11 +96,11 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   height: 2px;
   width: auto;
   border-radius: 2px;
-  background: #ff6063;
+  background: #ff393f;
 }
 #site-header .site-dashboard {
   gap: 9px;
-  min-height: 42px;
+  min-height: 38px;
   padding: 0 16px;
   border: 1px solid #ffffff29;
   border-radius: 10px;
@@ -123,7 +117,7 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
   stroke-width: 1.7;
 }
 #site-header .site-dashboard:hover { background: #ffffff10 }
-#site-header .site-dashboard[aria-current] { background: #382025; border-color: #ff6f755c }
+#site-header .site-dashboard[aria-current] { background: #242424; border-color: #ff6f755c }
 #site-header .site-dashboard[aria-current] svg { color: #ff8589 }
 .site-shortcut { text-align: right; margin: 0 0 14px; font: 650 14px/1.5 Jakarta, system-ui, sans-serif }
 .site-shortcut a { color: #d2d2dd; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #ffffff40 }
@@ -162,7 +156,7 @@ body:has(> #site-header) > :is(.skip,.product-skip):focus { z-index: 40 }
 body:has(> #game-room.wide) > #site-header { display: none }
 
 @media (max-width: 1140px) {
-  #site-header .site-bar { width: 94%; column-gap: 18px }
+  #site-header .site-bar { width: 96%; column-gap: 12px }
   #site-header .site-logo { font-size: 18px; gap: 7px }
   #site-header .site-logo img { width: 30px; height: 30px }
   #site-header nav { font-size: 13px }
@@ -176,16 +170,16 @@ body:has(> #game-room.wide) > #site-header { display: none }
 }
 @media (max-width: 660px) {
   #site-header .site-bar { width: 94%; row-gap: 10px; column-gap: 8px; padding-block: 12px 8px }
-  #site-header nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; font-size: 13px }
-  #site-header nav a { min-height: 42px; padding: 0; border-radius: 8px }
-  #site-header nav a[aria-current] { background: #ffffff0d }
+  #site-header nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; font-size: 13px }
+  #site-header nav a { min-height: 32px; padding: 0; border-radius: 7px }
+  #site-header nav a[aria-current] { background: linear-gradient(#252525,#1b1b1b); box-shadow:inset 0 0 0 1px #ffffff20 }
   #site-header nav a[aria-current]::after { inset: auto auto 2px; width: 24px }
   #site-header nav a:hover { background: #ffffff0a }
   #site-header .site-dashboard { font-size: 12px; padding-inline: 10px; gap: 6px }
   #site-header .site-dashboard svg { width: 16px; height: 16px }
   #site-header .site-logo { font-size: 17px; gap: 6px }
   #site-header .site-logo img { width: 28px; height: 28px }
-  html:has(body > #site-header) { --site-header-height: 155px }
+  html:has(body > #site-header) { --site-header-height: 169px }
 }
 @media (max-width: 410px) {
   #site-header nav { font-size: 12px }
@@ -198,3 +192,8 @@ body:has(> #game-room.wide) > #site-header { display: none }
   #site-header .site-logo img { width: 24px; height: 24px }
 }
 @media (prefers-reduced-motion: reduce) { #site-header a { transition: none } }
+
+@media(min-width:661px) and (max-width:765px){
+  #site-header nav {font-size:12px}
+  #site-header nav a {padding-inline:1px}
+}

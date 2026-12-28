@@ -22,12 +22,13 @@
   <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
-  <link rel="stylesheet" href="/download/download.css">
+  <link rel="stylesheet" href="/download/download.css?v=154f2df5a3b8">
   <link rel="stylesheet" href="/ripples.css">
   <link rel="stylesheet" href="/download/server/server.css?v=3">
   <script defer src="/ripples.js"></script>
   <script defer src="/download/server/setup.js?v=2"></script>
-  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
+  <link rel="stylesheet" href="/site-navigation.css?v=34f2233f1273">
+  <link rel="stylesheet" href="/files-theme.css">
 </head>
 <body id="product">
   <header id="site-header">
@@ -37,12 +38,13 @@
       </a>
       <nav aria-label="Main">
         <a href="/">Home</a>
+        <a href="/minecraft/">Minecraft</a>
         <a href="/files/">Files</a>
         <a href="/lab/">Tools</a>
         <a href="/domains/">Domains</a>
         <a href="/community/">Community</a>
         <a href="/download/" aria-current="location">Download</a>
-        <a href="/games/">Games</a>
+        <a href="/games/">Web Games</a>
         <a href="/wiki/">Wiki</a>
       </nav>
       <a class="site-dashboard" href="/dashboard/">
@@ -67,13 +69,13 @@
     </section>
     <section class="wrap setup">
       <h2 id="debian">Open the Linux setup app</h2>
-      <p><strong>Server 1.5.0</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
+      <p><strong>Server 1.10.1</strong> checks for signed releases at startup and every 12 hours while the window stays open. Choose when to update. Running containers stay on.</p>
       <p>On the Linux desktop, click <strong>Copy command</strong>. In an empty terminal press <strong>Ctrl+Shift+V</strong>, then <strong>Enter</strong>. This verifies the ZIP, installs the helper and opens the app. Next time, open <strong>AccidentallySmart Server</strong> from Applications.</p>
       <p>Moving commands or output between computers? Open the <a href="/clip/" target="_blank" rel="noopener">live clipboard ↗</a> on both devices. Community posts are public. For sensitive output use My clipboard or Encrypted pair. Never paste credentials.</p>
       <p>Use a personal administrator account with Python 3.9 or newer, sudo, APT and a running systemd. Change a shared or default password with <code>passwd</code> first. <strong>Run as your normal user.</strong> Leave <code>sudo</code> off the front. Setup asks for permission when needed.</p>
       <div class="install-command">
         <div><strong>Debian terminal</strong><button type="button" id="copy-command" hidden>Copy command</button></div>
-        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=0b6e766e","node.zip")' &amp;&amp; echo "0b6e766e5bce08a1624fb275a145a9ea611713936fd1009bd4272b92520c47a0  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
+        <pre><code id="command">(d=$(mktemp -d) &amp;&amp; cd "$d" &amp;&amp; python3 -c 'from urllib.request import urlretrieve; urlretrieve("https://accidentallysmart.github.io/downloads/ass-server-node.zip?v=e85adf4f","node.zip")' &amp;&amp; echo "e85adf4f728a7de8efd02c4ebb2fd1d7820461131591cd5d5198a0edfd9e8b52  node.zip" | sha256sum -c - &amp;&amp; python3 node.zip --app)</code></pre>
         <span role="status" id="copy-result"></span>
       </div>
       <p>The app uses the desktop authentication service for local approvals. If needed, approve installing <code>python3-tk</code> for the window. Already downloaded the ZIP? Run <code>python3 ass-server-node.zip --app</code> in its folder. For a headless server use <code>--setup</code>.</p>

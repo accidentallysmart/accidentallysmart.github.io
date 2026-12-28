@@ -95,22 +95,17 @@ strong { font-weight:700; color:#e9e4f6 }
 }
 .app-platform::before { content:""; width:21px; height:2px; background:var(--red) }
 .java-guide { padding-block:0 44px; border:0 }
-.java-guide > div {
-  padding:clamp(24px,4vw,50px); border-radius:18px; border:1px solid var(--edge);
-  background:linear-gradient(90deg,#0b0c0ffd 8%,#0b0c0fda 48%,#0b0c0f08 86%),
-             url(/art/mc-night.png) 75% center/cover;
-}
-.java-guide :is(h2,p) { max-width:56%; margin:0 0 14px }
-.java-guide h2 { font-size:clamp(28px,3.4vw,46px) }
-.java-guide p { color:#d4d4dc }
-.java-guide p a { color:#ff9095; text-decoration:underline; text-underline-offset:4px }
-.java-guide .actions { margin-top:24px }
-@media (max-width:880px) {
-  .java-guide { padding-top:0 }
-  .java-guide > div {
-    padding-top:185px;
-    background:linear-gradient(0deg,#0e0f13 53%,#0e0f13ce 66%,transparent 89%),
-               url(/art/mc-night.png) 82% top/auto 52% no-repeat;
-  }
-  .java-guide :is(h2,p) { max-width:none }
-}
+.java-guide > div {padding:clamp(18px,3vw,32px);border:1px solid var(--edge);border-radius:12px;background:#151515}
+.java-guide :is(h2,p) {max-width:72ch;margin:0 0 12px}
+.java-guide h2 {font-size:clamp(23px,3vw,33px)}
+.java-guide p {color:var(--muted)}
+.java-guide p a {color:white;text-decoration:underline;text-underline-offset:4px}
+.java-guide .actions {margin-top:20px}
+
+#android{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;padding-block:32px;margin-bottom:25px}
+#android>div{flex:1 1 420px;min-width:0}
+#android h2{margin-bottom:10px}
+#android p{max-width:68ch;color:var(--muted)}
+#android details{margin-top:12px;font-size:13px;overflow-wrap:anywhere}
+#android summary{cursor:pointer;width:fit-content}
+#android code{display:block;white-space:normal}

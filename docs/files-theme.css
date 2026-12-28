@@ -1,0 +1,97 @@
+/* Artwork and the game canvas keep their colors. */
+#mail-owner[hidden]{display:none!important}
+@media (any-pointer:fine) and (forced-colors:none){
+ body:not(:has(> #game-room)){cursor:url("/art/arrow-red.svg") 3 2,auto}
+ body :is(button,a[href],a[href] img,select,summary,[role="button"],[role="tab"],input[type="checkbox"],input[type="radio"],input[type="submit"],label[for]):not(:disabled,[aria-disabled=true]){cursor:url("/art/hand-red.svg") 10 3,pointer!important}
+}
+:root,html:root body {
+ color-scheme:dark;--brand-black:#0b0b0b;--bg:#0b0b0b;--brand-surface:#151515;--brand-raised:#202020;--brand-copy:#c2c2c2;--brand-border:#ffffff1d;--surface:#151515;--card:#151515;--panel:#151515;
+ --text:#fbfafc;--fg:#fbfafc;--ink:#fbfafc;--muted:#bdbdbd;--dim:#a8a8b5;--edge:#ffffff1b;--line:#333;--border:#ffffff1a;
+ --red:#ff5459;--red2:#ff7575;--purple:#c4c4cd;--deep-purple:#25262c;--violet:#e3e3eb;--accent:#ff0000;
+ --brand-gradient:linear-gradient(100deg,#ff5459,#ff5459);--brand-heading:linear-gradient(110deg,#fafafe,#c1c1ca);
+ --button-ink:#ffffff;--button-fill:linear-gradient(#c9151c,#c9151c);--button-light:#f1f1f1;
+ --button-edge:inset 0 1px #fff6;--button-glow:0 1px 4px #0002;
+ --glass:#151515;
+ --active:inset 0 1px 1px #ffffff36,inset 0 0 0 1px #ffffff1b,0 2px 5px #0003;
+ scrollbar-color:#85858566 transparent;
+}
+html:root body{background-color:var(--bg);color:var(--text);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body>header,.site-header,header.topbar{background:#101010f2;border-bottom:1px solid var(--edge);backdrop-filter:blur(20px)}
+body>header .brand,body>header .brand span{color:var(--text);font-weight:800;letter-spacing:-.045em}
+body>header .brand img[src*="mark.svg"],.site-header .brand img[src*="mark.svg"]{filter:grayscale(1) brightness(4)}
+body>header .bar{column-gap:20px}
+body>header .bar nav{gap:clamp(13px,2vw,32px)}
+@media(max-width:900px){
+ body>header .bar{flex-wrap:wrap;padding-block:12px;row-gap:8px}
+ body>header .bar nav{order:3;flex-basis:100%;justify-content:space-between;gap:6px;padding-bottom:0;flex-wrap:wrap}
+}
+@media(max-width:420px){body>header .bar nav{font-size:11px}body>header .bar{column-gap:6px}}
+body>header nav a{color:#c3c3cf;font-weight:600}
+body>header nav a:is([aria-current],:hover){color:white}
+body>header nav a[aria-current]::after{height:2px}
+body :is(h1,h2,h3){font-family:inherit;letter-spacing:-.034em;font-weight:630}
+body h1{line-height:1.09;letter-spacing:-.048em}
+body :is(input,textarea,select):not([type=range],[type=checkbox],[type=radio],[type=color]){background-color:#101011;color:var(--text);border-color:#ffffff23;border-radius:9px}
+body :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body .ripple-art{filter:grayscale(1);opacity:.35}
+body .hero.ripple-hero{background:radial-gradient(ellipse 81% 130% at 76% 30%,#191919,#0b0b0b 76%)}
+body .hero.ripple-hero h1{font-weight:620}
+body .hero.ripple-hero p{color:#c5c5c7}
+body :is(.home-tag,.home-guide,.home-directory-index,.home-directory-card b,.home-directory-card b span){color:#ccc}
+body .home-tag{border-color:transparent;background:none;font-weight:570;letter-spacing:.08em}
+@media(min-width:701px){body .hero .home-examples{justify-content:flex-start;margin-top:20px}}
+body .button,body button.button,body .button:hover{
+ background:#202020;color:var(--text);box-shadow:none;border-radius:10px;font-weight:620;border-color:var(--edge)
+}
+body .button:hover{background:#262628}
+body .button.primary,body .button.primary:hover,body button.primary:not(:disabled){
+ background:var(--button-fill);color:var(--button-ink);box-shadow:var(--button-edge);font-weight:650;border-color:transparent
+}
+body .button.primary:hover{filter:brightness(1.08)}
+body :is(.home-directory-card,.tool,.tool-card,.product-card,.card,.panel,.server-card,.plan,.setup-card,.status-card,.feature,.price-card,.widget,.directory-card,.stat,.post,.wiki-card,.step,.games article,dialog){
+ background:var(--glass);border:1px solid var(--edge);border-radius:10px;box-shadow:inset 0 1px #ffffff04;color:var(--text)
+}
+body .home-directory-card{padding:23px;min-height:183px;transition:background .17s,border-color .17s}
+body .home-directory-card:hover{background:#1c1c1d;border-color:#ffffff36;box-shadow:var(--active);transform:none}
+body .home-directory-card .tool-icon{display:grid;place-items:center;width:fit-content;min-width:34px;padding:0 7px;height:34px;border-radius:9px;font-size:16px;color:var(--accent);background:#ffffff06;border:1px solid var(--edge);box-shadow:none}
+body .home-directory-card h3{font-size:19px;font-weight:610}
+body .home-directory-card p{color:var(--muted);font-size:14px}
+body .home-directory-card b{font-weight:550}
+body :is(.home-directory-heading,.home-directory-card) :is(h2,h3){color:var(--text)}
+body .home-directory{border-color:var(--edge)}
+body :is(footer,.footer){color:#a3a3a6;border-color:var(--edge)}
+body :is(pre,code){border-color:var(--edge)}
+body :is(.sidebar,.rail,.side-nav,.top-bar,.app-header,.nav-panel,.app-rail){background:#0d0d0e;border-color:var(--edge)}
+body .brand>img{filter:grayscale(1) brightness(1.65)}
+body .md-wrap,body .md-wrap :is(label,code){color:var(--text)}
+body .md-wrap :is(form,section){background:#151516;border-color:#ffffff1c;border-radius:12px}
+body .md-wrap :is(small,.md-message){color:var(--accent)}
+body .md-wrap p,body .tool-privacy:not([hidden]){color:var(--muted)}
+body .md-wrap button,body .plug-page button{background:#222223;border-color:#ffffff21;color:var(--text)}
+body .md-wrap button:is(.md-main,.md-chosen),body .plug-page button[aria-pressed=true]{background:#cf0000;color:#fff;border-color:#ff0000}
+body .md-wrap button:hover,body .md-wrap :focus-visible{outline-color:var(--accent)}
+body .plug-page,body #view-plugins.plug-page{--pc:var(--accent);--ps:#151516;--pm:var(--muted);--pl:#ffffff1c;color:var(--text)}
+body select#assistant-tools,body #assistant-tools:has(option:checked:not([value=""])){background:#151516;color:var(--text);border-color:#ffffff21}
+body select#assistant-tools:is(:hover,:focus-visible){border-color:var(--accent);outline-color:var(--accent)}
+body :is(.sidebar,.rail,.side-nav,.app-rail) :is(.active,[aria-current]){background:#222223;box-shadow:var(--active);border-color:#ffffff27;color:#fff}
+body :is(.composer,.account-card,.modal,.editor,.editor-bar,.toolbox,.controls,.studio-card,.chat-panel,.tool-result,.content-card,.results,.stat-card){background-color:#151516;border-color:var(--edge)}
+@media(min-width:850px){body .home-directory-grid{gap:15px} body .hero.ripple-hero .wrap{padding-block:10px}}
+
+/* Files uses a single quiet surface, thin separators and a raised current selection. */
+body :is(.sidebar,.rail,.side-nav,.app-rail) :is(.active,[aria-current]) svg{color:var(--red)}
+body :is(.login-card,.dash-topbar,.settings-panel,.workspace-panel,.studio-panel,.studio-header,.chat-sidebar){background:#141414;border-color:var(--edge);box-shadow:none}
+body :is(.chat-input,.conversation,.editor-toolbar,.projects-list,.studio-bar,.studio-tabs,.composer textarea,.tool-header){background-color:#101010;border-color:var(--edge)}
+body :is(.hero,.pitch,.product-hero) h1 span{color:#c6c6c6;background:none;-webkit-text-fill-color:currentColor}
+body .button{font-size:14px;border-radius:8px;min-height:42px}
+body .home-directory-card .tool-icon{color:#ff6065}
+body#product #installer{background:linear-gradient(115deg,#151515,#0b0b0b 65%);border-bottom:1px solid var(--edge)}
+body#product #installer:before{content:none}
+body#product #installer h1{font-weight:620;font-size:clamp(34px,4vw,56px)}
+body#product #installer h1 span{color:#bbb;background:none;-webkit-text-fill-color:currentColor}
+body#product #installer :is(.preview,.dl-visual){border-radius:11px;box-shadow:0 12px 32px #0006;border:1px solid #ffffff29;overflow:hidden}
+body#product #installer .dl-choice{background:#111;border-radius:10px}
+body#product #installer .dl-choice a[aria-current]{background:linear-gradient(#262626,#1c1c1c);box-shadow:var(--active)}
+body#product #installer .dl-get{background:#c9151c;border-radius:8px;box-shadow:inset 0 1px #fff3;color:white}
+body#product #installer .dl-get:hover{background:#dd2026}
+body#product #installer .dl-layout{padding-block:clamp(28px,4vw,68px)}
+@media(prefers-reduced-motion:reduce){body :is(a,button){transition:none}}

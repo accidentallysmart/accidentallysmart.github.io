@@ -1,7 +1,7 @@
 {
   "file": "ass-server-node.zip",
-  "version": "1.5.0",
-  "size": 75456,
-  "sha256": "0B6E766E5BCE08A1624FB275A145A9EA611713936FD1009BD4272B92520C47A0",
-  "signature": "MEQCICsEyi26vcXgx6NmGOBkm38Zi0OA+o2lbT+BRKiOXUhdAiAaCdxwiqv3kZCZukqPvVFBM014k9Gsmcymn6VVA5mUVA=="
+  "version": "1.10.1",
+  "size": 109269,
+  "sha256": "E85ADF4F728A7DE8EFD02C4EBB2FD1D7820461131591CD5D5198A0EDFD9E8B52",
+  "signature": "MEUCIQDxxv1+qCg3zIYbcH/QsZTlpZIWzsRGg3MSWzOoHlokJgIgDA6ecVyKbYgoDKxLrmzSz843D65kIo++qmd5U0BSsLE="
 }

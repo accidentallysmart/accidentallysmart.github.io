@@ -5,30 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0d10">
   <meta name="referrer" content="no-referrer">
-  <title>AccidentallySmart · Minecraft and home servers for Windows and Debian</title>
-  <meta name="description" content="Host Minecraft with friends, check mods and back up your world on Windows. Set up Pi-hole on Debian and explore free home server tools.">
+  <title>AccidentallySmart · Minecraft launcher and server tools for Windows</title>
+  <meta name="description" content="Launch Minecraft Java with Microsoft sign-in, manage mod profiles and host a server from Windows. Browse files and check PC performance in one app.">
   <link rel="canonical" href="https://accidentallysmart.github.io/">
   <meta property="og:site_name" content="AccidentallySmart">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AccidentallySmart · Minecraft and home servers for Windows and Debian">
-  <meta property="og:description" content="Host Minecraft with friends, check mods and back up your world on Windows. Set up Pi-hole on Debian and explore free home server tools.">
+  <meta property="og:title" content="AccidentallySmart · Minecraft launcher and server tools for Windows">
+  <meta property="og:description" content="Launch Minecraft Java with Microsoft sign-in, manage mod profiles and host a server from Windows. Browse files and check PC performance in one app.">
   <meta property="og:url" content="https://accidentallysmart.github.io/">
-  <meta property="og:image" content="https://accidentallysmart.github.io/art/share-horizon.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AccidentallySmart community, games and self-hosted tools">
+  <meta property="og:image" content="https://accidentallysmart.github.io/download/launcher-windows.png">
+  <meta property="og:image:width" content="1140">
+  <meta property="og:image:height" content="716">
+  <meta property="og:image:alt" content="AccidentallySmart Minecraft Java launcher on Windows">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/art/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/art/jakarta.woff2" crossorigin>
   <link rel="stylesheet" href="/brand.css">
   <link rel="stylesheet" href="/hub.css">
   <link rel="stylesheet" href="/ripples.css">
-  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/home.css?v=204d9a163b97">
   <script defer src="/ripples.js"></script>
   <script defer src="/app-config.js"></script>
   <script defer src="/releases.js"></script>
   <script defer src="/hub.js?v=3"></script>
-  <link rel="stylesheet" href="/site-navigation.css?v=14ee754eb6be">
+  <script defer src="/product-tour.js"></script>
+  <link rel="stylesheet" href="/site-navigation.css?v=34f2233f1273">
+  <link rel="stylesheet" href="/files-theme.css">
 </head>
 <body id="product">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -57,12 +59,13 @@
       </a>
       <nav aria-label="Main">
         <a href="/" aria-current="page">Home</a>
+        <a href="/minecraft/">Minecraft</a>
         <a href="/files/">Files</a>
         <a href="/lab/">Tools</a>
         <a href="/domains/">Domains</a>
         <a href="/community/">Community</a>
         <a href="/download/">Download</a>
-        <a href="/games/">Games</a>
+        <a href="/games/">Web Games</a>
         <a href="/wiki/">Wiki</a>
       </nav>
       <a class="site-dashboard" href="/dashboard/">
@@ -72,32 +75,40 @@
   </header>
   <main id="main-content">
     <section class="hero ripple-hero launch-hero" aria-labelledby="home-title">
-      <img class="scene" src="/art/mc-night.png" alt="" fetchpriority="high" draggable="false" width="2172" height="724">
       <div class="ripple-art"></div>
-      <div class="wrap">
-        <div class="home-tag">Free to self-host</div>
-        <h1 id="home-title">Play together. <br><span>Host it yourself.</span></h1>
-        <p>Get your Minecraft mods ready and turn a spare PC into a server your friends can join.</p>
-        <div class="actions">
-          <a draggable="false" class="button primary" href="/download/"><svg aria-hidden="true"><use href="#windows"/></svg>Get the Windows app</a>
-          <a draggable="false" class="home-host" href="/lab/#demo">Explore hosting <svg aria-hidden="true"><use href="#forward"/></svg></a>
+      <div class="wrap showcase">
+        <div class="launch-copy">
+          <div class="home-tag">Windows x64 · Free download</div>
+          <h1 id="home-title">Play and host<br><span>Minecraft Java.</span></h1>
+          <p>Sign in with Microsoft, choose a mod profile and play. Host a server for friends, browse files and check performance in the same app.</p>
+          <div class="actions">
+            <a class="button primary" href="/download/"><svg aria-hidden="true"><use href="#windows"/></svg>Get the Windows app</a>
+            <a class="home-host" href="/minecraft/">Explore Minecraft <svg aria-hidden="true"><use href="#forward"/></svg></a>
+          </div>
+          <small>Playing requires a Microsoft account that owns Java Edition.</small>
         </div>
-        <div class="home-examples">
-          <a href="/crash/#doctor">Try Modpack Doctor</a>
-          <a class="button" href="/blocker-test/">Test my ad blocker</a>
+        <div class="app-tour">
+          <a class="app-shot" href="/download/launcher-windows.png" target="_blank" rel="noopener">
+            <img src="/download/launcher-windows.png" width="1140" height="716" fetchpriority="high" alt="Enlarge the Minecraft launcher showing a Fabric profile and saved servers">
+          </a>
+          <div class="tour-choices" role="group" aria-label="Preview a Windows tab" hidden>
+            <button type="button" aria-pressed="true" data-shot="/download/launcher-windows.png">Minecraft</button>
+            <button type="button" aria-pressed="false" data-shot="/files/home.png">Files</button>
+            <button type="button" aria-pressed="false" data-shot="/download/task-manager.png">Task Manager</button>
+          </div>
         </div>
       </div>
     </section>
     <section class="wrap paths" aria-labelledby="paths-heading">
-      <h2 id="paths-heading">What would you like to do?</h2>
+      <h2 id="paths-heading">Get started</h2>
       <div class="home-directory-grid">
-        <a class="path-card" href="/download/#launcher">
+        <a class="path-card" href="/minecraft/">
           <svg aria-hidden="true"><use href="#cube"/></svg>
-          <h3>Play Minecraft</h3><p>Pick a profile and check your mods.</p>
+          <h3>Play Minecraft</h3><p>Set up Java Edition and manage mods.</p>
         </a>
-        <a class="path-card" href="/wiki/#minecraft">
+        <a class="path-card" href="/lab/#demo">
           <svg aria-hidden="true"><use href="#server"/></svg>
-          <h3>Host a server</h3><p>Set up a world and invite friends.</p>
+          <h3>Host a server</h3><p>Try the server controls in a demo.</p>
         </a>
         <a class="path-card" href="/download/server/#filtering">
           <svg aria-hidden="true"><use href="#shield"/></svg>
@@ -111,7 +122,7 @@
         <a class="home-directory-card" href="/lab/"><svg class="tool-icon" aria-hidden="true"><use href="#chip"/></svg><h3>Can my PC host?</h3><p>Enter your spare memory and disk space to plan a small server.</p><b>Check my hardware <span>→</span></b></a>
         <a class="home-directory-card" href="/lab/#demo"><svg class="tool-icon" aria-hidden="true"><use href="#screen"/></svg><h3>Try a server dashboard</h3><p>Start a sample world, save a backup and try reducing world load.</p><b>Open the demo <span>→</span></b></a>
         <a class="home-directory-card" href="/domains/"><svg class="tool-icon" aria-hidden="true"><use href="#globe"/></svg><h3>Plan a domain</h3><p>Compare registration and renewal prices for five extensions in CAD or USD.</p><b>Explore prices <span>→</span></b></a>
-        <a class="home-directory-card" href="/crash/"><svg class="tool-icon" aria-hidden="true"><use href="#doctor"/></svg><h3>Why did my server crash?</h3><p>Try three modpack fixes in your browser. Scan up to 512 JARs or a 512 MiB log with the Windows app.</p><b>Troubleshoot <span>→</span></b></a>
+        <a class="home-directory-card" href="/crash/#doctor"><svg class="tool-icon" aria-hidden="true"><use href="#doctor"/></svg><h3>Why did my server crash?</h3><p>Try three modpack fixes in your browser. Scan up to 512 JARs or a 512 MiB log with the Windows app.</p><b>Troubleshoot <span>→</span></b></a>
         <a class="home-directory-card" href="/lab/#compare"><svg class="tool-icon" aria-hidden="true"><use href="#compare"/></svg><h3>Who should host?</h3><p>Compare two PCs with a friend and estimate a year of electricity.</p><b>Compare PCs <span>→</span></b></a>
         <a class="home-directory-card" href="/ideas/"><svg class="tool-icon" aria-hidden="true"><use href="#add"/></svg><h3>Pick the next feature</h3><p>Sign in to vote, leave feedback or join the hosting waitlist.</p><b>Have your say <span>→</span></b></a>
       </div>
@@ -124,8 +135,8 @@
       </div>
       <div class="home-directory-grid">
         <a class="home-directory-card" href="/community/"><span class="home-directory-index">01 · CONNECT</span><h3>Community</h3><p>Follow updates, browse recent videos, and join the Discord server.</p><b>See all community links <span aria-hidden="true">↗</span></b></a>
-        <a class="home-directory-card" href="/download/"><span class="home-directory-index">02 · INSTALL</span><h3>Windows and Linux</h3><p>Download the desktop control center or set up the Linux server node.</p><b>Choose a download <span aria-hidden="true">↗</span></b></a>
-        <a class="home-directory-card" href="/games/"><span class="home-directory-index">03 · PLAY</span><h3>Browser games</h3><p>Chase storms in Twisters or clear the field in Asteroid Destroyer.</p><b>Open the games page <span aria-hidden="true">↗</span></b></a>
+        <a class="home-directory-card" href="/download/"><span class="home-directory-index">02 · INSTALL</span><h3>Windows, Linux and Android</h3><p>Get the Windows app, Debian server or Android preview.</p><b>Choose a download <span aria-hidden="true">↗</span></b></a>
+        <a class="home-directory-card" href="/games/"><span class="home-directory-index">03 · PLAY</span><h3>Web Games</h3><p>Chase storms in Twisters or clear the field in Asteroid Destroyer.</p><b>Open the games page <span aria-hidden="true">↗</span></b></a>
       </div>
     </section>
   </main>

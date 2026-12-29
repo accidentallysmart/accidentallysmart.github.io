@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.25.2",
-    "size": 89191172,
-    "sha256": "F8D6AA8AD33B3E30887CD5C44C17CB94FC8ABB0F40FFC8B7DBD91FD71AF9D15D",
-    "signature": "bCeeCAeHmzZljqnRikUnKFxpbviuusimoS9b4tvOKxXDSEuevE/mCDXzDNM4O2rqV8DRFwQSdgUWmwNckJzUJg==",
+    "version": "1.25.3",
+    "size": 89207556,
+    "sha256": "60CB57C98E9B8EA6B04291AE80F133C0DD72C863E9EE9FAEA6D627476BCE6FEE",
+    "signature": "rZS/dWK8Ab39uV34kW5rfLcfA43s8/A1ANZmvBIqXHvdqHV1dCb/q/8K4bGkrluq8Or/zWUHkqLPiDWIbDRRKg==",
     "notes": [
-      "Minecraft 26 Fabric adds a minimap and world map. Press M to explore or B to mark a waypoint. New profiles use your original Minecraft data when available. Changes affect the originals. Choose separate saves in Edit installation."
+      "The Minecraft 26 map now reads saved worlds and compatible Xaero terrain history. Press M to choose a history if your server has more than one. New surface exploration fills in missing terrain without replacing mapped server chunks."
     ]
   }
 ]

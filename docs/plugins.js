@@ -28,7 +28,7 @@ window.AssPlugins=(()=>{
   };
   let generation=0, current;
   function reset(){generation++;current?.replaceChildren();current=null;}
-  async function mount(root,{api,open,draft,personal,music}){
+  async function mount(root,{api,open,draft,personal}){
     reset();
     const version=generation;
     current=root;
@@ -88,20 +88,10 @@ window.AssPlugins=(()=>{
       items=[];grid.replaceChildren();
       card('DC','Discord','Your sign-in account for chats, messages and servers. Sign out to switch accounts.','Accounts',true,'Signed in');
       for(const p of [...plugins].sort((a,b)=>Number(b.linked)-Number(a.linked)||Number(b.ready)-Number(a.ready))){
-        const spotify=p.id==='spotify';
-        const {box,foot}=card(p.id,p.title,p.detail,'Accounts',p.linked,p.linked?'Linked':p.ready?(spotify?'Music playback':'Read only'):'Host setup needed');
-        if(spotify)box.querySelector('.plug-mark').textContent='♫';
+        const {box,foot}=card(p.id,p.title,p.detail,'Accounts',p.linked,p.linked?'Linked':p.ready?'Read only':'Host setup needed');
         const call=(action,extra={})=>api({action,id:p.id,...extra});
         const update=async()=>{const data=await api({action:'list'});if(active())render(data.plugins);};
-        if(spotify && p.linked){
-          if(music)foot.append(button('Open player',music.open));
-          foot.append(button('Disconnect',async()=>{
-            if(!confirm('Disconnect Spotify from this account?'))return;
-            await call('disconnect');
-            music?.reset();
-            await update();
-          }));
-        }else if(p.linked){
+        if(p.linked){
           const preview=node('div','','plug-preview');
           box.append(preview);
           foot.append(button('Preview',async()=>{

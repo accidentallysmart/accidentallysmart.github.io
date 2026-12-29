@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "26.2.4",
-    "size": 89228036,
-    "sha256": "A28ACDF4E3D4E311034EA9FBE0C304373884E40D1F14FDFE5B6732684295F560",
-    "signature": "1sPm6S9nlQCuiIzBqGeIKlObipOqT1wPMOGgfUHV9gePD2oESvPxUEpnY8zXPOahxyLl2PsRti4divJ14k16ow==",
+    "version": "26.2.5",
+    "size": 90055428,
+    "sha256": "6F79A16677FC492A4EEE9D828DC1A927939F6E21E07B7FFF43E935E7F71369F4",
+    "signature": "tYqYmw3n+7aIPGQgPBDAwdQWNflQ6QX8Mnb03CzY1jvKp24u96od6pljSBvczYfNjp9UClK17ApYjzfRl8VDqg==",
     "notes": [
-      "Fabric profiles can share worlds and multiplayer servers with the official Minecraft launcher. Worlds are grouped by version with your last-played world first. Existing profiles can opt in under Edit installation."
+      "The ASS settings sidebar now spans all supported Fabric versions. On Minecraft 1.20 and 1.21, choose a graphics preset, edit key bindings and reorder resource packs in the same menu."
     ]
   }
 ]

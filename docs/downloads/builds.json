@@ -1,12 +1,12 @@
 [
   {
     "file": "AccidentallySmartConsumer-Setup-x64.msi",
-    "version": "1.25.1",
-    "size": 89113348,
-    "sha256": "A448C7A615874237DB1D0033434ACB10A78AEB64212BC583A8C55B691A3DBEDC",
-    "signature": "ojl+lhrBg6rRIWK8EAOkgv+Qi7qdsBti5UfunjZYxUBvJuOij4gNpko+hY5BVmdHF2Q4x/RibfIGN5sNpx6OKw==",
+    "version": "1.25.2",
+    "size": 89191172,
+    "sha256": "F8D6AA8AD33B3E30887CD5C44C17CB94FC8ABB0F40FFC8B7DBD91FD71AF9D15D",
+    "signature": "bCeeCAeHmzZljqnRikUnKFxpbviuusimoS9b4tvOKxXDSEuevE/mCDXzDNM4O2rqV8DRFwQSdgUWmwNckJzUJg==",
     "notes": [
-      "The launcher checks for signed mod updates when you press Play on a Fabric profile. In Minecraft 26, switch between video, sound, key binds, resource packs, language and online settings from one sidebar."
+      "Minecraft 26 Fabric adds a minimap and world map. Press M to explore or B to mark a waypoint. New profiles use your original Minecraft data when available. Changes affect the originals. Choose separate saves in Edit installation."
     ]
   }
 ]
